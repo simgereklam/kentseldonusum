@@ -408,6 +408,7 @@ function cancelYakutSpeech(){
  ++yakutVoiceGeneration;yakutAudioPlaying=false;yakutDeferredSpeech=null;
  pendingSpeechGesture=null;speaking=false;processingSpeech=false;
 }
+let yakutTestHold=false;let yakutTestQueued=null;
 function pauseYakutAnswer(){diag('AUDIO','pauseYakutAnswer',diagSnap());
  if(yakutVoice?.pause()){yakutAudioPlaying=false;speaking=false;processingSpeech=false;targetX=posX;phase='idle';play('wait');micRestartAt=0;queueListen(0);return;}
  if(!yakutVoice?.paused)stopYakutAnswer();
@@ -790,7 +791,15 @@ function yakutReplyGesture(text){
  if(t.length>75)return 'agree';
  return null;
 }
-function beginYakutAudioPlayback(){diag('AUDIO','beginYakutAudioPlayback',diagSnap());
+function beginYakutAudioPlayback(){
+ if(yakutTestHold){
+  // The audio engine may already have started a source; pause it immediately.
+  if(yakutVoice?.playing)yakutVoice.pause();
+  yakutAudioPlaying=false;speaking=false;processingSpeech=false;
+  diag('EXPERIMENT','queued playback held',diagSnap());
+  queueListen(0);
+  return;
+ }diag('AUDIO','beginYakutAudioPlayback',diagSnap());
  if(model&&phase==='walking'&&!yakutIsGreetingWalking){targetX=posX;phase='idle';walkTimer=0;model.rotation.y=0;play('wait');}
  traceMic('Ses başladı; mikrofon: '+(recognition?'aktif veya açılıyor':'kapalı'));
  if(listenEnabled&&!recognition){micRestartAt=0;queueListen(0);}
@@ -1131,19 +1140,25 @@ function startSpeech(){
   // An interim result can grow into a stop or navigation command at the same index.
   const changed=results.slice(e.resultIndex);
   const wasPaused=Boolean(yakutVoice?.paused);
-  // Experimental barge-in: speechstart only marks activity; do not pause on Emel echo.
-  // Latest changed result only; avoid replaying stale speech recognition entries.
+  // TEST ONLY: exact interim control, with queued-response pause protection.
   const latest=changed[changed.length-1];
   const options=latest?Array.from(latest).map(a=>normalizeYakutCommand(a.transcript)):[];
-  const matched=options.map(t=>t.replace(/^(?:yakut|lütfen) /,'').replace(/ lütfen$/,'')).find(t=>/^(sus|dur|devam et)$/.test(t));
-  if(matched&&(yakutVoice?.playing||yakutVoice?.paused||yakutAudioPlaying)){
-    const resume=matched==='devam et';
-    if(resume&&yakutVoice?.paused)resumeYakutAnswer();
-    else if(!resume&&!yakutVoice?.paused)pauseYakutAnswer();
-    diag('EXPERIMENT','interim command',{matched,final:!!latest?.isFinal,...diagSnap()});
+  const matched=options.map(t=>t.replace(/^(?:yakut|lütfen|asistan) /,'').replace(/ lütfen$/,'')).find(t=>/^(?:sus|süs|suss|suz|şus|dur|durr|devam|devam et|kaldığın yerden devam et)$/.test(t));
+  if(matched){
+    const resume=/^(?:devam|devam et|kaldığın yerden devam et)$/.test(matched);
+    if(resume){
+      if(yakutVoice?.paused){yakutTestHold=false;resumeYakutAnswer();}
+      else if(yakutTestHold){yakutTestHold=false;if(yakutTestQueued){const queued=yakutTestQueued;yakutTestQueued=null;queued();}}
+    }else if(yakutVoice?.playing||yakutAudioPlaying||speaking||processingSpeech||yakutVoice?.paused){
+      yakutTestHold=true;
+      if(!yakutVoice?.paused && yakutVoice?.playing)pauseYakutAnswer();
+      else if(!yakutVoice?.paused){speaking=false;processingSpeech=false;yakutAudioPlaying=false;queueListen(0);}
+    }
+    diag('EXPERIMENT','interim command',{matched,held:yakutTestHold,final:!!latest?.isFinal,...diagSnap()});
     consumeResults();return;
   }
 
+  if(yakutTestHold){consumeResults();return;}
   if((yakutAndroidBargeIn&&dispatchYakutAndroidBargeIn(changed))||dispatchYakutControl(changed)){consumeResults();traceMic('Ses kontrol komutu');if(yakutAndroidBargeIn){acceptedInput=true;micRestartAt=0;traceMic('Android: komut işlendi; tanıma açık kalıyor, sonraki komut bekleniyor');}return;}
   if(speaking||processingSpeech){
    // Barge-in: accept a distinct user utterance, not the assistant's own echo.
