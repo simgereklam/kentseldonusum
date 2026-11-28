@@ -343,7 +343,13 @@ function dispatchYakutAndroidBargeIn(results){
    if(!heard)continue;
    const words=heard.split(' ');
    const tail=words.slice(-3).join(' ');
-   const shortControl=isYakutShortVoiceControl(heard)||isYakutShortVoiceControl(tail);
+   // SpeechRecognition sometimes hears a short "dur" as "zor".
+   // Only use that ambiguous correction while Yakut is audibly playing.
+   // Never rewrite "zor" in normal conversation or while paused.
+   const ambiguousStop=!paused&&Boolean(yakutAudioPlaying||yakutVoice.playing)
+     && /^(?:zor|zorr|nur|d ur)$/.test(heard);
+   const shortControl=isYakutShortVoiceControl(heard)||isYakutShortVoiceControl(tail)
+     || (ambiguousStop?'pause':'');
    const stop=shortControl==='pause';
    const resume=shortControl==='resume';
    if(!stop&&!resume)continue;
@@ -366,7 +372,7 @@ function dispatchYakutAndroidBargeIn(results){
  return false;
 }
 function dispatchYakutControl(results){
- if(results.some(r=>isYakutStopResult(r,true)||Array.from(r).some(a=>isYakutShortVoiceControl(a.transcript)==='pause'))){
+ if(results.some(r=>isYakutStopResult(r,true)||Array.from(r).some(a=>isYakutShortVoiceControl(a.transcript)==='pause'||(!yakutVoice?.paused&&Boolean(yakutAudioPlaying||yakutVoice?.playing)&&/^(?:zor|zorr|nur)$/.test(normalizeYakutCommand(a.transcript)))))){
   if((phase==='walking'||phase==='reacting'||phase==='greeting')&&!speaking&&!processingSpeech&&!yakutAudioPlaying&&!yakutVoice?.playing)stopYakutAnswer();
   else if(!yakutVoice?.paused&&(speaking||processingSpeech||yakutAudioPlaying||yakutVoice?.playing||yakutDeferredSpeech))pauseYakutAnswer();
   return true;
