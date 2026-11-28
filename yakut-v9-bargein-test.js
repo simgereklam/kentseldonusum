@@ -409,6 +409,43 @@ function cancelYakutSpeech(){
  pendingSpeechGesture=null;speaking=false;processingSpeech=false;
 }
 let yakutTestHold=false;let yakutTestQueued=null;
+function parseYakutVoiceAction(rawText){
+ const norm=normalizeYakutCommand(rawText).replace(/^(?:(?:yakut|asistan|lütfen|hey|ya|tamam)\\s+)+/,'').replace(/\\s+(?:lütfen|yakut|artık|ya|bakalım)$/,'').trim();
+ if(!norm)return {type:'none',norm};
+ if(isYakutStopCommand(norm)||/^(?:sus|dur|süs|suss|suz|şus|durr|kes|yeter)$/.test(norm))return {type:'pause',norm};
+ if(/^(?:devam et|devam|kaldığın yerden devam et)$/.test(norm))return {type:'resume',norm};
+ return {type:'question',norm};
+}
+function isVerifiedYakutNewQuestion(raw){
+ const parsed=parseYakutVoiceAction(raw);
+ if(parsed.type!=='question'||isYakutOwnVoice(raw))return false;
+ const words=parsed.norm.split(' ').filter(Boolean);
+ if(yakutPageCommand(parsed.norm)||isYakutHomeCommand(parsed.norm))return true;
+ if(words.length<3)return false;
+ if(/^(?:bir de|peki|şimdi|bana|acaba|tamam|evet|hayır)$/.test(parsed.norm))return false;
+ return true;
+}
+function yakutPauseKeepQueue(){
+ if(yakutVoice?.paused)return true;
+ yakutTestHold=true;
+ if(yakutVoice?.playing){
+   const ok=yakutVoice.pause();
+   if(ok){yakutAudioPlaying=false;speaking=false;processingSpeech=false;targetX=posX;phase='idle';if(clips.wait)play('wait');}
+ } // While preparing, preserve in-flight work and deferred speech.
+ micRestartAt=0;queueListen(0);
+ traceMic('TEST [PAUSE]: Kuyruk korundu');
+ return true;
+}
+function yakutResumeKeepQueue(){
+ if(!yakutTestHold&&!yakutVoice?.paused)return false;
+ yakutTestHold=false;
+ if(yakutVoice?.paused)resumeYakutAnswer();
+ else if(yakutTestQueued){const queued=yakutTestQueued;yakutTestQueued=null;queued();}
+ micRestartAt=0;queueListen(0);
+ traceMic('TEST [RESUME]: Devam');
+ return true;
+}
+
 function pauseYakutAnswer(){diag('AUDIO','pauseYakutAnswer',diagSnap());
  if(yakutVoice?.pause()){yakutAudioPlaying=false;speaking=false;processingSpeech=false;targetX=posX;phase='idle';play('wait');micRestartAt=0;queueListen(0);return;}
  if(!yakutVoice?.paused)stopYakutAnswer();
@@ -1095,7 +1132,10 @@ function startSpeech(){
   consumeResults();
   if(recognition!==rec||!candidate||!listenEnabled||hidden)return false;
   if(dispatchYakutControl([[{transcript:candidate}]]))return true;
-  if(speaking||processingSpeech)return false;
+  if(speaking||processingSpeech||yakutVoice?.playing){
+    if(!isVerifiedYakutNewQuestion(candidate))return false;
+    yakutTestHold=false;stopYakutAnswer();
+  }
   const possibleEcho=speechStartedAt?speechStartedAt<=yakutSpeechEndedAt:Date.now()-yakutSpeechEndedAt<3500;
   if(possibleEcho&&isYakutOwnVoice(candidate))return false;
   acceptedInput=true;
@@ -1140,36 +1180,25 @@ function startSpeech(){
   // An interim result can grow into a stop or navigation command at the same index.
   const changed=results.slice(e.resultIndex);
   const wasPaused=Boolean(yakutVoice?.paused);
-  // TEST ONLY: exact interim control, with queued-response pause protection.
-  const latest=changed[changed.length-1];
-  const options=latest?Array.from(latest).map(a=>normalizeYakutCommand(a.transcript)):[];
-  const matched=options.map(t=>t.replace(/^(?:yakut|lütfen|asistan) /,'').replace(/ lütfen$/,'')).find(t=>/^(?:sus|süs|suss|suz|şus|dur|durr|devam|devam et|kaldığın yerden devam et)$/.test(t));
-  if(matched){
-    const resume=/^(?:devam|devam et|kaldığın yerden devam et)$/.test(matched);
-    if(resume){
-      if(yakutVoice?.paused){yakutTestHold=false;resumeYakutAnswer();}
-      else if(yakutTestHold){yakutTestHold=false;if(yakutTestQueued){const queued=yakutTestQueued;yakutTestQueued=null;queued();}}
-    }else if(yakutVoice?.playing||yakutAudioPlaying||speaking||processingSpeech||yakutVoice?.paused){
-      yakutTestHold=true;
-      if(!yakutVoice?.paused && yakutVoice?.playing)pauseYakutAnswer();
-      else if(!yakutVoice?.paused){speaking=false;processingSpeech=false;yakutAudioPlaying=false;queueListen(0);}
-    }
-    diag('EXPERIMENT','interim command',{matched,held:yakutTestHold,final:!!latest?.isFinal,...diagSnap()});
-    consumeResults();return;
+  const actions=changed.flatMap(result=>Array.from(result).map(alt=>({result,raw:(alt?.transcript||'').trim(),action:parseYakutVoiceAction(alt?.transcript||'')})));
+  const control=actions.find(item=>item.action.type==='pause'||item.action.type==='resume');
+  if(control){
+    acceptedInput=true;emptyRecognitionCount=0;consumeResults();
+    if(control.action.type==='pause'&&(speaking||processingSpeech||yakutAudioPlaying||yakutVoice?.playing||yakutVoice?.paused||yakutDeferredSpeech))yakutPauseKeepQueue();
+    if(control.action.type==='resume')yakutResumeKeepQueue();
+    return;
   }
-
-  if(yakutTestHold){consumeResults();return;}
-  if((yakutAndroidBargeIn&&dispatchYakutAndroidBargeIn(changed))||dispatchYakutControl(changed)){consumeResults();traceMic('Ses kontrol komutu');if(yakutAndroidBargeIn){acceptedInput=true;micRestartAt=0;traceMic('Android: komut işlendi; tanıma açık kalıyor, sonraki komut bekleniyor');}return;}
-  if(speaking||processingSpeech){
-   // Barge-in: accept a distinct user utterance, not the assistant's own echo.
-   const userResult=changed.find(result=>{
-    const raw=result[0]?.transcript?.trim()||'';
-    return result.isFinal&&raw&&normalizeYakutCommand(raw).split(' ').length>=2&&!isYakutOwnVoice(raw)&&Boolean(yakutPageCommand(normalizeYakutCommand(raw))||isYakutHomeCommand(raw)||/^(?:yakut |peki |şimdi |bir de )/.test(normalizeYakutCommand(raw)));
-   });
-   if(!userResult){consumeResults();return;}
-   traceMic('Araya girme: '+userResult[0].transcript);
-   stopYakutAnswer();
-   nextResultIndex=Math.max(e.resultIndex,results.indexOf(userResult));
+  if(speaking||processingSpeech||yakutAudioPlaying||yakutVoice?.playing){
+    const newQuestion=changed.find(result=>{
+      if(!result.isFinal)return false;
+      const raw=(result[0]?.transcript||'').trim();
+      return isVerifiedYakutNewQuestion(raw);
+    });
+    if(!newQuestion){consumeResults();return;}
+    traceMic('TEST [BARGE-IN -> NEW Q]: '+newQuestion[0].transcript);
+    yakutTestHold=false;
+    stopYakutAnswer();
+    nextResultIndex=Math.max(e.resultIndex,results.indexOf(newQuestion));
   }
   const freshResults=results.slice(nextResultIndex);
   finalText=freshResults.filter(result=>result.isFinal)
