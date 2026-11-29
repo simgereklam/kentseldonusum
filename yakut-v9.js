@@ -858,6 +858,7 @@ function yakutLocalTopic(command){
 async function handle(message){
 const q=String(message||'').trim();if(!q||!ready)return;
 const command=normalizeYakutCommand(q);
+if(navigateFromRecognition(command))return;
 if(isYakutStopCommand(command)){stopYakutAnswer();return}
  yakutAddressPending=false;
  try{sessionStorage.removeItem('yakutAddressPending')}catch(_){}
@@ -1082,6 +1083,7 @@ function startSpeech(){
   consumeResults();
   if(recognition!==rec||!candidate||!listenEnabled||hidden)return false;
   if(dispatchYakutControl([[{transcript:candidate}]])){acceptedInput=true;emptyRecognitionCount=0;micRestartAt=0;return true;}
+  if(navigateFromRecognition(candidate)){acceptedInput=true;traceMic('Sayfa komutu (öncelikli): '+candidate);return true;}
   if(yakutVoice?.paused){traceMic('Bekleme modu: diğer konuşma yok sayıldı');return false;}
   if(speaking||processingSpeech)return false;
   const possibleEcho=speechStartedAt?speechStartedAt<=yakutSpeechEndedAt:Date.now()-yakutSpeechEndedAt<3500;
@@ -1089,7 +1091,6 @@ function startSpeech(){
   acceptedInput=true;
   if(isYakutRepeatedUtterance(candidate,speechStartedAt))return false;
   if(yakutVoice?.paused){if(isYakutOwnVoice(candidate))return false;stopYakutAnswer();}
-  if(navigateFromRecognition(candidate))return true;
   Promise.resolve(handle(candidate)).catch(error=>{
    console.warn('Yakut komut hatası:',error);
    processingSpeech=false;
