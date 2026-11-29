@@ -1152,8 +1152,18 @@ function startSpeech(){
    acceptedInput=true;emptyRecognitionCount=0;micRestartAt=0;markControlSlots();consumeResults();
    traceMic('Durum öncelikli kontrol: '+tail);return;
   }
-  if(!wasPaused&&newest&&latest?.isFinal&&(yakutPageCommand(newest)||isYakutHomeCommand(newest))){
-   if(navigateFromRecognition(newest)){acceptedInput=true;markControlSlots();consumeResults();traceMic('Sayfa komutu: '+newest);return;}
+  // Explicit page names are commands even during narration or pause.
+  const pageHypothesis=results.slice(e.resultIndex).find(result=>{
+   const t=normalizeYakutCommand(result[0]?.transcript||'');
+   return t&&(yakutPageCommand(t)||isYakutHomeCommand(t))&&(result.isFinal||!isYakutOwnVoice(t));
+  });
+  if(pageHypothesis){
+   const pageCommand=normalizeYakutCommand(pageHypothesis[0].transcript);
+   const destination=isYakutHomeCommand(pageCommand)?'index.html':yakutPageCommand(pageCommand);
+   if(destination&&destination!==getYakutCurrentPage()){
+    acceptedInput=true;markControlSlots();consumeResults();traceMic('Sayfa komutu: '+pageCommand);
+    navigateFromRecognition(pageCommand);return;
+   }
   }
   if(!changed.length)return;
   if((answerInProgress||wasPaused)&&changed.some(result=>Array.from(result).some(alt=>{const t=normalizeYakutCommand(alt.transcript);return isYakutStopResult([{transcript:t}],true)&&!isYakutOwnVoice(t);} ))){
