@@ -315,7 +315,7 @@ function isYakutOwnVoice(text){
 function isYakutStopCommand(command){
  return /^(?:(?:yakut|asistan|lütfen|hey|ya) )*(?:dur(?:un|sana)?|sus(?:un|sana)?|konuşma|konuşmayı (?:kes|durdur)|kes|yeter|bu kadar yeter|bekle|bir dakika(?: bekle)?|bi dakika|bir saniye(?: bekle)?|bi saniye|beni dinle|sessiz ol)(?: (?:lütfen|yakut|artık|ya))*$/.test(command);
 }
-function isYakutResumeCommand(t){return /^(?:(?:yakut|lütfen|hadi) )*(?:devam et|devam|kaldığın yerden devam et)(?: lütfen)?$/.test(t);}
+function isYakutResumeCommand(t){return /^(?:(?:yakut|lütfen|hadi) )*(?:devam et|devam|konuş|kaldığın yerden devam et)(?: lütfen)?$/.test(t);}
 function isYakutStopResult(result,answerInProgress){
  return Array.from(result).some(a=>{
   const t=normalizeYakutCommand(a.transcript);
@@ -339,7 +339,7 @@ function dispatchYakutAndroidBargeIn(results){
    const tail=words.slice(-3).join(' ');
    const stop=/^(?:sus|dur|bekle|sus lütfen|dur lütfen|yakut sus|yakut dur)$/.test(tail)
      || /(?:^| )(?:sus|dur)$/.test(heard);
-   const resume=/(?:^| )devam et$/.test(heard);
+   const resume=isYakutResumeCommand(heard)||/(?:^| )devam et$/.test(heard);
    if(!stop&&!resume)continue;
    const command=stop?'stop':'resume';
    if(command==='stop'&&paused)return true;
@@ -797,7 +797,7 @@ function beginYakutAudioPlayback(){
  pendingSpeechGesture=null;
  if(gesture&&gesture!=='wait'&&phase!=='walking'&&clips[gesture]&&play(gesture,true))phase='reacting';
  yakutAudioPlaying=true;
- if(!(window.SpeechRecognition||window.webkitSpeechRecognition)&&listenEnabled)startStopCapture();
+ if(listenEnabled&&/Android/i.test(navigator.userAgent)){clearTimeout(listenRetry);releaseYakutMic();startStopCapture();}else if(!(window.SpeechRecognition||window.webkitSpeechRecognition)&&listenEnabled)startStopCapture();
 }
 let yakutSocialLast={};
 function yakutSocialReply(command){
