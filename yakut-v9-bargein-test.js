@@ -1049,7 +1049,7 @@ function speechProblem(err){
  if(err==='aborted')return;
   if(err==='no-speech'){
    emptyRecognitionCount++;
-   micRestartAt=Date.now()+Math.min(850,180*emptyRecognitionCount);
+   micRestartAt=Date.now()+Math.min(250,70*emptyRecognitionCount);
    return;
   }
  micFailureCount++;
@@ -1071,7 +1071,7 @@ function startSpeech(){
  if(prepareYakutMicStream())return;
  const micTrack=yakutMicStream?.getAudioTracks()[0]||null;
  const rec=new API();recognition=rec;micStarting=true;
- rec.lang='tr-TR';rec.interimResults=true;rec.continuous=!/Android/i.test(navigator.userAgent);rec.maxAlternatives=3;
+ rec.lang='tr-TR';rec.interimResults=true;rec.continuous=true;rec.maxAlternatives=3;
  rec.onstart=()=>{traceMic('Mikrofon başladı');if(recognition!==rec)return;clearTimeout(micStartTimer);micStarting=false;if(!speaking&&!processingSpeech)talk.textContent='🟢 Dinliyorum'};
  let finalText='';
  let interimText='';
@@ -1188,7 +1188,7 @@ function startSpeech(){
      // playback, reopen promptly instead of applying idle/no-speech backoff.
      emptyRecognitionCount=0;micRestartAt=0;
      traceMic('Android: konuşma sırasında mikrofon yeniden açılıyor');
-     queueListen(30);
+     queueListen(0);
      return;
     }
     if(yakutAndroidBargeIn&&document.visibilityState==='visible'){
@@ -1200,9 +1200,9 @@ function startSpeech(){
     }
     if(!acceptedInput){
      emptyRecognitionCount++;
-     micRestartAt=Date.now()+Math.min(850,180*emptyRecognitionCount);
+     micRestartAt=Date.now()+Math.min(250,70*emptyRecognitionCount);
     }
-    talk.textContent='🎤 Yeniden dinliyorum';queueListen(/Android/i.test(navigator.userAgent)?90:180);
+    talk.textContent='🎤 Yeniden dinliyorum';queueListen(/Android/i.test(navigator.userAgent)?0:180);
    }
   else if(!listenEnabled)talk.textContent='🎤 YAKUT';
  };
