@@ -384,7 +384,7 @@ function isYakutRepeatedUtterance(text,speechStartedAt){
 }
 function getYakutCurrentPage(){
  const path=location.pathname.split('/').filter(Boolean).pop()||'index.html';
- try{return path==='yakut-mikrofon-test.html'?'index.html':decodeURIComponent(path).toLowerCase()}catch(_){return path.toLowerCase()}
+ try{return path==='yakut-mikrofon-test.html'?'index.html':decodeURIComponent(path.replace(/^yakut-test-/, '')).toLowerCase()}catch(_){return path.toLowerCase()}
 }
 function isYakutHomeCommand(message){
  const t=normalizeYakutCommand(message);
@@ -595,7 +595,9 @@ function openYakutPage(path,narrate=false){
   if(narrate&&path!=='index.html')sessionStorage.setItem('yakutPageOffer','anlat:'+path);
   else sessionStorage.removeItem('yakutPageOffer');
  }catch(e){console.warn('YAKUT sayfa geçişi:',e)}
- location.assign(new URL(path,location.origin+'/').href);
+ const testPages=["index.html","kurumsal.html","kentsel-donusum.html","projelerimiz.html","sss.html","iletisim.html","hizmetlerimiz.html","bolgeler.html","bolgelerimiz.html","basvuru.html"];
+ const destination=testPages.includes(path)?(path==='index.html'?'yakut-mikrofon-test.html':'yakut-test-'+path):path;
+ const url=new URL(destination,location.origin+'/');url.searchParams.set('yakutdebug','');location.assign(url.href);
  return true;
 }
 let yakutScenario = null;
