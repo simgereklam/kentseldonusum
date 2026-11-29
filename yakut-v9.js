@@ -264,10 +264,10 @@ function react(clip,text,placement='left',options){
 const yakutDistrictPages={'bağcılar':'bagcilar','bahçelievler':'bahcelievler','bakırköy':'bakirkoy','güngören':'gungoren','avcılar':'avcilar','esenler':'esenler','küçükçekmece':'kucukcekmece','zeytinburnu':'zeytinburnu','yenibosna':'yenibosna'};
 const yakutPages={
  'index.html':['Ana Sayfa','anasayfa','eve dön'],
- 'kurumsal.html':['Kurumsal','hakkımızda','şirket bilgileri'],
+ 'kurumsal.html':['Kurumsal','hakkımızda','şirket bilgileri',...(/Android/i.test(navigator.userAgent)?['kurumsallar']:[])],
  'kentsel-donusum.html':['Kentsel Dönüşüm'],
  'hizmetlerimiz.html':['Hizmetlerimiz','hizmetler'],
- 'projelerimiz.html':['Projelerimiz','projeler','referanslar'],
+ 'projelerimiz.html':['Projelerimiz','projeler','referanslar',...(/Android/i.test(navigator.userAgent)?['projeleri']:[])],
  'bolgeler.html':['Bölgeler'],
  'bolgelerimiz.html':['Bölgelerimiz','hizmet bölgeleri'],
  'sss.html':['Sık Sorulan Sorular','sss','s s s','sorular','sıkça sorulan sorular'],
@@ -1061,7 +1061,7 @@ function startSpeech(){
  if(prepareYakutMicStream())return;
  const micTrack=yakutMicStream?.getAudioTracks()[0]||null;
  const rec=new API();recognition=rec;micStarting=true;
- rec.lang='tr-TR';rec.interimResults=true;rec.continuous=!/Android/i.test(navigator.userAgent);rec.maxAlternatives=3;
+ rec.lang='tr-TR';rec.interimResults=true;rec.continuous=/Android/i.test(navigator.userAgent)?true:! /Android/i.test(navigator.userAgent);rec.maxAlternatives=3;
  rec.onstart=()=>{traceMic('Mikrofon başladı');if(recognition!==rec)return;clearTimeout(micStartTimer);micStarting=false;if(!speaking&&!processingSpeech)talk.textContent='🟢 Dinliyorum'};
  let finalText='';
  let interimText='';
@@ -1123,10 +1123,10 @@ function startSpeech(){
  const recognitionWatchdog=setInterval(()=>{
   if(recognition!==rec){clearInterval(recognitionWatchdog);return;}
   if(!listenEnabled||hidden||document.hidden||micStarting)return;
-  if(Date.now()-lastRecognitionActivity<10000)return;
+  if(Date.now()-lastRecognitionActivity<(/Android/i.test(navigator.userAgent)?30000:10000))return;
   if(finalText.trim()||interimText.trim())traceMic('Sağlık kontrolü: eski algılama metni temizleniyor');
   finalText='';interimText='';
-  traceMic('Mikrofon sağlık kontrolü: 10 sn sonuç yok; oturum yenileniyor');
+  traceMic('Mikrofon sağlık kontrolü: sonuç yok; oturum yenileniyor');
   clearInterval(recognitionWatchdog);clearTimeout(timer);releaseYakutMic();micRestartAt=0;queueListen(150);
  },1000);
  const handledControlSlots=new Set();
@@ -1147,11 +1147,28 @@ function startSpeech(){
   // Inspect the newest changed hypothesis before slot deduplication.
   const latest=results.slice(e.resultIndex).at(-1);
   const newest=normalizeYakutCommand(latest?.[0]?.transcript||'');
+  if(/Android/i.test(navigator.userAgent)&&answerInProgress&&!wasPaused&&newest==='nur'&&latest?.isFinal&&!isYakutOwnVoice(newest)){
+   pauseYakutAnswer();acceptedInput=true;emptyRecognitionCount=0;micRestartAt=0;markControlSlots();consumeResults();traceMic('Android dur düzeltmesi: Nur');return;
+  }
   const tail=newest.match(/(?:^|\s)(devam(?: et)?|sus|dur)(?:\s+lütfen)?$/)?.[1];
   if(tail&&!isYakutOwnVoice(tail)&&((wasPaused&&tail.startsWith('devam'))||(!wasPaused&&answerInProgress&&/^(sus|dur)$/.test(tail)))){
    if(wasPaused)resumeYakutAnswer();else pauseYakutAnswer();
    acceptedInput=true;emptyRecognitionCount=0;micRestartAt=0;markControlSlots();consumeResults();
    traceMic('Durum öncelikli kontrol: '+tail);return;
+  }
+  // Android may append the visitor's command to the assistant's echo.
+  if(/Android/i.test(navigator.userAgent)&&(answerInProgress||wasPaused)&&newest){
+   const words=newest.split(' ');
+   for(let n=Math.min(6,words.length);n>=1;n--){
+    const suffix=words.slice(-n).join(' ');
+    const prefix=words.slice(0,-n).join(' ');
+    const dest=isYakutHomeCommand(suffix)?'index.html':yakutPageCommand(suffix);
+    if(!dest||dest===getYakutCurrentPage()||isYakutOwnVoice(suffix))continue;
+    if(prefix&&!isYakutOwnVoice(prefix))continue;
+    acceptedInput=true;markControlSlots();consumeResults();
+    traceMic('Android: sayfa komutu ayrıştırıldı: '+suffix);
+    navigateFromRecognition(suffix);return;
+   }
   }
   // Explicit page names are commands even during narration or pause.
   const pageHypothesis=results.slice(e.resultIndex).find(result=>{
