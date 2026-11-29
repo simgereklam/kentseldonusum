@@ -1142,8 +1142,17 @@ function startSpeech(){
   // An interim result can grow into a stop or navigation command at the same index.
   const changed=results.slice(e.resultIndex).filter((result,i)=>!handledControlSlots.has(e.resultIndex+i));
   const markControlSlots=()=>{for(let i=e.resultIndex;i<results.length;i++)if(changed.includes(results[i]))handledControlSlots.add(i);};
-  if(!changed.length)return;
   const wasPaused=Boolean(yakutVoice?.paused);
+  // Inspect the newest changed hypothesis before slot deduplication.
+  const latest=results.slice(e.resultIndex).at(-1);
+  const newest=normalizeYakutCommand(latest?.[0]?.transcript||'');
+  const tail=newest.match(/(?:^|\s)(devam(?: et)?|sus|dur)(?:\s+lütfen)?$/)?.[1];
+  if(tail&&!isYakutOwnVoice(tail)&&((wasPaused&&tail.startsWith('devam'))||(!wasPaused&&answerInProgress&&/^(sus|dur)$/.test(tail)))){
+   if(wasPaused)resumeYakutAnswer();else pauseYakutAnswer();
+   acceptedInput=true;emptyRecognitionCount=0;micRestartAt=0;markControlSlots();consumeResults();
+   traceMic('Durum öncelikli kontrol: '+tail);return;
+  }
+  if(!changed.length)return;
   if((answerInProgress||wasPaused)&&changed.some(result=>Array.from(result).some(alt=>{const t=normalizeYakutCommand(alt.transcript);return isYakutStopResult([{transcript:t}],true)&&!isYakutOwnVoice(t);} ))){
    acceptedInput=true;emptyRecognitionCount=0;micRestartAt=0;markControlSlots();consumeResults();
    if(!wasPaused)pauseYakutAnswer();traceMic('Aktif ses: dur/sus algılandı');return;
