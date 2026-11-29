@@ -373,6 +373,7 @@ function dispatchYakutControl(results){
 function isYakutRepeatedUtterance(text,speechStartedAt){
  const command=normalizeYakutCommand(text)
   .replace(/^(?:(?:yakut|asistan|lütfen) )+/,'').replace(/ lütfen$/,'');
+ if(!command||isYakutStopResult([{transcript:command}],true)||isYakutResumeCommand(command))return false;
  const now=Date.now();
  // A late recognition result is still the same turn, even in a new session.
  if(command===lastUserUtterance&&(
@@ -1076,7 +1077,7 @@ function startSpeech(){
   if(possibleEcho&&isYakutOwnVoice(candidate))return false;
   acceptedInput=true;
   if(isYakutRepeatedUtterance(candidate,speechStartedAt))return false;
-  if(yakutVoice?.paused)stopYakutAnswer();
+  if(yakutVoice?.paused){if(isYakutOwnVoice(candidate))return false;stopYakutAnswer();}
   if(navigateFromRecognition(candidate))return true;
   Promise.resolve(handle(candidate)).catch(error=>{
    console.warn('Yakut komut hatası:',error);
@@ -1121,7 +1122,7 @@ function startSpeech(){
    // Barge-in: accept a distinct user utterance, not the assistant's own echo.
    const userResult=changed.find(result=>{
     const raw=result[0]?.transcript?.trim()||'';
-    return result.isFinal&&Boolean(normalizeYakutCommand(raw))&&!isYakutOwnVoice(raw);
+    return result.isFinal&&Boolean(normalizeYakutCommand(raw))&&!isYakutOwnVoice(raw)&&!isYakutStopResult(result,true)&&!isYakutResumeCommand(normalizeYakutCommand(raw));
    });
    if(!userResult){consumeResults();return;}
    traceMic('Araya girme: '+userResult[0].transcript);
