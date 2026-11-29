@@ -7,6 +7,52 @@ if(location.protocol==='http:'&&/^(?:www\.)?xn--kentseldnm-lcb7ea99k\.com\.tr$/i
  return;
 }
 if(window.__yakutV9)return;window.__yakutV9=true;
+if(/Android|iPhone|iPad|iPod/i.test(navigator.userAgent)&&!window.KumtasNativeBridge&&!new URLSearchParams(location.search).has('yakutapk')){
+const yakutDistrictPages={'bağcılar':'bagcilar','bahçelievler':'bahcelievler','bakırköy':'bakirkoy','güngören':'gungoren','avcılar':'avcilar','esenler':'esenler','küçükçekmece':'kucukcekmece','zeytinburnu':'zeytinburnu','yenibosna':'yenibosna'};
+const yakutPages={
+ 'index.html':['Ana Sayfa','anasayfa','eve dön'],
+ 'kurumsal.html':['Kurumsal','hakkımızda','şirket bilgileri',...(/Android/i.test(navigator.userAgent)?['kurumsallar']:[])],
+ 'kentsel-donusum.html':['Kentsel Dönüşüm'],
+ 'hizmetlerimiz.html':['Hizmetlerimiz','hizmetler'],
+ 'projelerimiz.html':['Projelerimiz','projeler','referanslar',...(/Android/i.test(navigator.userAgent)?['projeleri']:[])],
+ 'bolgeler.html':['Bölgeler'],
+ 'bolgelerimiz.html':['Bölgelerimiz','hizmet bölgeleri'],
+ 'sss.html':['Sık Sorulan Sorular','sss','s s s','sorular','sıkça sorulan sorular'],
+ 'iletisim.html':['İletişim','ücretsiz keşif al','ücretsiz keşif'],
+ 'basvuru.html':['Başvuru','ücretsiz başvuru'],
+ ...Object.fromEntries(Object.entries(yakutDistrictPages).map(([name,slug])=>[
+  slug+'-kentsel-donusum.html',[name+' Kentsel Dönüşüm',name]
+ ]))
+};
+function yakutPageCommand(command){
+ const raw=normalizeYakutCommand(command);
+ const hasAction=/(?:^| )(?:aç|açar|açabilir|göster|git|gidelim|geç|götür|yönlendir|sayfa|sayfaya|sayfasına|sayfasını|sayfayı)(?: |$)/.test(raw);
+ const removeWords=['sayfasını','sayfasına','sayfası','sayfayı','sayfaya','sayfa','sayfalarına','sayfalara','sayfalar','açar mısınız','açar mısın','açabilir misiniz','açabilir misin','açar','aç','gösterir misin','göster','gidelim','git','geç','götür','yönlendir','lütfen','istiyorum'];
+ let words=' '+raw.replace(/^(?:(?:yakut|asistan|lütfen|hadi|hemen|beni|bizi|bana|bize) )+/,'')+' ';
+ for(const phrase of removeWords)words=words.split(' '+phrase+' ').join(' ');
+ words=words.replace(/\s+/g,' ').trim();
+ if(!words)return null;
+ // Exact page names also work, but incidental business questions never navigate.
+ if(!hasAction&&!Object.values(yakutPages).some(names=>names.some(n=>normalizeYakutCommand(n)===words)))return null;
+ const entries=Object.entries(yakutPages).sort((a,b)=>Math.max(...b[1].map(n=>n.length))-Math.max(...a[1].map(n=>n.length)));
+ for(const [path,names] of entries){
+  for(const name of names){
+   const label=normalizeYakutCommand(name);
+   if(words===label||['a','e','ya','ye','ı','i','yı','yi'].some(suffix=>words===label+suffix||words===label+' '+suffix))return path;
+  }
+ }
+ return null;
+}
+function normalizeYakutCommand(message){
+ return String(message||'').toLocaleLowerCase('tr-TR').replace(/[^a-zçğıöşü0-9\s]/gi,' ').replace(/\s+/g,' ').trim();
+}
+function isYakutHomeCommand(message){
+ const t=normalizeYakutCommand(message);
+ return /^(?:(?:yakut|asistan|lütfen|beni|bizi|hemen|hadi)\s+)*(?:ana\s*sayfa(?:ya|yı)?|anasayfa(?:ya|yı)?|ana\s*sayfayı\s*aç|ana\s*sayfaya\s*(?:git|dön|geç)|eve\s*dön)(?:\s+(?:aç|git|dön|geç|götür|lütfen|istiyorum))?$/.test(t);
+}
+
+ const init=()=>{const API=window.SpeechRecognition||window.webkitSpeechRecognition;if(!API)return;const button=document.createElement('button');button.type='button';button.textContent='🎤 Sayfa aç';button.setAttribute('aria-label','Sesli sayfa aç');button.style.cssText='position:fixed;bottom:18px;left:12px;z-index:130;background:#095983;color:white;border:1px solid #4fb3e9;border-radius:20px;padding:10px 14px;font:600 14px Arial';document.body.appendChild(button);let rec=null;button.onclick=()=>{if(rec){rec.abort();return;}const r=new API();rec=r;r.lang='tr-TR';r.continuous=false;r.interimResults=false;r.maxAlternatives=3;r.onstart=()=>button.textContent='🎤 Dinliyorum';r.onend=()=>{rec=null;button.textContent='🎤 Sayfa aç';};r.onerror=()=>{button.textContent='🎤 Tekrar dene';};r.onresult=e=>{for(const alt of Array.from(e.results[e.resultIndex])){const t=normalizeYakutCommand(alt.transcript);const dest=isYakutHomeCommand(t)?'index.html':yakutPageCommand(t);if(dest){location.assign(new URL(dest,location.origin+'/').href);break;}}};try{r.start();}catch{rec=null;}};};if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init,{once:true});else init();return;
+}
 const url=new URL('yakut_v10.glb?v=39b508a',document.currentScript.src).href;
 const yakutFreshReload=performance.getEntriesByType('navigation')?.[0]?.type==='reload';
 // Start downloading the model while Three.js loads.
