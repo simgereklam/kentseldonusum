@@ -71,8 +71,14 @@ document.body.append(stage,ui);
 const talk=ui.querySelector('#yakut-talk'),close=ui.querySelector('#yakut-close');
  const micDebug=new URLSearchParams(location.search).has('yakutdebug');
  const micLog=micDebug?document.createElement('pre'):null;
- if(micLog){micLog.style.cssText='position:fixed;top:8px;left:8px;right:8px;z-index:2147483647;background:#fff;color:#111;font:12px monospace;white-space:pre-wrap;max-height:30vh;overflow:auto;pointer-events:none';document.body.append(micLog);}
- function traceMic(message){if(micLog){micLog.textContent=(new Date().toLocaleTimeString()+' '+message+'\n'+micLog.textContent).slice(0,1800);}}
+ if(micLog){
+ const panel=document.createElement('div');panel.style.cssText='position:fixed;top:8px;left:8px;right:8px;z-index:2147483647;background:#fff;color:#111;border:1px solid #aaa;padding:6px;border-radius:6px';
+ const copy=document.createElement('button');copy.type='button';copy.textContent='Logları kopyala';copy.style.cssText='padding:8px 12px;cursor:pointer;background:#095983;color:#fff;border:0;border-radius:5px';
+ micLog.style.cssText='font:12px monospace;white-space:pre-wrap;max-height:30vh;overflow:auto;user-select:text;margin:6px 0 0';
+ copy.onclick=async()=>{const value=micLog.textContent;try{await navigator.clipboard.writeText(value);copy.textContent='Kopyalandı';}catch(e){const field=document.createElement('textarea');field.value=value;panel.append(field);field.select();try{copy.textContent=document.execCommand('copy')?'Kopyalandı':'Metni seçip kopyalayın';}catch{copy.textContent='Metni seçip kopyalayın';}if(copy.textContent==='Kopyalandı')field.remove();}setTimeout(()=>copy.textContent='Logları kopyala',2000);};
+ panel.append(copy,micLog);document.body.append(panel);
+ }
+ function traceMic(message){if(micLog){micLog.textContent=(new Date().toLocaleTimeString()+' '+message+'\n'+micLog.textContent).slice(0,30000);}}
  talk.style.setProperty('display','none','important');
 let THREE,model,mixer,face,clips={},current=null,ready=false,hidden=false,speaking=false,recognition=null,listenEnabled=true,micStarting=false,listenRetry=null;
 let openingGreeted=false,openingSpoken=false,characterRendered=false;
