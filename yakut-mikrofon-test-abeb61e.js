@@ -1163,7 +1163,7 @@ function startSpeech(){
    // Barge-in: accept a distinct user utterance, not the assistant's own echo.
    const userResult=changed.find(result=>{
     const raw=result[0]?.transcript?.trim()||'';
-    return result.isFinal&&Boolean(normalizeYakutCommand(raw))&&!isYakutOwnVoice(raw)&&!isYakutStopResult(result,true)&&!isYakutResumeCommand(normalizeYakutCommand(raw));
+    return result.isFinal&&normalizeYakutCommand(raw).split(/\s+/).length>=2&&!isYakutOwnVoice(raw)&&!isYakutStopResult(result,true)&&!isYakutResumeCommand(normalizeYakutCommand(raw));
    });
    if(!userResult){if(changed.every(result=>result.isFinal))consumeResults();return;}
    traceMic('Araya girme: '+userResult[0].transcript);
