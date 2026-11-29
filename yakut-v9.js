@@ -750,14 +750,15 @@ async function startStopCapture(){
   input.connect(node);node.connect(mute);mute.connect(ctx.destination);
   let chunks=[],samples=0,quiet=0,busy=false,last=0;
   node.onaudioprocess=async e=>{
-   if(epoch!==stopCaptureEpoch||(!yakutAudioPlaying&&!yakutVoice?.paused)||busy)return;
+   if(epoch!==stopCaptureEpoch||(!yakutAudioPlaying&&!yakutVoice?.paused) )return;
    const a=e.inputBuffer.getChannelData(0);let energy=0;for(const x of a)energy+=x*x;
    const voiced=Math.sqrt(energy/a.length)>0.025;
    if(!samples&&!voiced)return;
    chunks.push(new Float32Array(a));samples+=a.length;quiet=voiced?0:quiet+a.length;
-   if(samples<ctx.sampleRate*0.28|| (quiet<ctx.sampleRate*0.22&&samples<ctx.sampleRate*1.25))return;
+   if(busy){if(samples>ctx.sampleRate*2){chunks=[];samples=0;quiet=0;}return;}
+   if(samples<ctx.sampleRate*0.28|| (quiet<ctx.sampleRate*0.16&&samples<ctx.sampleRate*0.95))return;
    const parts=chunks;const count=samples;chunks=[];samples=0;quiet=0;
-   if(Date.now()-last<1000)return;
+   // No artificial cooldown between completed recognition requests.
    last=Date.now();busy=true;
    try{
     const all=new Float32Array(count);let offset=0;for(const p of parts){all.set(p,offset);offset+=p.length;}
