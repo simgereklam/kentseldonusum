@@ -1063,7 +1063,7 @@ function startSpeech(){
  if(prepareYakutMicStream())return;
  const micTrack=yakutMicStream?.getAudioTracks()[0]||null;
  const rec=new API();recognition=rec;micStarting=true;
- rec.lang='tr-TR';rec.interimResults=true;rec.continuous=!/Android/i.test(navigator.userAgent);rec.maxAlternatives=3;
+ rec.lang='tr-TR';rec.interimResults=true;rec.continuous=true;rec.maxAlternatives=3;
  rec.onstart=()=>{traceMic('Mikrofon başladı');if(recognition!==rec)return;clearTimeout(micStartTimer);micStarting=false;if(!speaking&&!processingSpeech)talk.textContent='🟢 Dinliyorum'};
  let finalText='';
  let interimText='';
@@ -1125,10 +1125,10 @@ function startSpeech(){
  const recognitionWatchdog=setInterval(()=>{
   if(recognition!==rec){clearInterval(recognitionWatchdog);return;}
   if(!listenEnabled||hidden||document.hidden||micStarting)return;
-  if(Date.now()-lastRecognitionActivity<10000)return;
+  if(Date.now()-lastRecognitionActivity<(/Android/i.test(navigator.userAgent)?30000:10000))return;
   if(finalText.trim()||interimText.trim())traceMic('Sağlık kontrolü: eski algılama metni temizleniyor');
   finalText='';interimText='';
-  traceMic('Mikrofon sağlık kontrolü: 10 sn sonuç yok; oturum yenileniyor');
+  traceMic('Mikrofon sağlık kontrolü: sonuç yok; oturum yenileniyor');
   clearInterval(recognitionWatchdog);clearTimeout(timer);releaseYakutMic();micRestartAt=0;queueListen(150);
  },1000);
  const handledControlSlots=new Set();
