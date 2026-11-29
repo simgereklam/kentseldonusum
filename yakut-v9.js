@@ -1152,7 +1152,7 @@ function startSpeech(){
    acceptedInput=true;emptyRecognitionCount=0;micRestartAt=0;markControlSlots();consumeResults();
    traceMic('Durum öncelikli kontrol: '+tail);return;
   }
-  if(!wasPaused&&newest&&!isYakutOwnVoice(newest)&&(yakutPageCommand(newest)||isYakutHomeCommand(newest))){
+  if(!wasPaused&&newest&&latest?.isFinal&&(yakutPageCommand(newest)||isYakutHomeCommand(newest))){
    if(navigateFromRecognition(newest)){acceptedInput=true;markControlSlots();consumeResults();traceMic('Sayfa komutu: '+newest);return;}
   }
   if(!changed.length)return;
