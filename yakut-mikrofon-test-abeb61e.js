@@ -383,6 +383,7 @@ function isYakutRepeatedUtterance(text,speechStartedAt){
   .replace(/^(?:(?:yakut|asistan|lütfen) )+/,'').replace(/ lütfen$/,'');
  if(!command||isYakutStopResult([{transcript:command}],true)||isYakutResumeCommand(command))return false;
  const now=Date.now();
+ if(/Android/i.test(navigator.userAgent)){lastUserUtterance=command;lastUserUtteranceAt=now;return false;}
  // A late recognition result is still the same turn, even in a new session.
  if(command===lastUserUtterance&&(
     speechStartedAt<=Math.max(lastUserUtteranceAt,yakutSpeechEndedAt)||
