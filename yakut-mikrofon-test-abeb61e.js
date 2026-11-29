@@ -1145,18 +1145,26 @@ function startSpeech(){
   // An interim result can grow into a stop or navigation command at the same index.
   const changed=results.slice(e.resultIndex).filter((result,i)=>!handledControlSlots.has(e.resultIndex+i)||Boolean(yakutPageCommand(normalizeYakutCommand(result[0]?.transcript||''))));
   const markControlSlots=()=>{for(let i=e.resultIndex;i<results.length;i++)if(changed.includes(results[i]))handledControlSlots.add(i);};
+  const renewAndroidAfterCommand=()=>{
+   if(!/Android/i.test(navigator.userAgent))return;
+   clearTimeout(timer);
+   releaseYakutMic();
+   micRestartAt=0;
+   queueListen(120);
+   traceMic('Android: yeni komut için mikrofon oturumu yenilendi');
+  };
   const wasPaused=Boolean(yakutVoice?.paused);
   // Inspect the newest changed hypothesis before slot deduplication.
   const latest=results.slice(e.resultIndex).at(-1);
   const newest=normalizeYakutCommand(latest?.[0]?.transcript||'');
   if(/Android/i.test(navigator.userAgent)&&answerInProgress&&!wasPaused&&newest==='nur'&&latest?.isFinal&&!isYakutOwnVoice(newest)){
-   pauseYakutAnswer();acceptedInput=true;emptyRecognitionCount=0;micRestartAt=0;markControlSlots();consumeResults();traceMic('Android dur düzeltmesi: Nur');return;
+   pauseYakutAnswer();acceptedInput=true;emptyRecognitionCount=0;micRestartAt=0;markControlSlots();consumeResults();traceMic('Android dur düzeltmesi: Nur');renewAndroidAfterCommand();return;
   }
   const tail=newest.match(/(?:^|\s)(devam(?: et)?|sus|dur)(?:\s+lütfen)?$/)?.[1];
   if(tail&&!isYakutOwnVoice(tail)&&((wasPaused&&tail.startsWith('devam'))||(!wasPaused&&answerInProgress&&/^(sus|dur)$/.test(tail)))){
    if(wasPaused)resumeYakutAnswer();else pauseYakutAnswer();
    acceptedInput=true;emptyRecognitionCount=0;micRestartAt=0;markControlSlots();consumeResults();
-   traceMic('Durum öncelikli kontrol: '+tail);return;
+   traceMic('Durum öncelikli kontrol: '+tail);renewAndroidAfterCommand();return;
   }
   // Android may append the visitor's command to the assistant's echo.
   if(/Android/i.test(navigator.userAgent)&&(answerInProgress||wasPaused)&&newest){
@@ -1188,9 +1196,9 @@ function startSpeech(){
   if(!changed.length)return;
   if((answerInProgress||wasPaused)&&changed.some(result=>Array.from(result).some(alt=>{const t=normalizeYakutCommand(alt.transcript);return isYakutStopResult([{transcript:t}],true)&&!isYakutOwnVoice(t);} ))){
    acceptedInput=true;emptyRecognitionCount=0;micRestartAt=0;markControlSlots();consumeResults();
-   if(!wasPaused)pauseYakutAnswer();traceMic('Aktif ses: dur/sus algılandı');return;
+   if(!wasPaused)pauseYakutAnswer();traceMic('Aktif ses: dur/sus algılandı');renewAndroidAfterCommand();return;
   }
-  if((yakutAndroidBargeIn&&dispatchYakutAndroidBargeIn(changed))||dispatchYakutControl(changed)){markControlSlots();consumeResults();traceMic('Ses kontrol komutu');acceptedInput=true;emptyRecognitionCount=0;micRestartAt=0;if(yakutAndroidBargeIn){traceMic('Android: komut işlendi; tanıma açık kalıyor, sonraki komut bekleniyor');}return;}
+  if((yakutAndroidBargeIn&&dispatchYakutAndroidBargeIn(changed))||dispatchYakutControl(changed)){markControlSlots();consumeResults();traceMic('Ses kontrol komutu');acceptedInput=true;emptyRecognitionCount=0;micRestartAt=0;if(yakutAndroidBargeIn){traceMic('Android: komut işlendi; tanıma açık kalıyor, sonraki komut bekleniyor');}renewAndroidAfterCommand();return;}
   if(wasPaused){consumeResults();traceMic('Bekleme modu: yalnız devam et bekleniyor');return;}
   if(answerInProgress){
    // Barge-in: accept a distinct user utterance, not the assistant's own echo.
