@@ -71,8 +71,16 @@ document.body.append(stage,ui);
 const talk=ui.querySelector('#yakut-talk'),close=ui.querySelector('#yakut-close');
  const micDebug=new URLSearchParams(location.search).has('yakutdebug');
  const micLog=micDebug?document.createElement('pre'):null;
- if(micLog){micLog.style.cssText='position:fixed;top:8px;left:8px;right:8px;z-index:2147483647;background:#fff;color:#111;font:12px monospace;white-space:pre-wrap;max-height:30vh;overflow:auto;pointer-events:none';document.body.append(micLog);}
- function traceMic(message){if(micLog){micLog.textContent=(new Date().toLocaleTimeString()+' '+message+'\n'+micLog.textContent).slice(0,1800);}}
+ if(micLog){
+ const panel=document.createElement('div');panel.style.cssText='position:fixed;top:8px;left:8px;right:8px;z-index:2147483647;background:#fff;color:#111;border:1px solid #aaa;padding:6px;border-radius:6px';
+ const copy=document.createElement('button');copy.type='button';copy.textContent='Logları kopyala';copy.style.cssText='padding:8px 12px;cursor:pointer;background:#095983;color:#fff;border:0;border-radius:5px';
+ micLog.style.cssText='font:12px monospace;white-space:pre-wrap;max-height:30vh;overflow:auto;user-select:text;margin:6px 0 0';
+ copy.onclick=async()=>{const value=micLog.textContent;try{await navigator.clipboard.writeText(value);copy.textContent='Kopyalandı';}catch(e){const field=document.createElement('textarea');field.value=value;panel.append(field);field.select();try{copy.textContent=document.execCommand('copy')?'Kopyalandı':'Metni seçip kopyalayın';}catch{copy.textContent='Metni seçip kopyalayın';}if(copy.textContent==='Kopyalandı')field.remove();}setTimeout(()=>copy.textContent='Logları kopyala',2000);};
+ const download=document.createElement('button');download.type='button';download.textContent='Logları indir (.txt)';download.style.cssText=copy.style.cssText+';margin-left:8px';
+ download.onclick=()=>{const blob=new Blob([location.pathname+'\n'+new Date().toISOString()+'\n'+micLog.textContent],{type:'text/plain;charset=utf-8'});const url=URL.createObjectURL(blob);const link=document.createElement('a');link.href=url;link.download='yakut-log-'+new Date().toISOString().replace(/[:.]/g,'-')+'.txt';document.body.append(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);};
+ panel.append(copy,download,micLog);document.body.append(panel);
+ }
+ function traceMic(message){if(micLog){micLog.textContent=(new Date().toLocaleTimeString()+' '+message+'\n'+micLog.textContent).slice(0,30000);}}
  talk.style.setProperty('display','none','important');
 let THREE,model,mixer,face,clips={},current=null,ready=false,hidden=false,speaking=false,recognition=null,listenEnabled=true,micStarting=false,listenRetry=null;
 let openingGreeted=false,openingSpoken=false,characterRendered=false;
@@ -315,7 +323,7 @@ function isYakutOwnVoice(text){
 function isYakutStopCommand(command){
  return /^(?:(?:yakut|asistan|lütfen|hey|ya) )*(?:dur(?:un|sana)?|sus(?:un|sana)?|konuşma|konuşmayı (?:kes|durdur)|kes|yeter|bu kadar yeter|bekle|bir dakika(?: bekle)?|bi dakika|bir saniye(?: bekle)?|bi saniye|beni dinle|sessiz ol)(?: (?:lütfen|yakut|artık|ya))*$/.test(command);
 }
-function isYakutResumeCommand(t){return /^(?:(?:yakut|lütfen|hadi) )*(?:devam et|devam|kaldığın yerden devam et)(?: lütfen)?$/.test(t);}
+function isYakutResumeCommand(t){return /^(?:(?:yakut|asistan|lütfen|hadi) )*(?:devam et|devam|kaldığın yerden devam et)(?: (?:lütfen|yakut|artık))*$/.test(t);}
 function isYakutStopResult(result,answerInProgress){
  return Array.from(result).some(a=>{
   const t=normalizeYakutCommand(a.transcript);
@@ -348,7 +356,7 @@ function dispatchYakutAndroidBargeIn(results){
    // the same command. Exact full echo is not a user interruption.
    if(isYakutOwnVoice(heard))continue;
    const now=Date.now();
-   if(yakutAndroidLastControl===command&&now-yakutAndroidLastControlAt<900)return true;
+   // State guards above already make repeated pause/resume idempotent.
    yakutAndroidLastControl=command;yakutAndroidLastControlAt=now;
    if(stop)pauseYakutAnswer();else resumeYakutAnswer();
    traceMic('Android araya girme: '+command);
@@ -359,6 +367,7 @@ function dispatchYakutAndroidBargeIn(results){
 }
 function dispatchYakutControl(results){
  if(results.some(r=>isYakutStopResult(r,true))){
+  if(yakutVoice?.paused)return true;
   if((phase==='walking'||phase==='reacting'||phase==='greeting')&&!speaking&&!processingSpeech&&!yakutAudioPlaying&&!yakutVoice?.playing)stopYakutAnswer();
   else if(!yakutVoice?.paused&&(speaking||processingSpeech||yakutAudioPlaying||yakutVoice?.playing))pauseYakutAnswer();
   return true;
@@ -372,6 +381,7 @@ function dispatchYakutControl(results){
 function isYakutRepeatedUtterance(text,speechStartedAt){
  const command=normalizeYakutCommand(text)
   .replace(/^(?:(?:yakut|asistan|lütfen) )+/,'').replace(/ lütfen$/,'');
+ if(!command||isYakutStopResult([{transcript:command}],true)||isYakutResumeCommand(command))return false;
  const now=Date.now();
  // A late recognition result is still the same turn, even in a new session.
  if(command===lastUserUtterance&&(
@@ -705,7 +715,8 @@ let yakutWeatherCity='';
 let yakutWeatherPending='';
 function yakutWeatherRequest(command){
  const weather=/hava durumu|hava (?:(?:şu an|şu anda|bugün|yarın) )?(?:nasıl|ne durumda|kaç derece)|hava soğuk|hava sıcak|yağmur (?:var mı|yağacak mı|yağar mı)|kar (?:var mı|yağacak mı|yağar mı)|şemsiye (?:alayım|gerek)/.test(command);
- const dayFollowup=/^(?:peki )?(?:yarın|bugün)(?: nasıl| ne olacak| nasıl olacak| peki)?$/.test(command);
+ const explicitDay=command.match(/(?:^| )(\d{1,2} (?:ocak|şubat|mart|nisan|mayıs|haziran|temmuz|ağustos|eylül|ekim|kasım|aralık)(?: \d{4})?|pazartesi|salı|çarşamba|perşembe|cuma|cumartesi|pazar)(?= |$)/)?.[1];
+ const dayFollowup=/^(?:peki )?(?:yarın|bugün)(?: nasıl| ne olacak| nasıl olacak| peki)?$/.test(command)||Boolean(explicitDay&&/^(?:peki )?(?:\d|pazartesi|salı|çarşamba|perşembe|cuma|cumartesi|pazar)/.test(command));
  const rainFollowup=/^(?:peki )?(?:yarın |bugün )?(?:yağmur|kar) (?:var mı|yağacak mı|yağar mı)$/.test(command);
  const city=yakutWeatherCities.find(name=>{
   const word=name.toLocaleLowerCase('tr-TR');
@@ -713,9 +724,9 @@ function yakutWeatherRequest(command){
  });
  const cityReply=city&&new RegExp('^(?:peki )?'+city.toLocaleLowerCase('tr-TR')+'(?: ?(?:da|de|ta|te)| için)?(?: (?:lütfen|bak|bugün|yarın))*$').test(command);
  if(!weather&&!(yakutWeatherPending&&cityReply)&&!(yakutWeatherCity&&dayFollowup))return null;
- const period=/\byarın\b/.test(command)?'tomorrow':/\bbugün\b/.test(command)?'today':yakutWeatherPending||'now';
+ const period=explicitDay?'date:'+explicitDay:/(?:^| )yarın(?: |$)/.test(command)?'tomorrow':/(?:^| )bugün(?: |$)/.test(command)?'today':yakutWeatherPending||'now';
  if(city)return {city,period};
- if(yakutWeatherCity&&(dayFollowup||rainFollowup))return {city:yakutWeatherCity,period};
+ if(yakutWeatherCity&&(weather||dayFollowup||rainFollowup))return {city:yakutWeatherCity,period};
  if(/(?:[a-zçğıöşü]+ (?:da|de|ta|te) (?:hava|yağmur|kar)|[a-zçğıöşü]+(?:da|de|ta|te) (?:hava|yağmur|kar))/.test(command))return {city:'',period};
  return {ask:true,period};
 }
@@ -934,14 +945,15 @@ processingSpeech=true;
  const researchQuestion=correctionRequest&&previousQuestion
   ?previousQuestion+' — Önceki yanıt yanlış bulundu. Resmî kaynaklardan güncel tutarı yeniden doğrula; farklı destek programlarını ayır. Kullanıcının itirazı: '+q
   :q;
- const payload={question:researchQuestion.slice(0,500),reference,history:yakutChatHistory};
+ const datedWeather=weather?.city&&weather.period.startsWith('date:');
+ const payload={question:(datedWeather?`${weather.city} ${weather.period.slice(5)} hava durumu tahmini, sıcaklık ve yağış`:researchQuestion).slice(0,500),reference,history:yakutChatHistory};
  const controller=new AbortController();
  yakutChatController=controller;
  queueListen(100);
   try{
   const ask=async search=>{
    const response=await fetch(url,{method:'POST',headers:{'Content-Type':'application/json'},
-    body:JSON.stringify({...payload,research:search,weather:weather?.city?weather:undefined}),
+    body:JSON.stringify({...payload,research:search,weather:weather?.city&&!datedWeather?weather:undefined}),
     signal:AbortSignal.any([controller.signal,AbortSignal.timeout(search?45000:25000)])});
    return response.ok?await response.json():null;
   };
@@ -1069,13 +1081,14 @@ function startSpeech(){
   const candidate=[finalText,interimText].filter(Boolean).join(' ').replace(/\s+/g,' ').trim();
   consumeResults();
   if(recognition!==rec||!candidate||!listenEnabled||hidden)return false;
-  if(dispatchYakutControl([[{transcript:candidate}]]))return true;
+  if(dispatchYakutControl([[{transcript:candidate}]])){acceptedInput=true;emptyRecognitionCount=0;micRestartAt=0;return true;}
+  if(yakutVoice?.paused){traceMic('Bekleme modu: diğer konuşma yok sayıldı');return false;}
   if(speaking||processingSpeech)return false;
   const possibleEcho=speechStartedAt?speechStartedAt<=yakutSpeechEndedAt:Date.now()-yakutSpeechEndedAt<3500;
   if(possibleEcho&&isYakutOwnVoice(candidate))return false;
   acceptedInput=true;
   if(isYakutRepeatedUtterance(candidate,speechStartedAt))return false;
-  if(yakutVoice?.paused)stopYakutAnswer();
+  if(yakutVoice?.paused){if(isYakutOwnVoice(candidate))return false;stopYakutAnswer();}
   if(navigateFromRecognition(candidate))return true;
   Promise.resolve(handle(candidate)).catch(error=>{
    console.warn('Yakut komut hatası:',error);
@@ -1097,13 +1110,27 @@ function startSpeech(){
   // A new utterance can reuse a slot when the browser dropped an interim result.
   if(consumedInterim){
    nextResultIndex=recognizedResults.filter(result=>result.isFinal).length;
+   for(const slot of handledControlSlots)if(slot>=nextResultIndex)handledControlSlots.delete(slot);
    consumedInterim=false;
   }
-  speechStartedAt=Date.now();utteranceEnded=false;clearTimeout(timer);
+  speechStartedAt=Date.now();lastRecognitionActivity=Date.now();utteranceEnded=false;clearTimeout(timer);traceMic('Yeni konuşma algılandı');
   // Keep playback volume stable: recognition may hear Yakut's own greeting.
  };
  rec.onspeechend=()=>{utteranceEnded=true;waitForSentenceEnd();};
+ // Renew a silent recognition session without touching playback or its queue.
+ let lastRecognitionActivity=Date.now();
+ const recognitionWatchdog=setInterval(()=>{
+  if(recognition!==rec){clearInterval(recognitionWatchdog);return;}
+  if(!listenEnabled||hidden||document.hidden||micStarting)return;
+  if(Date.now()-lastRecognitionActivity<10000)return;
+  if(finalText.trim()||interimText.trim())traceMic('Sağlık kontrolü: eski algılama metni temizleniyor');
+  finalText='';interimText='';
+  traceMic('Mikrofon sağlık kontrolü: 10 sn sonuç yok; oturum yenileniyor');
+  clearInterval(recognitionWatchdog);clearTimeout(timer);releaseYakutMic();micRestartAt=0;queueListen(150);
+ },1000);
+ const handledControlSlots=new Set();
  rec.onresult=e=>{
+  lastRecognitionActivity=Date.now();
   if(micDebug)traceMic('Algılanan: '+Array.from(e.results).slice(e.resultIndex).map(r=>r[0]?.transcript).join(' | '));
   if(recognition!==rec||!listenEnabled||hidden)return;
   micFailureCount=0;emptyRecognitionCount=0;
@@ -1111,18 +1138,34 @@ function startSpeech(){
   const results=Array.from(e.results);
   recognizedResults=results;
   nextResultIndex=Math.min(nextResultIndex,results.length);
-  const answerInProgress=speaking||processingSpeech||Boolean(yakutDeferredSpeech);
+  const answerInProgress=speaking||processingSpeech||Boolean(yakutDeferredSpeech)||Boolean(yakutVoice?.playing);
   // An interim result can grow into a stop or navigation command at the same index.
-  const changed=results.slice(e.resultIndex);
+  const changed=results.slice(e.resultIndex).filter((result,i)=>!handledControlSlots.has(e.resultIndex+i));
+  const markControlSlots=()=>{for(let i=e.resultIndex;i<results.length;i++)if(changed.includes(results[i]))handledControlSlots.add(i);};
   const wasPaused=Boolean(yakutVoice?.paused);
-  if((yakutAndroidBargeIn&&dispatchYakutAndroidBargeIn(changed))||dispatchYakutControl(changed)){consumeResults();traceMic('Ses kontrol komutu');if(yakutAndroidBargeIn){acceptedInput=true;micRestartAt=0;traceMic('Android: komut işlendi; tanıma açık kalıyor, sonraki komut bekleniyor');}return;}
-  if(speaking||processingSpeech){
+  // Inspect the newest changed hypothesis before slot deduplication.
+  const latest=results.slice(e.resultIndex).at(-1);
+  const newest=normalizeYakutCommand(latest?.[0]?.transcript||'');
+  const tail=newest.match(/(?:^|\s)(devam(?: et)?|sus|dur)(?:\s+lütfen)?$/)?.[1];
+  if(tail&&!isYakutOwnVoice(tail)&&((wasPaused&&tail.startsWith('devam'))||(!wasPaused&&answerInProgress&&/^(sus|dur)$/.test(tail)))){
+   if(wasPaused)resumeYakutAnswer();else pauseYakutAnswer();
+   acceptedInput=true;emptyRecognitionCount=0;micRestartAt=0;markControlSlots();consumeResults();
+   traceMic('Durum öncelikli kontrol: '+tail);return;
+  }
+  if(!changed.length)return;
+  if((answerInProgress||wasPaused)&&changed.some(result=>Array.from(result).some(alt=>{const t=normalizeYakutCommand(alt.transcript);return isYakutStopResult([{transcript:t}],true)&&!isYakutOwnVoice(t);} ))){
+   acceptedInput=true;emptyRecognitionCount=0;micRestartAt=0;markControlSlots();consumeResults();
+   if(!wasPaused)pauseYakutAnswer();traceMic('Aktif ses: dur/sus algılandı');return;
+  }
+  if((yakutAndroidBargeIn&&dispatchYakutAndroidBargeIn(changed))||dispatchYakutControl(changed)){markControlSlots();consumeResults();traceMic('Ses kontrol komutu');acceptedInput=true;emptyRecognitionCount=0;micRestartAt=0;if(yakutAndroidBargeIn){traceMic('Android: komut işlendi; tanıma açık kalıyor, sonraki komut bekleniyor');}return;}
+  if(wasPaused){consumeResults();traceMic('Bekleme modu: yalnız devam et bekleniyor');return;}
+  if(answerInProgress){
    // Barge-in: accept a distinct user utterance, not the assistant's own echo.
    const userResult=changed.find(result=>{
     const raw=result[0]?.transcript?.trim()||'';
-    return result.isFinal&&raw&&normalizeYakutCommand(raw).split(' ').length>=2&&!isYakutOwnVoice(raw)&&Boolean(yakutPageCommand(normalizeYakutCommand(raw))||isYakutHomeCommand(raw)||/^(?:yakut |peki |şimdi |bir de )/.test(normalizeYakutCommand(raw)));
+    return result.isFinal&&normalizeYakutCommand(raw).split(/\s+/).length>=2&&!isYakutOwnVoice(raw)&&!isYakutStopResult(result,true)&&!isYakutResumeCommand(normalizeYakutCommand(raw));
    });
-   if(!userResult){consumeResults();return;}
+   if(!userResult){if(changed.every(result=>result.isFinal))consumeResults();return;}
    traceMic('Araya girme: '+userResult[0].transcript);
    stopYakutAnswer();
    nextResultIndex=Math.max(e.resultIndex,results.indexOf(userResult));
@@ -1137,6 +1180,7 @@ function startSpeech(){
   waitForSentenceEnd();
  };
  rec.onerror=e=>{
+  clearInterval(recognitionWatchdog);
   traceMic('Mikrofon hatası: '+e.error);
   if(recognition!==rec)return;
   clearTimeout(timer);releaseYakutMic();
@@ -1149,6 +1193,7 @@ function startSpeech(){
   speechProblem(micLastError);if(listenEnabled&&!hidden)queueListen(180);
  };
  rec.onend=()=>{
+  clearInterval(recognitionWatchdog);
   traceMic('Mikrofon oturumu bitti');
   if(recognition!==rec)return;
   clearTimeout(timer);
@@ -1171,6 +1216,7 @@ function startSpeech(){
      queueListen(30);
      return;
     }
+    if(acceptedInput){emptyRecognitionCount=0;micRestartAt=0;}
     if(!acceptedInput){
      emptyRecognitionCount++;
      micRestartAt=Date.now()+Math.min(850,180*emptyRecognitionCount);
