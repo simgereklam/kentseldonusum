@@ -396,6 +396,8 @@ function isYakutRepeatedUtterance(text,speechStartedAt){
 }
 function getYakutCurrentPage(){
  const path=location.pathname.split('/').filter(Boolean).pop()||'index.html';
+ // The isolated test page represents the homepage for greeting and navigation.
+ if(path==='yakut-bargein-test.html')return 'index.html';
  try{return decodeURIComponent(path).toLowerCase()}catch(_){return path.toLowerCase()}
 }
 function isYakutHomeCommand(message){
