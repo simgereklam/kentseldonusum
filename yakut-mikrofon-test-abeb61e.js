@@ -1109,9 +1109,10 @@ function startSpeech(){
   // A new utterance can reuse a slot when the browser dropped an interim result.
   if(consumedInterim){
    nextResultIndex=recognizedResults.filter(result=>result.isFinal).length;
+   for(const slot of handledControlSlots)if(slot>=nextResultIndex)handledControlSlots.delete(slot);
    consumedInterim=false;
   }
-  speechStartedAt=Date.now();utteranceEnded=false;clearTimeout(timer);
+  speechStartedAt=Date.now();lastRecognitionActivity=Date.now();utteranceEnded=false;clearTimeout(timer);traceMic('Yeni konuşma algılandı');
   // Keep playback volume stable: recognition may hear Yakut's own greeting.
  };
  rec.onspeechend=()=>{utteranceEnded=true;waitForSentenceEnd();};
@@ -1120,7 +1121,9 @@ function startSpeech(){
  const recognitionWatchdog=setInterval(()=>{
   if(recognition!==rec){clearInterval(recognitionWatchdog);return;}
   if(!listenEnabled||hidden||document.hidden||micStarting)return;
-  if(Date.now()-lastRecognitionActivity<10000||finalText.trim()||interimText.trim())return;
+  if(Date.now()-lastRecognitionActivity<10000)return;
+  if(finalText.trim()||interimText.trim())traceMic('Sağlık kontrolü: eski algılama metni temizleniyor');
+  finalText='';interimText='';
   traceMic('Mikrofon sağlık kontrolü: 10 sn sonuç yok; oturum yenileniyor');
   clearInterval(recognitionWatchdog);clearTimeout(timer);releaseYakutMic();micRestartAt=0;queueListen(150);
  },1000);
