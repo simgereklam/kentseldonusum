@@ -717,7 +717,8 @@ let yakutWeatherCity='';
 let yakutWeatherPending='';
 function yakutWeatherRequest(command){
  const weather=/hava durumu|hava (?:(?:şu an|şu anda|bugün|yarın) )?(?:nasıl|ne durumda|kaç derece)|hava soğuk|hava sıcak|yağmur (?:var mı|yağacak mı|yağar mı)|kar (?:var mı|yağacak mı|yağar mı)|şemsiye (?:alayım|gerek)/.test(command);
- const dayFollowup=/^(?:peki )?(?:yarın|bugün)(?: nasıl| ne olacak| nasıl olacak| peki)?$/.test(command);
+ const explicitDay=command.match(/(?:^| )(\d{1,2} (?:ocak|şubat|mart|nisan|mayıs|haziran|temmuz|ağustos|eylül|ekim|kasım|aralık)(?: \d{4})?|pazartesi|salı|çarşamba|perşembe|cuma|cumartesi|pazar)(?= |$)/)?.[1];
+ const dayFollowup=/^(?:peki )?(?:yarın|bugün)(?: nasıl| ne olacak| nasıl olacak| peki)?$/.test(command)||Boolean(explicitDay&&/^(?:peki )?(?:\d|pazartesi|salı|çarşamba|perşembe|cuma|cumartesi|pazar)/.test(command));
  const rainFollowup=/^(?:peki )?(?:yarın |bugün )?(?:yağmur|kar) (?:var mı|yağacak mı|yağar mı)$/.test(command);
  const city=yakutWeatherCities.find(name=>{
   const word=name.toLocaleLowerCase('tr-TR');
@@ -725,9 +726,9 @@ function yakutWeatherRequest(command){
  });
  const cityReply=city&&new RegExp('^(?:peki )?'+city.toLocaleLowerCase('tr-TR')+'(?: ?(?:da|de|ta|te)| için)?(?: (?:lütfen|bak|bugün|yarın))*$').test(command);
  if(!weather&&!(yakutWeatherPending&&cityReply)&&!(yakutWeatherCity&&dayFollowup))return null;
- const period=/\byarın\b/.test(command)?'tomorrow':/\bbugün\b/.test(command)?'today':yakutWeatherPending||'now';
+ const period=explicitDay?'date:'+explicitDay:/(?:^| )yarın(?: |$)/.test(command)?'tomorrow':/(?:^| )bugün(?: |$)/.test(command)?'today':yakutWeatherPending||'now';
  if(city)return {city,period};
- if(yakutWeatherCity&&(dayFollowup||rainFollowup))return {city:yakutWeatherCity,period};
+ if(yakutWeatherCity&&(weather||dayFollowup||rainFollowup))return {city:yakutWeatherCity,period};
  if(/(?:[a-zçğıöşü]+ (?:da|de|ta|te) (?:hava|yağmur|kar)|[a-zçğıöşü]+(?:da|de|ta|te) (?:hava|yağmur|kar))/.test(command))return {city:'',period};
  return {ask:true,period};
 }
@@ -946,14 +947,15 @@ processingSpeech=true;
  const researchQuestion=correctionRequest&&previousQuestion
   ?previousQuestion+' — Önceki yanıt yanlış bulundu. Resmî kaynaklardan güncel tutarı yeniden doğrula; farklı destek programlarını ayır. Kullanıcının itirazı: '+q
   :q;
- const payload={question:researchQuestion.slice(0,500),reference,history:yakutChatHistory};
+ const datedWeather=weather?.city&&weather.period.startsWith('date:');
+ const payload={question:(datedWeather?`${weather.city} ${weather.period.slice(5)} hava durumu tahmini, sıcaklık ve yağış`:researchQuestion).slice(0,500),reference,history:yakutChatHistory};
  const controller=new AbortController();
  yakutChatController=controller;
  queueListen(100);
   try{
   const ask=async search=>{
    const response=await fetch(url,{method:'POST',headers:{'Content-Type':'application/json'},
-    body:JSON.stringify({...payload,research:search,weather:weather?.city?weather:undefined}),
+    body:JSON.stringify({...payload,research:search,weather:weather?.city&&!datedWeather?weather:undefined}),
     signal:AbortSignal.any([controller.signal,AbortSignal.timeout(search?45000:25000)])});
    return response.ok?await response.json():null;
   };
