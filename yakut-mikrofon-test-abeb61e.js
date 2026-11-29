@@ -1115,8 +1115,18 @@ function startSpeech(){
   // Keep playback volume stable: recognition may hear Yakut's own greeting.
  };
  rec.onspeechend=()=>{utteranceEnded=true;waitForSentenceEnd();};
+ // Renew a silent recognition session without touching playback or its queue.
+ let lastRecognitionActivity=Date.now();
+ const recognitionWatchdog=setInterval(()=>{
+  if(recognition!==rec){clearInterval(recognitionWatchdog);return;}
+  if(!listenEnabled||hidden||document.hidden||micStarting)return;
+  if(Date.now()-lastRecognitionActivity<10000||finalText.trim()||interimText.trim())return;
+  traceMic('Mikrofon sağlık kontrolü: 10 sn sonuç yok; oturum yenileniyor');
+  clearInterval(recognitionWatchdog);clearTimeout(timer);releaseYakutMic();micRestartAt=0;queueListen(150);
+ },1000);
  const handledControlSlots=new Set();
  rec.onresult=e=>{
+  lastRecognitionActivity=Date.now();
   if(micDebug)traceMic('Algılanan: '+Array.from(e.results).slice(e.resultIndex).map(r=>r[0]?.transcript).join(' | '));
   if(recognition!==rec||!listenEnabled||hidden)return;
   micFailureCount=0;emptyRecognitionCount=0;
@@ -1156,6 +1166,7 @@ function startSpeech(){
   waitForSentenceEnd();
  };
  rec.onerror=e=>{
+  clearInterval(recognitionWatchdog);
   traceMic('Mikrofon hatası: '+e.error);
   if(recognition!==rec)return;
   clearTimeout(timer);releaseYakutMic();
@@ -1168,6 +1179,7 @@ function startSpeech(){
   speechProblem(micLastError);if(listenEnabled&&!hidden)queueListen(180);
  };
  rec.onend=()=>{
+  clearInterval(recognitionWatchdog);
   traceMic('Mikrofon oturumu bitti');
   if(recognition!==rec)return;
   clearTimeout(timer);
