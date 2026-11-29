@@ -1107,6 +1107,7 @@ function startSpeech(){
   // Keep playback volume stable: recognition may hear Yakut's own greeting.
  };
  rec.onspeechend=()=>{utteranceEnded=true;waitForSentenceEnd();};
+ const handledControlSlots=new Set();
  rec.onresult=e=>{
   if(micDebug)traceMic('Algılanan: '+Array.from(e.results).slice(e.resultIndex).map(r=>r[0]?.transcript).join(' | '));
   if(recognition!==rec||!listenEnabled||hidden)return;
@@ -1117,13 +1118,15 @@ function startSpeech(){
   nextResultIndex=Math.min(nextResultIndex,results.length);
   const answerInProgress=speaking||processingSpeech||Boolean(yakutDeferredSpeech)||Boolean(yakutVoice?.playing);
   // An interim result can grow into a stop or navigation command at the same index.
-  const changed=results.slice(e.resultIndex);
+  const changed=results.slice(e.resultIndex).filter((result,i)=>!handledControlSlots.has(e.resultIndex+i));
+  const markControlSlots=()=>{for(let i=e.resultIndex;i<results.length;i++)if(changed.includes(results[i]))handledControlSlots.add(i);};
+  if(!changed.length)return;
   const wasPaused=Boolean(yakutVoice?.paused);
   if((answerInProgress||wasPaused)&&changed.some(result=>Array.from(result).some(alt=>{const t=normalizeYakutCommand(alt.transcript);return isYakutStopResult([{transcript:t}],true)&&!isYakutOwnVoice(t);} ))){
-   acceptedInput=true;emptyRecognitionCount=0;micRestartAt=0;consumeResults();
+   acceptedInput=true;emptyRecognitionCount=0;micRestartAt=0;markControlSlots();consumeResults();
    if(!wasPaused)pauseYakutAnswer();traceMic('Aktif ses: dur/sus algılandı');return;
   }
-  if((yakutAndroidBargeIn&&dispatchYakutAndroidBargeIn(changed))||dispatchYakutControl(changed)){consumeResults();traceMic('Ses kontrol komutu');acceptedInput=true;emptyRecognitionCount=0;micRestartAt=0;if(yakutAndroidBargeIn){traceMic('Android: komut işlendi; tanıma açık kalıyor, sonraki komut bekleniyor');}return;}
+  if((yakutAndroidBargeIn&&dispatchYakutAndroidBargeIn(changed))||dispatchYakutControl(changed)){markControlSlots();consumeResults();traceMic('Ses kontrol komutu');acceptedInput=true;emptyRecognitionCount=0;micRestartAt=0;if(yakutAndroidBargeIn){traceMic('Android: komut işlendi; tanıma açık kalıyor, sonraki komut bekleniyor');}return;}
   if(answerInProgress){
    // Barge-in: accept a distinct user utterance, not the assistant's own echo.
    const userResult=changed.find(result=>{
