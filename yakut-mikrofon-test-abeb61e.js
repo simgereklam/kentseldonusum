@@ -1115,18 +1115,22 @@ function startSpeech(){
   const results=Array.from(e.results);
   recognizedResults=results;
   nextResultIndex=Math.min(nextResultIndex,results.length);
-  const answerInProgress=speaking||processingSpeech||Boolean(yakutDeferredSpeech);
+  const answerInProgress=speaking||processingSpeech||Boolean(yakutDeferredSpeech)||Boolean(yakutVoice?.playing);
   // An interim result can grow into a stop or navigation command at the same index.
   const changed=results.slice(e.resultIndex);
   const wasPaused=Boolean(yakutVoice?.paused);
+  if((answerInProgress||wasPaused)&&changed.some(result=>Array.from(result).some(alt=>{const t=normalizeYakutCommand(alt.transcript);return isYakutStopResult([{transcript:t}],true)&&!isYakutOwnVoice(t);} ))){
+   acceptedInput=true;emptyRecognitionCount=0;micRestartAt=0;consumeResults();
+   if(!wasPaused)pauseYakutAnswer();traceMic('Aktif ses: dur/sus algılandı');return;
+  }
   if((yakutAndroidBargeIn&&dispatchYakutAndroidBargeIn(changed))||dispatchYakutControl(changed)){consumeResults();traceMic('Ses kontrol komutu');acceptedInput=true;emptyRecognitionCount=0;micRestartAt=0;if(yakutAndroidBargeIn){traceMic('Android: komut işlendi; tanıma açık kalıyor, sonraki komut bekleniyor');}return;}
-  if(speaking||processingSpeech){
+  if(answerInProgress){
    // Barge-in: accept a distinct user utterance, not the assistant's own echo.
    const userResult=changed.find(result=>{
     const raw=result[0]?.transcript?.trim()||'';
     return result.isFinal&&Boolean(normalizeYakutCommand(raw))&&!isYakutOwnVoice(raw)&&!isYakutStopResult(result,true)&&!isYakutResumeCommand(normalizeYakutCommand(raw));
    });
-   if(!userResult){consumeResults();return;}
+   if(!userResult){if(changed.every(result=>result.isFinal))consumeResults();return;}
    traceMic('Araya girme: '+userResult[0].transcript);
    stopYakutAnswer();
    nextResultIndex=Math.max(e.resultIndex,results.indexOf(userResult));
