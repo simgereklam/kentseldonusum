@@ -264,7 +264,7 @@ function react(clip,text,placement='left',options){
 const yakutDistrictPages={'bağcılar':'bagcilar','bahçelievler':'bahcelievler','bakırköy':'bakirkoy','güngören':'gungoren','avcılar':'avcilar','esenler':'esenler','küçükçekmece':'kucukcekmece','zeytinburnu':'zeytinburnu','yenibosna':'yenibosna'};
 const yakutPages={
  'index.html':['Ana Sayfa','anasayfa','eve dön'],
- 'kurumsal.html':['Kurumsal','hakkımızda','şirket bilgileri'],
+ 'kurumsal.html':['Kurumsal','hakkımızda','şirket bilgileri',...(/Android/i.test(navigator.userAgent)?['kurumsallar']:[])],
  'kentsel-donusum.html':['Kentsel Dönüşüm'],
  'hizmetlerimiz.html':['Hizmetlerimiz','hizmetler'],
  'projelerimiz.html':['Projelerimiz','projeler','referanslar',...(/Android/i.test(navigator.userAgent)?['projeleri']:[])],
@@ -1157,6 +1157,20 @@ function startSpeech(){
    if(wasPaused)resumeYakutAnswer();else pauseYakutAnswer();
    acceptedInput=true;emptyRecognitionCount=0;micRestartAt=0;markControlSlots();consumeResults();
    traceMic('Durum öncelikli kontrol: '+tail);return;
+  }
+  // Android may append the visitor's command to the assistant's echo.
+  if(/Android/i.test(navigator.userAgent)&&(answerInProgress||wasPaused)&&newest){
+   const words=newest.split(' ');
+   for(let n=Math.min(6,words.length);n>=1;n--){
+    const suffix=words.slice(-n).join(' ');
+    const prefix=words.slice(0,-n).join(' ');
+    const dest=isYakutHomeCommand(suffix)?'index.html':yakutPageCommand(suffix);
+    if(!dest||dest===getYakutCurrentPage()||isYakutOwnVoice(suffix))continue;
+    if(prefix&&!isYakutOwnVoice(prefix))continue;
+    acceptedInput=true;markControlSlots();consumeResults();
+    traceMic('Android: sayfa komutu ayrıştırıldı: '+suffix);
+    navigateFromRecognition(suffix);return;
+   }
   }
   // Explicit page names are commands even during narration or pause.
   const pageHypothesis=results.slice(e.resultIndex).find(result=>{
