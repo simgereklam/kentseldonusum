@@ -1,0 +1,315 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta name="yakut-chat-endpoint" content="https://kumtas-yakut-chat.simgereklam.workers.dev/chat">
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Kurumsal | Kumtaş İnşaat Kentsel Dönüşüm</title>
+    <meta name="description" content="2004 yılından bu yana 21 yılı aşkın tecrübesiyle Kumtaş İnşaat; kentsel dönüşüm, konut üretimi, taahhüt, Şişecam iş ortaklığı ve mühendislik çözümleri sunmaktadır.">
+    <meta name="robots" content="index, follow">
+    <link rel="canonical" href="https://xn--kentseldnm-lcb7ea99k.com.tr/kurumsal.html">
+    
+    <style>
+        * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; }
+        body { background-color: #f4f6f9; color: #0f172a; line-height: 1.6; overflow-x: hidden; }
+        .container { width: 100%; max-width: 1200px; margin: 0 auto; padding: 0 20px; }
+        
+        /* ANİMASYONLAR */
+        @keyframes fadeInUp {
+            0% { opacity: 0; transform: translateY(30px); }
+            100% { opacity: 1; transform: translateY(0); }
+        }
+        .animate-up { animation: fadeInUp 0.7s cubic-bezier(0.16, 1, 0.3, 1) forwards; opacity: 0; }
+        .delay-1 { animation-delay: 0.1s; }
+        .delay-2 { animation-delay: 0.2s; }
+        .delay-3 { animation-delay: 0.3s; }
+        
+        /* RENKLİ VE PREMİUM MENÜ BAR */
+        .header { background: linear-gradient(90deg, #0b1220 0%, #1e293b 100%); border-bottom: 4px solid #ff6a00; padding: 22px 0; position: sticky; top: 0; z-index: 1000; box-shadow: 0 10px 30px rgba(0,0,0,0.3); }
+        .navwrap { display: flex; justify-content: space-between; align-items: center; }
+        .menu { display: flex; gap: 24px; }
+        .menu a { text-decoration: none; color: #f8fafc; font-weight: 600; font-size: 1rem; transition: all 0.3s ease; position: relative; }
+        .menu a:hover, .menu a.active { color: #ff6a00; }
+        .menu a::after { content: ''; position: absolute; width: 0; height: 2px; bottom: -5px; left: 0; background-color: #ff6a00; transition: width 0.3s ease; }
+        .menu a:hover::after, .menu a.active::after { width: 100%; }
+        
+        .nav-cta { background: #ff6a00; color: #fff !important; padding: 12px 24px; border-radius: 8px; font-weight: 800; text-decoration: none; box-shadow: 0 4px 15px rgba(255, 106, 0, 0.4); transition: all 0.3s ease; text-transform: uppercase; font-size: 0.9rem; }
+        .nav-cta:hover { background: #fff; color: #ff6a00 !important; transform: translateY(-3px); box-shadow: 0 8px 25px rgba(255, 106, 0, 0.5); }
+        
+        /* RESİMLİ HERO ALANI */
+        .page-hero { 
+            background-image: linear-gradient(rgba(11, 18, 32, 0.4), rgba(11, 18, 32, 0.7)), url('tamam.2.jpg'); 
+            background-size: cover; 
+            background-position: center; 
+            color: #ffffff; 
+            padding: 120px 0 100px 0; 
+            text-align: center; 
+            border-bottom: 5px solid #ff6a00;
+        }
+        .kicker { color: #ffffff; background: #ff6a00; padding: 6px 18px; border-radius: 30px; font-weight: 800; text-transform: uppercase; font-size: 0.85rem; letter-spacing: 2px; display: inline-block; margin-bottom: 20px; box-shadow: 0 4px 15px rgba(255, 106, 0, 0.5); }
+        .page-hero h1 { font-size: 4rem; font-weight: 900; color: #ffffff; margin-bottom: 25px; line-height: 1.1; letter-spacing: -1.5px; text-shadow: 0 4px 15px rgba(0,0,0,0.6); }
+        .page-hero p { font-size: 1.4rem; color: #e2e8f0; max-width: 850px; margin: 0 auto; line-height: 1.6; text-shadow: 0 2px 10px rgba(0,0,0,0.6); }
+        
+        /* KURUMSAL DETAY BÖLÜMÜ */
+        .section { padding: 90px 0; }
+        .about-content { background: #ffffff; border-radius: 16px; padding: 50px; box-shadow: 0 10px 30px rgba(0,0,0,0.05); border-top: 6px solid #ff6a00; margin-top: 30px; }
+        .about-block { margin-bottom: 45px; }
+        .about-block:last-child { margin-bottom: 0; }
+        .about-block h2 { font-size: 2rem; font-weight: 900; color: #0b1220; margin-bottom: 18px; position: relative; padding-bottom: 10px; }
+        .about-block h2::after { content: ''; position: absolute; bottom: 0; left: 0; width: 60px; height: 3px; background-color: #ff6a00; }
+        .about-block p { color: #475569; font-size: 1.08rem; line-height: 1.8; margin-bottom: 15px; text-align: justify; }
+        .about-list { list-style: none; margin: 20px 0; padding-left: 0; }
+        .about-list li { font-size: 1.05rem; color: #0f172a; font-weight: 700; padding: 12px 18px; background: #f8fafc; border-left: 4px solid #ff6a00; margin-bottom: 12px; border-radius: 0 8px 8px 0; }
+        
+        /* REFERANS KARTLARI */
+        .reference-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 20px; margin-top: 20px; }
+        .ref-card { background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 12px; padding: 24px; border-top: 4px solid #0b1220; }
+        .ref-card h3 { color: #0b1220; font-size: 1.2rem; font-weight: 800; margin-bottom: 10px; }
+        .ref-card p { color: #475569; font-size: 0.98rem; margin-bottom: 0; text-align: left; }
+        
+        .quote-box { background: #eef2f6; border-left: 5px solid #ff6a00; padding: 20px 25px; border-radius: 0 12px 12px 0; font-style: italic; font-size: 1.2rem; font-weight: 700; color: #0b1220; margin: 20px 0; }
+
+        /* FORM ALANI */
+        .form-section { background-color: #f8fafc; padding: 100px 0; }
+        .form-card { background: #ffffff; border-radius: 20px; padding: 60px; max-width: 850px; margin: 0 auto; box-shadow: 0 25px 50px -12px rgba(0,0,0,0.15); border-top: 6px solid #ff6a00; }
+        .form-card h2 { font-size: 2.4rem; color: #0b1220; font-weight: 900; margin-bottom: 10px; }
+        .form { display: grid; grid-template-columns: repeat(2, 1fr); gap: 25px; margin-top: 40px; }
+        .form input, .form select, .form textarea { width: 100%; padding: 16px; border: 2px solid #e2e8f0; border-radius: 10px; background: #f8fafc; font-size: 1rem; color: #0f172a; outline: none; transition: all 0.3s ease; font-weight: 600; }
+        .form input:focus, .form select:focus, .form textarea:focus { border-color: #ff6a00; background: #ffffff; box-shadow: 0 0 15px rgba(255, 106, 0, 0.1); transform: translateY(-2px); }
+        .form textarea { grid-column: span 2; height: 140px; resize: none; }
+        .form button { grid-column: span 2; width: 100%; padding: 20px; font-size: 1.2rem; font-weight: 900; text-transform: uppercase; background: linear-gradient(90deg, #ff6a00 0%, #e55f00 100%); color: #fff; border: none; border-radius: 10px; cursor: pointer; transition: all 0.4s ease; box-shadow: 0 10px 25px rgba(255, 106, 0, 0.3); letter-spacing: 1px; }
+        .form button:hover { transform: translateY(-4px); box-shadow: 0 15px 35px rgba(255, 106, 0, 0.4); }
+        
+        /* FOOTER */
+        .footer { background: #0b1220; color: #94a3b8; padding: 70px 0 30px 0; font-size: 0.95rem; border-top: 1px solid #1e293b; }
+        .footer-grid { display: grid; grid-template-columns: 2fr repeat(3, 1fr); gap: 40px; border-bottom: 1px solid #1e293b; padding-bottom: 40px; text-align: left; }
+        .footer h3 { color: #ffffff; margin-bottom: 20px; font-size: 1.3rem; font-weight: 800; }
+        .footer a { color: #94a3b8; text-decoration: none; display: block; margin-bottom: 12px; transition: all 0.3s ease; }
+        .footer a:hover { color: #38bdf8; padding-left: 5px; }
+        .copy { padding-top: 30px; text-align: center; font-size: 0.85rem; color: #64748b; }
+        .float-wa { position: fixed; bottom: 30px; right: 30px; background: #25d366; color: #fff; padding: 16px 28px; border-radius: 30px; font-weight: 800; text-decoration: none; z-index: 999; box-shadow: 0 10px 25px rgba(37, 211, 102, 0.4); transition: all 0.3s ease; font-size: 1.1rem; }
+        .float-wa:hover { transform: scale(1.05) translateY(-5px); }
+        
+        @media (max-width: 900px) {
+            .footer-grid { grid-template-columns: 1fr 1fr; }
+            .page-hero h1 { font-size: 2.8rem; }
+            .reference-grid { grid-template-columns: 1fr; }
+        }
+        @media (max-width: 768px) {
+            .navwrap { flex-direction: column; gap: 15px; }
+            .menu { flex-wrap: wrap; justify-content: center; gap: 12px; }
+            .about-content { padding: 30px 20px; }
+            .form { grid-template-columns: 1fr; }
+            .form textarea, .form button { grid-column: span 1; }
+            .page-hero h1 { font-size: 2.4rem; }
+            .footer-grid { grid-template-columns: 1fr; }
+        }
+    </style>
+<style>
+        .brand-company{display:flex;gap:0;align-items:flex-start;line-height:1.12;min-width:310px;font-size:0;letter-spacing:0}
+        .brand-company .brand-text{display:flex;flex-direction:column;color:white;min-width:0}
+        .brand-company .brand-text strong{font-size:20px!important;font-weight:950;letter-spacing:-.35px!important;color:white;white-space:nowrap;line-height:1.05!important}
+        .brand-company .brand-text em{font-style:normal;color:#cbd5e1;font-size:10.5px!important;font-weight:700!important;line-height:1.25!important;margin-top:4px;max-width:365px;white-space:normal}
+        .brand-company{align-items:center;gap:9px;min-width:270px;position:relative;overflow:hidden}
+        .brand-emblem{display:block;width:76px;height:48px;flex:none;overflow:hidden;border-radius:5px}
+        .brand-emblem img{width:100%;height:100%;object-fit:cover;display:block}
+        .brand-company .brand-text strong{background:linear-gradient(110deg,#b88a36 10%,#fff0b7 35%,#c79b49 55%,#fff2c8 75%,#b88a36 95%);background-size:240% 100%;color:transparent;-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;animation:kumtasGold 3.8s linear infinite}
+        @keyframes kumtasGold{0%,100%{background-position:100% 0}50%{background-position:0 0}}
+        @media(prefers-reduced-motion:reduce){.brand-company .brand-text strong{animation:none}}
+        @media(max-width:980px){.brand-company{display:flex!important;min-width:0;justify-content:center;width:100%}.navwrap{height:auto;min-height:54px;flex-wrap:wrap;justify-content:center;padding-top:6px}.menu{flex-basis:100%}.brand-emblem{width:62px;height:38px}}
+        .brand-emblem{width:34px;height:48px;border-radius:0}
+        .brand-emblem svg{display:block;width:100%;height:100%}
+        .brand-company .brand-text strong{font-family:Arial,Helvetica,sans-serif;font-weight:800;letter-spacing:0!important;font-size:22px!important;-webkit-text-fill-color:transparent}
+        @media(max-width:980px){.brand-emblem{width:27px;height:38px}}
+.brand-company .brand-text strong{background-image:linear-gradient(110deg,#b88a36 8%,#e7bc62 30%,#fff 48%,#fff5c6 52%,#d5ad60 65%,#b88a36 92%);background-size:280% 100%;animation:kumtasGold 3s linear infinite;filter:drop-shadow(0 0 2px rgba(255,218,135,.45))}
+.brand-emblem svg path{fill:url(#headerGoldShine)}
+@media(prefers-reduced-motion:reduce){.brand-company .brand-text strong{animation:none}}
+</style>
+</head>
+<body>
+
+<header class="header">
+    <div class="container navwrap">
+        <div class="brand-company">
+            <span class="brand-emblem"><svg viewBox="0 0 124 175" aria-hidden="true"><defs><linearGradient id="headerGoldShine" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#b88a36"/><stop offset=".5" stop-color="#fff5cc"/><stop offset="1" stop-color="#d5ad60"/><animateTransform attributeName="gradientTransform" type="translate" values="-1 0;1 0;-1 0" dur="3s" repeatCount="indefinite"/></linearGradient></defs><path fill="#d5ad60" d="M0 68 29 49V175H0ZM37 27 75 0V99L84 92V42L124 68 75 109V140L105 175H37ZM92 124 123 99V161Z"/></svg></span>
+            <div class="brand-text">
+                <strong>KUMTAŞ İNŞAAT</strong>
+                <em>Güvenle Yükselen Yaşam Alanları</em>
+            </div>
+        </div>
+        <nav class="menu" aria-label="Ana Menü">
+            <a href="yakut-mikrofon-test.html?yakutdebug">Ana Sayfa</a>
+            <a class="active" href="yakut-test-kurumsal.html?yakutdebug">Kurumsal</a>
+            <a href="yakut-test-kentsel-donusum.html?yakutdebug">Kentsel Dönüşüm</a>
+            <a href="yakut-test-projelerimiz.html?yakutdebug">Projelerimiz</a>
+            <a href="yakut-test-hizmetlerimiz.html?yakutdebug">Hizmetlerimiz</a>
+            <a href="yakut-test-bolgeler.html?yakutdebug">Bölgeler</a>
+            <a href="yakut-test-sss.html?yakutdebug">S.S.S</a>
+            <a href="yakut-test-iletisim.html?yakutdebug">İletişim</a>
+        </nav>
+        <a class="nav-cta" href="yakut-test-iletisim.html?yakutdebug">📅 Ücretsiz Keşif Al</a>
+    </div>
+</header>
+
+<section class="page-hero">
+    <div class="container">
+        <div class="kicker animate-up">Kurumsal Yapı</div>
+        <h1 class="animate-up delay-1">21 Yılı Aşan Tecrübe ve Mühendislik Vizyonu</h1>
+        <p class="animate-up delay-2">Kumtaş İnşaat güvencesiyle modern şehirlerin dönüşümünde güvenli, estetik ve sürdürülebilir yaşam alanları inşa ediyoruz.</p>
+    </div>
+</section>
+
+<section class="section">
+    <div class="container">
+        <div class="about-content animate-up delay-1">
+            
+            <div class="about-block">
+                <h2>Kuruluş ve Kurumsal Yapı</h2>
+                <p>2004 yılında kurulan Kumtaş İnşaat Ltd. Şti., 21 yılı aşkın köklü geçmişiyle Türkiye’nin farklı bölgelerinde inşaat, taahhüt, madencilik, hafriyat ve konut üretimi alanlarında faaliyet göstermektedir.</p>
+                <p>Şirket, kurulduğu günden itibaren disiplinli çalışma anlayışı, teknik uzmanlık, güçlü makine parkuru ve sürekli gelişim vizyonu ile sektörün güvenilir markalarından biri haline gelmiştir.</p>
+                <p>Kumtaş İnşaat, bir aile şirketi olmanın getirdiği bağlılık, süreklilik ve etik değerlere dayalı kurumsal kültürü ile yönetilmektedir. Şirketin yönetiminde yer alan iki ikinci kuşak yönetici de inşaat mühendisi olup, firmanın mühendislik bilgi birikimini yeni nesil teknolojilerle buluşturmaktadır.</p>
+            </div>
+
+            <div class="about-block">
+                <h2>Faaliyet Alanları</h2>
+                <ul class="about-list">
+                    <li>İnşaat Taahhüt Projeleri</li>
+                    <li>Madencilik ve Hafriyat Hizmetleri</li>
+                    <li>Konut ve Ticari Yapılar</li>
+                    <li>Sanayi Yapıları, Soğukhava Depoları ve Antrepolar</li>
+                </ul>
+                <p>Her projede Kumtaş imzasını belirleyen temel prensipler; zamanında teslim, maliyet disiplini, kalite güvencesi ve iş güvenliği olmuştur.</p>
+            </div>
+
+            <div class="about-block">
+                <h2>Öne Çıkan Referanslar</h2>
+                <div class="reference-grid">
+                    <div class="ref-card">
+                        <h3>Bursa Şişecam Fabrikası</h3>
+                        <p>2004 yılından bu yana aralıksız iş ortaklığı. Kumtaş İnşaat, Bursa Şişecam tesislerinde sürekli taahhüt işleri yürütmekte olup, aynı sahada yerleşik şube ofisi ve makine parkuru bulundurmaktadır.</p>
+                    </div>
+                    <div class="ref-card">
+                        <h3>Konut Projeleri</h3>
+                        <p>50 Konut + Ticari Alan projeleri başarıyla tamamlanmış ve sahiplerine teslim edilmiştir.</p>
+                    </div>
+                </div>
+                <div style="margin-top: 25px;">
+                    <h3 style="color:#0b1220; margin-bottom:10px; font-size:1.1rem;">Endüstriyel Projeler</h3>
+                    <ul class="about-list" style="margin-top: 0;">
+                        <li>Soğukhava Depoları İnşaatları</li>
+                        <li>Antrepo ve Lojistik Yapıları</li>
+                        <li>Sanayi Tesisleri ve Üretim Yapıları</li>
+                    </ul>
+                    <p style="margin-top: 15px;">Bu projeler, Kumtaş’ın yalnızca yapı üretiminde değil, proje yönetimi ve altyapı koordinasyonunda da güçlü bir bilgi birikimine sahip olduğunu göstermektedir.</p>
+                </div>
+            </div>
+
+            <div class="about-block">
+                <h2>Finansal ve Operasyonel Güç</h2>
+                <p>Kumtaş İnşaat, güçlü finansal yapısı, uzun vadeli iş ortaklıkları ve teknik know-how ağı ile projelerini ek finansman desteği olmadan kendi öz kaynaklarıyla sürdürebilme kapasitesine sahiptir.</p>
+                <p>Bu özellik, şirketi hem kamu ihalelerinde hem de özel sektör projelerinde yüksek güven derecesine sahip bir çözüm ortağı haline getirmiştir.</p>
+            </div>
+
+            <div class="about-block">
+                <h2>Vizyon ve Hedefler</h2>
+                <p>Kumtaş İnşaat, 21 yıllık taahhüt geçmişiyle elde ettiği deneyimi, konut sektöründe markalaşma hedefiyle birleştirerek yeni bir büyüme dönemine adım atmaktadır.</p>
+                <p>Şirketin temel vizyonu:</p>
+                <div class="quote-box">
+                    “Modern şehirlerin dönüşümünde, güvenli ve estetik yaşam alanları üretmek.”
+                </div>
+                <p>Bu vizyon doğrultusunda, İstanbul başta olmak üzere birçok bölgede kentsel dönüşüm projelerine odaklanarak, yeni nesil bir şehircilik anlayışı geliştirmeyi hedeflemektedir.</p>
+            </div>
+
+        </div>
+    </div>
+</section>
+
+<section class="form-section">
+    <div class="container">
+        <div class="form-card animate-up">
+            <div style="text-align:center; margin-bottom:30px">
+                <div class="kicker" style="margin-bottom: 10px;">Ücretsiz Ön Değerlendirme</div>
+                <h2>Binanız İçin Bilgi Gönderin</h2>
+                <p style="color: #475569; font-size: 1.1rem;">İlçe, mahalle, ada/parsel ve daire metrekare bilgilerini yazın; dönüşüm modeli için ön değerlendirme yapalım.</p>
+            </div>
+            <form class="form" data-whatsapp-form>
+                <input name="Ad Soyad" placeholder="Ad Soyad" required>
+                <input name="Telefon" placeholder="Telefon" required>
+                <select name="İlçe">
+                    <option value="">İlçe Seçin</option>
+                    <option>Yenibosna</option>
+                    <option>Bahçelievler</option>
+                    <option>Bakırköy</option>
+                    <option>Bağcılar</option>
+                    <option>Güngören</option>
+                    <option>Avcılar</option>
+                    <option>Esenler</option>
+                    <option>Küçükçekmece</option>
+                    <option>Zeytinburnu</option>
+                    <option>Diğer</option>
+                </select>
+                <input name="Mahalle" placeholder="Mahalle">
+                <input name="Ada Parsel" placeholder="Ada / Parsel">
+                <input name="Daire m²" placeholder="Daire m²">
+                <textarea name="Mesaj" placeholder="Bina yaşı, kat sayısı, daire sayısı veya merak ettiğiniz konu"></textarea>
+                <button type="submit">WhatsApp ile Ön Değerlendirme Gönder</button>
+            </form>
+        </div>
+    </div>
+</section>
+
+<footer class="footer">
+    <div class="container footer-grid">
+        <div>
+            <h3>Kentseldönüşüm.com.tr</h3>
+            <p>Kumtaş İnşaat güvencesiyle İstanbul genelinde güvenli, planlı ve garantili kentsel dönüşüm süreçleri.</p>
+        </div>
+        <div>
+            <h3>Menü</h3>
+            <a href="yakut-mikrofon-test.html?yakutdebug">Ana Sayfa</a>
+            <a href="yakut-test-kurumsal.html?yakutdebug">Kurumsal</a>
+            <a href="yakut-test-kentsel-donusum.html?yakutdebug">Kentsel Dönüşüm</a>
+            <a href="yakut-test-projelerimiz.html?yakutdebug">Projelerimiz</a>
+            <a href="yakut-test-hizmetlerimiz.html?yakutdebug">Hizmetlerimiz</a>
+            <a href="yakut-test-bolgeler.html?yakutdebug">Bölgeler</a>
+        </div>
+        <div>
+            <h3>Bölgeler</h3>
+            <a href="yenibosna-kentsel-donusum.html">Yenibosna</a>
+            <a href="bahcelievler-kentsel-donusum.html">Bahçelievler</a>
+            <a href="bakirkoy-kentsel-donusum.html">Bakırköy</a>
+            <a href="bagcilar-kentsel-donusum.html">Bağcılar</a>
+            <a href="gungoren-kentsel-donusum.html">Güngören</a>
+            <a href="avcilar-kentsel-donusum.html">Avcılar</a>
+            <a href="esenler-kentsel-donusum.html">Esenler</a>
+            <a href="kucukcekmece-kentsel-donusum.html">Küçükçekmece</a>
+            <a href="zeytinburnu-kentsel-donusum.html">Zeytinburnu</a>
+        </div>
+        <div>
+            <h3>İletişim</h3>
+            <p><strong>0 212 955 5599</strong></p>
+            <p><strong>0543 181 34 85</strong></p>
+            <p>info@kumtas.com.tr</p>
+            <p>Bahçelievler / İstanbul</p>
+        </div>
+    </div>
+    <div class="container copy">© 2026 Kentseldönüşüm.com.tr - Tüm Hakları Saklıdır.</div>
+</footer>
+
+<a class="float-wa" href="https://wa.me/905431813485?text=Merhaba,%20kentsel%20dönüşüm%20hakkında%20bilgi%20almak%20istiyorum.">WhatsApp İle Hızlı İletişim</a>
+
+<script>
+    document.querySelector('form[data-whatsapp-form]').addEventListener('submit', function(e) {
+        e.preventDefault();
+        const formData = new FormData(this);
+        let text = "Merhaba, web siteniz üzerinden kentsel dönüşüm ön değerlendirme talebi:\n";
+        for (let [key, value] of formData.entries()) {
+            if(value) text += `- ${key}: ${value}\n`;
+        }
+        const encodedText = encodeURIComponent(text);
+        window.location.href = `https://wa.me/905431813485?text=${encodedText}`;
+    });
+</script>
+<script defer src="yakut-site-voice.js?v=emel-kayitlar-20261126"></script><script defer src="yakut-mikrofon-test-abeb61e.js"></script>
+</body>
+</html>
