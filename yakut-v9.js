@@ -359,6 +359,7 @@ function dispatchYakutAndroidBargeIn(results){
 }
 function dispatchYakutControl(results){
  if(results.some(r=>isYakutStopResult(r,true))){
+  if(yakutVoice?.paused)return true;
   if((phase==='walking'||phase==='reacting'||phase==='greeting')&&!speaking&&!processingSpeech&&!yakutAudioPlaying&&!yakutVoice?.playing)stopYakutAnswer();
   else if(!yakutVoice?.paused&&(speaking||processingSpeech||yakutAudioPlaying||yakutVoice?.playing))pauseYakutAnswer();
   return true;
