@@ -1140,7 +1140,7 @@ function startSpeech(){
   nextResultIndex=Math.min(nextResultIndex,results.length);
   const answerInProgress=speaking||processingSpeech||Boolean(yakutDeferredSpeech)||Boolean(yakutVoice?.playing);
   // An interim result can grow into a stop or navigation command at the same index.
-  const changed=results.slice(e.resultIndex).filter((result,i)=>!handledControlSlots.has(e.resultIndex+i));
+  const changed=results.slice(e.resultIndex).filter((result,i)=>!handledControlSlots.has(e.resultIndex+i)||Boolean(yakutPageCommand(normalizeYakutCommand(result[0]?.transcript||''))));
   const markControlSlots=()=>{for(let i=e.resultIndex;i<results.length;i++)if(changed.includes(results[i]))handledControlSlots.add(i);};
   const wasPaused=Boolean(yakutVoice?.paused);
   // Inspect the newest changed hypothesis before slot deduplication.
@@ -1151,6 +1151,9 @@ function startSpeech(){
    if(wasPaused)resumeYakutAnswer();else pauseYakutAnswer();
    acceptedInput=true;emptyRecognitionCount=0;micRestartAt=0;markControlSlots();consumeResults();
    traceMic('Durum öncelikli kontrol: '+tail);return;
+  }
+  if(!wasPaused&&newest&&!isYakutOwnVoice(newest)&&(yakutPageCommand(newest)||isYakutHomeCommand(newest))){
+   if(navigateFromRecognition(newest)){acceptedInput=true;markControlSlots();consumeResults();traceMic('Sayfa komutu: '+newest);return;}
   }
   if(!changed.length)return;
   if((answerInProgress||wasPaused)&&changed.some(result=>Array.from(result).some(alt=>{const t=normalizeYakutCommand(alt.transcript);return isYakutStopResult([{transcript:t}],true)&&!isYakutOwnVoice(t);} ))){
@@ -1163,7 +1166,7 @@ function startSpeech(){
    // Barge-in: accept a distinct user utterance, not the assistant's own echo.
    const userResult=changed.find(result=>{
     const raw=result[0]?.transcript?.trim()||'';
-    return result.isFinal&&normalizeYakutCommand(raw).split(/\s+/).length>=2&&!isYakutOwnVoice(raw)&&!isYakutStopResult(result,true)&&!isYakutResumeCommand(normalizeYakutCommand(raw));
+    return result.isFinal&&(normalizeYakutCommand(raw).split(/\s+/).length>=2||Boolean(yakutPageCommand(normalizeYakutCommand(raw)))||isYakutHomeCommand(raw))&&!isYakutOwnVoice(raw)&&!isYakutStopResult(result,true)&&!isYakutResumeCommand(normalizeYakutCommand(raw));
    });
    if(!userResult){if(changed.every(result=>result.isFinal))consumeResults();return;}
    traceMic('Araya girme: '+userResult[0].transcript);
