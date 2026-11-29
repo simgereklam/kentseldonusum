@@ -1012,14 +1012,15 @@ function releaseYakutMicStream(){
 function prepareYakutMicStream(){
  // SpeechRecognition.start(track) is supported on desktop Chromium.
  const chromeVersion=Number(navigator.userAgent.match(/\bChrom(?:e|ium)\/(\d+)/)?.[1]);
- if(/Android|iPhone|iPad|iPod/i.test(navigator.userAgent))return false;
+ if(/iPhone|iPad|iPod/i.test(navigator.userAgent))return false;
  if(yakutUseDefaultMic||!(chromeVersion>=135)||!navigator.mediaDevices?.getUserMedia)return false;
  if(yakutMicStream?.getAudioTracks()[0]?.readyState==='live')return false;
  if(yakutMicRequest)return true;
- const request=navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true}});
+ const androidAEC=/Android/i.test(navigator.userAgent);
+ const request=navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:!androidAEC}});
  yakutMicRequest=request;
  request.then(stream=>{
-  if(yakutMicRequest===request)yakutMicStream=stream;
+  if(yakutMicRequest===request){yakutMicStream=stream;if(androidAEC)traceMic('Android AEC: '+JSON.stringify(stream.getAudioTracks()[0]?.getSettings?.()||{}));}
   else stream.getTracks().forEach(track=>track.stop());
  }).catch(()=>{
   if(yakutMicRequest===request)yakutUseDefaultMic=true;
@@ -1273,7 +1274,7 @@ function startSpeech(){
   if(yakutAudioPlaying){startStopCapture();return;}
   speechProblem('start-failed');queueListen(150);
  },4500);
- try{if(micTrack)rec.start(micTrack);else rec.start()}catch(e){
+ try{if(micTrack){if(/Android/i.test(navigator.userAgent))traceMic('Android: yankı filtreli mikrofon ile tanıma başlatılıyor');rec.start(micTrack);}else rec.start()}catch(e){
   clearTimeout(micStartTimer);
   micStarting=false;if(recognition===rec)recognition=null;
   if(micTrack){yakutUseDefaultMic=true;releaseYakutMicStream();queueListen(0);return;}
