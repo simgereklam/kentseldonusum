@@ -350,7 +350,7 @@ function dispatchYakutAndroidBargeIn(results){
    // Keep echo protection for longer recognized phrases.
    if(isYakutOwnVoice(heard)&&!(stop&&isYakutStopCommand(heard)))continue;
    const now=Date.now();
-   if(yakutAndroidLastControl===command&&now-yakutAndroidLastControlAt<900)return true;
+   // Repeated controls are guarded by the current paused state, not a timer.
    yakutAndroidLastControl=command;yakutAndroidLastControlAt=now;
    if(stop)pauseYakutAnswer();else resumeYakutAnswer();
    traceMic('Android araya girme: '+command);
