@@ -76,7 +76,9 @@ const talk=ui.querySelector('#yakut-talk'),close=ui.querySelector('#yakut-close'
  const copy=document.createElement('button');copy.type='button';copy.textContent='Logları kopyala';copy.style.cssText='padding:8px 12px;cursor:pointer;background:#095983;color:#fff;border:0;border-radius:5px';
  micLog.style.cssText='font:12px monospace;white-space:pre-wrap;max-height:30vh;overflow:auto;user-select:text;margin:6px 0 0';
  copy.onclick=async()=>{const value=micLog.textContent;try{await navigator.clipboard.writeText(value);copy.textContent='Kopyalandı';}catch(e){const field=document.createElement('textarea');field.value=value;panel.append(field);field.select();try{copy.textContent=document.execCommand('copy')?'Kopyalandı':'Metni seçip kopyalayın';}catch{copy.textContent='Metni seçip kopyalayın';}if(copy.textContent==='Kopyalandı')field.remove();}setTimeout(()=>copy.textContent='Logları kopyala',2000);};
- panel.append(copy,micLog);document.body.append(panel);
+ const download=document.createElement('button');download.type='button';download.textContent='Logları indir (.txt)';download.style.cssText=copy.style.cssText+';margin-left:8px';
+ download.onclick=()=>{const blob=new Blob([location.pathname+'\n'+new Date().toISOString()+'\n'+micLog.textContent],{type:'text/plain;charset=utf-8'});const url=URL.createObjectURL(blob);const link=document.createElement('a');link.href=url;link.download='yakut-log-'+new Date().toISOString().replace(/[:.]/g,'-')+'.txt';document.body.append(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);};
+ panel.append(copy,download,micLog);document.body.append(panel);
  }
  function traceMic(message){if(micLog){micLog.textContent=(new Date().toLocaleTimeString()+' '+message+'\n'+micLog.textContent).slice(0,30000);}}
  talk.style.setProperty('display','none','important');
