@@ -267,7 +267,7 @@ const yakutPages={
  'kurumsal.html':['Kurumsal','hakkımızda','şirket bilgileri'],
  'kentsel-donusum.html':['Kentsel Dönüşüm'],
  'hizmetlerimiz.html':['Hizmetlerimiz','hizmetler'],
- 'projelerimiz.html':['Projelerimiz','projeler','referanslar'],
+ 'projelerimiz.html':['Projelerimiz','projeler','referanslar',...(/Android/i.test(navigator.userAgent)?['projeleri']:[])],
  'bolgeler.html':['Bölgeler'],
  'bolgelerimiz.html':['Bölgelerimiz','hizmet bölgeleri'],
  'sss.html':['Sık Sorulan Sorular','sss','s s s','sorular','sıkça sorulan sorular'],
@@ -1149,6 +1149,9 @@ function startSpeech(){
   // Inspect the newest changed hypothesis before slot deduplication.
   const latest=results.slice(e.resultIndex).at(-1);
   const newest=normalizeYakutCommand(latest?.[0]?.transcript||'');
+  if(/Android/i.test(navigator.userAgent)&&answerInProgress&&!wasPaused&&newest==='nur'&&latest?.isFinal&&!isYakutOwnVoice(newest)){
+   pauseYakutAnswer();acceptedInput=true;emptyRecognitionCount=0;micRestartAt=0;markControlSlots();consumeResults();traceMic('Android dur düzeltmesi: Nur');return;
+  }
   const tail=newest.match(/(?:^|\s)(devam(?: et)?|sus|dur)(?:\s+lütfen)?$/)?.[1];
   if(tail&&!isYakutOwnVoice(tail)&&((wasPaused&&tail.startsWith('devam'))||(!wasPaused&&answerInProgress&&/^(sus|dur)$/.test(tail)))){
    if(wasPaused)resumeYakutAnswer();else pauseYakutAnswer();
