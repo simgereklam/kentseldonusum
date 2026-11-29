@@ -315,7 +315,7 @@ function isYakutOwnVoice(text){
 function isYakutStopCommand(command){
  return /^(?:(?:yakut|asistan|lütfen|hey|ya) )*(?:dur(?:un|sana)?|sus(?:un|sana)?|konuşma|konuşmayı (?:kes|durdur)|kes|yeter|bu kadar yeter|bekle|bir dakika(?: bekle)?|bi dakika|bir saniye(?: bekle)?|bi saniye|beni dinle|sessiz ol)(?: (?:lütfen|yakut|artık|ya))*$/.test(command);
 }
-function isYakutResumeCommand(t){return /^(?:(?:yakut|lütfen|hadi) )*(?:devam et|devam|kaldığın yerden devam et)(?: lütfen)?$/.test(t);}
+function isYakutResumeCommand(t){return /^(?:(?:yakut|asistan|lütfen|hadi) )*(?:devam et|devam|kaldığın yerden devam et)(?: (?:lütfen|yakut|artık))*$/.test(t);}
 function isYakutStopResult(result,answerInProgress){
  return Array.from(result).some(a=>{
   const t=normalizeYakutCommand(a.transcript);
@@ -348,7 +348,7 @@ function dispatchYakutAndroidBargeIn(results){
    // the same command. Exact full echo is not a user interruption.
    if(isYakutOwnVoice(heard))continue;
    const now=Date.now();
-   if(yakutAndroidLastControl===command&&now-yakutAndroidLastControlAt<900)return true;
+   // State guards above already make repeated pause/resume idempotent.
    yakutAndroidLastControl=command;yakutAndroidLastControlAt=now;
    if(stop)pauseYakutAnswer();else resumeYakutAnswer();
    traceMic('Android araya girme: '+command);
@@ -1070,7 +1070,7 @@ function startSpeech(){
   const candidate=[finalText,interimText].filter(Boolean).join(' ').replace(/\s+/g,' ').trim();
   consumeResults();
   if(recognition!==rec||!candidate||!listenEnabled||hidden)return false;
-  if(dispatchYakutControl([[{transcript:candidate}]]))return true;
+  if(dispatchYakutControl([[{transcript:candidate}]])){acceptedInput=true;emptyRecognitionCount=0;micRestartAt=0;return true;}
   if(speaking||processingSpeech)return false;
   const possibleEcho=speechStartedAt?speechStartedAt<=yakutSpeechEndedAt:Date.now()-yakutSpeechEndedAt<3500;
   if(possibleEcho&&isYakutOwnVoice(candidate))return false;
@@ -1116,7 +1116,7 @@ function startSpeech(){
   // An interim result can grow into a stop or navigation command at the same index.
   const changed=results.slice(e.resultIndex);
   const wasPaused=Boolean(yakutVoice?.paused);
-  if((yakutAndroidBargeIn&&dispatchYakutAndroidBargeIn(changed))||dispatchYakutControl(changed)){consumeResults();traceMic('Ses kontrol komutu');if(yakutAndroidBargeIn){acceptedInput=true;micRestartAt=0;traceMic('Android: komut işlendi; tanıma açık kalıyor, sonraki komut bekleniyor');}return;}
+  if((yakutAndroidBargeIn&&dispatchYakutAndroidBargeIn(changed))||dispatchYakutControl(changed)){consumeResults();traceMic('Ses kontrol komutu');acceptedInput=true;emptyRecognitionCount=0;micRestartAt=0;if(yakutAndroidBargeIn){traceMic('Android: komut işlendi; tanıma açık kalıyor, sonraki komut bekleniyor');}return;}
   if(speaking||processingSpeech){
    // Barge-in: accept a distinct user utterance, not the assistant's own echo.
    const userResult=changed.find(result=>{
@@ -1172,6 +1172,7 @@ function startSpeech(){
      queueListen(30);
      return;
     }
+    if(acceptedInput){emptyRecognitionCount=0;micRestartAt=0;}
     if(!acceptedInput){
      emptyRecognitionCount++;
      micRestartAt=Date.now()+Math.min(850,180*emptyRecognitionCount);
