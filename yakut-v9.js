@@ -1220,7 +1220,6 @@ function startSpeech(){
     if(wasPaused)resumeYakutAnswer();else pauseYakutAnswer();
     acceptedInput=true;emptyRecognitionCount=0;micRestartAt=0;markControlSlots();consumeResults();
     traceMic('Kurumsal hızlı kontrol: '+cmd);
-    if(getYakutCurrentPage()==='malzeme-listesi.html'){traceMic('Malzemeler: mikrofon açık tutuluyor');return;}
     clearInterval(recognitionWatchdog);releaseYakutMic();micRestartAt=0;queueListen(0);
     traceMic('Kurumsal: yeni kontrol için temiz dinleme');return;
    }
