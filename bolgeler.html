@@ -162,6 +162,14 @@ filter:drop-shadow(0 0 1px rgba(0,111,255,.35))!important;
 .header .menu a,.header .menu a:hover,.header .menu a.active{color:#d6a13d!important;-webkit-text-fill-color:#d6a13d!important;text-shadow:0 1px 1px rgba(120,75,10,.25)!important}
 .header .brand-emblem svg path{fill:#0755a6!important;stroke:#168bdb;stroke-width:.5}
 @media(prefers-reduced-motion:reduce){.header .brand-company .brand-text strong{animation:none!important}}
+</style><style id="kumtas-full-neon-pulse">
+/* Branding only: full-logo color pulse, no changes to scripts or content. */
+@keyframes kumtasWholeBluePulse{0%,100%{color:#064583;fill:#064583}18%,42%{color:#00cfff;fill:#00cfff}65%{color:#0878d8;fill:#0878d8}}
+@keyframes kumtasWholeTextPulse{0%,100%{color:#064583;-webkit-text-fill-color:#064583}18%,42%{color:#00cfff;-webkit-text-fill-color:#00cfff}65%{color:#0878d8;-webkit-text-fill-color:#0878d8}}
+.header .brand-company .brand-text strong{background:none!important;background-image:none!important;color:#064583!important;-webkit-text-fill-color:#064583;animation:kumtasWholeTextPulse 3.8s ease-in-out infinite!important;filter:drop-shadow(0 0 1px rgba(0,135,255,.25))!important}
+.header .brand-emblem svg path,.header .brand-emblem svg g,.header .brand-emblem svg text{animation:kumtasWholeBluePulse 3.8s ease-in-out infinite!important}
+.hero-company-logo g{fill:#064583;animation:kumtasWholeBluePulse 3.8s ease-in-out infinite!important}
+@media(prefers-reduced-motion:reduce){.header .brand-company .brand-text strong,.header .brand-emblem svg path,.header .brand-emblem svg g,.header .brand-emblem svg text,.hero-company-logo g{animation:none!important}}
 </style></head><body><header class="header"><div class="container nav">
 
 <button class="menu-toggle" type="button" aria-label="Menüyü aç/kapat" aria-expanded="false">Menü</button>
