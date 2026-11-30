@@ -1211,6 +1211,16 @@ function startSpeech(){
   const changed=results.slice(e.resultIndex).filter((result,i)=>!handledControlSlots.has(e.resultIndex+i)||Boolean(yakutPageCommand(normalizeYakutCommand(result[0]?.transcript||''))));
   const markControlSlots=()=>{for(let i=e.resultIndex;i<results.length;i++)if(changed.includes(results[i]))handledControlSlots.add(i);};
   const wasPaused=Boolean(yakutVoice?.paused);
+  // Kurumsal-only low latency test: exact primary interim command, before slot dedup.
+  if(getYakutCurrentPage()==='kurumsal.html'){
+   const result=results.slice(e.resultIndex).at(-1);
+   const cmd=normalizeYakutCommand(result?.[0]?.transcript||'').replace(/^(?:yakut |lütfen )+/,'').replace(/ lütfen$/,'');
+   if(!isYakutOwnVoice(cmd)&&((wasPaused&&cmd==='devam et')||(!wasPaused&&answerInProgress&&/^(sus|dur)$/.test(cmd)))){
+    if(wasPaused)resumeYakutAnswer();else pauseYakutAnswer();
+    acceptedInput=true;emptyRecognitionCount=0;micRestartAt=0;markControlSlots();consumeResults();
+    traceMic('Kurumsal hızlı kontrol: '+cmd);return;
+   }
+  }
   // Inspect the newest changed hypothesis before slot deduplication.
   const latest=results.slice(e.resultIndex).at(-1);
   const newest=normalizeYakutCommand(latest?.[0]?.transcript||'');
