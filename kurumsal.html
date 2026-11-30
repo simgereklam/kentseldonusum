@@ -306,6 +306,7 @@
 <script>
     document.querySelector('form[data-whatsapp-form]').addEventListener('submit', function(e) {
         e.preventDefault();
+        e.stopImmediatePropagation();
         const formData = new FormData(this);
         let text = "Merhaba, web siteniz üzerinden kentsel dönüşüm ön değerlendirme talebi:\n";
         for (let [key, value] of formData.entries()) {
@@ -315,6 +316,7 @@
         window.location.href = `https://wa.me/905431813485?text=${encodedText}`;
     });
 </script>
+<script src="script.js"></script>
 <script defer src="yakut-site-voice.js?v=emel-kayitlar-20261126"></script><script defer src="yakut-v9.js?v=4f80191"></script>
 </body>
 </html>
