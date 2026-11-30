@@ -160,3 +160,6 @@ html{scroll-behavior:smooth}body{font-family:Inter,Arial,Helvetica,sans-serif;ba
 
 /* Keep enlarged blue desktop navigation on one line. */
 @media(min-width:981px){html body .header .menu{flex-wrap:nowrap!important;gap:clamp(5px,.65vw,11px)!important;justify-content:center!important;white-space:nowrap;max-width:100%;}html body .header .menu a{font-size:clamp(11px,1.03vw,16px)!important;font-weight:750!important;flex-shrink:0;letter-spacing:-.25px!important;}}
+
+/* Desktop contact shortcut and larger logo banner; visual only. */
+@media(min-width:981px){html body .header .navwrap{position:relative!important}html body .header .menu a[href="iletisim.html"]{position:absolute!important;right:225px;top:12px;padding:10px 12px!important;border-bottom:0!important;z-index:2;color:#0755a6!important;font-size:16px!important}html body .header .menu a[href="iletisim.html"]:hover{text-decoration:underline}html body .hero-banner{height:clamp(300px,calc((100dvh - 270px)*1.15),748px)!important}html body .new-knowledge-banner{height:276px!important}}
