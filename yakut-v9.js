@@ -365,6 +365,7 @@ function isYakutOwnVoice(text){
  const heard=normalizeYakutCommand(text);
  const own=normalizeYakutCommand(yakutCurrentPrompt);
  if(!heard||!own)return false;
+ if(getYakutCurrentPage()==='kurumsal.html'&&/^(?:dur|sus|devam|devam et)$/.test(heard))return own.split(/\s+/).join(' ').includes(' '+heard+' ')||own===heard||own.startsWith(heard+' ')||own.endsWith(' '+heard);
  if(own.includes(heard)||heard.includes(own))return true;
  const words=heard.split(' ').filter(word=>word.length>2);
  if(words.length<3)return false;
