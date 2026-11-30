@@ -10,8 +10,9 @@ if(window.__yakutV9)return;window.__yakutV9=true;
 if(/Android|iPhone|iPad|iPod/i.test(navigator.userAgent)&&!window.KumtasNativeBridge&&!new URLSearchParams(location.search).has('yakutapk')){
 const yakutDistrictPages={'bağcılar':'bagcilar','bahçelievler':'bahcelievler','bakırköy':'bakirkoy','güngören':'gungoren','avcılar':'avcilar','esenler':'esenler','küçükçekmece':'kucukcekmece','zeytinburnu':'zeytinburnu','yenibosna':'yenibosna'};
 const yakutPages={
- 'imar-plani.html':['İmar Planı','imar planı soru cevap'],
- 'malzeme-listesi.html':['Malzeme Listesi','malzemeler','malzeme ve marka listesi'],
+ 'imar-plani.html':['İmar Planı','imar planı soru cevap','imar planları'],
+ 'malzeme-listesi.html':['Malzemeler','malzemelerimiz','malzeme listesi','malzeme ve marka listesi','kullanılan malzemeler'],
+
  'index.html':['Ana Sayfa','anasayfa','eve dön'],
  'kurumsal.html':['Kurumsal','hakkımızda','şirket bilgileri',...(/Android/i.test(navigator.userAgent)?['kurumsallar']:[])],
  'kentsel-donusum.html':['Kentsel Dönüşüm'],
@@ -311,6 +312,8 @@ function react(clip,text,placement='left',options){
 }
 const yakutDistrictPages={'bağcılar':'bagcilar','bahçelievler':'bahcelievler','bakırköy':'bakirkoy','güngören':'gungoren','avcılar':'avcilar','esenler':'esenler','küçükçekmece':'kucukcekmece','zeytinburnu':'zeytinburnu','yenibosna':'yenibosna'};
 const yakutPages={
+ 'imar-plani.html':['İmar Planı','imar planı soru cevap','imar planları'],
+ 'malzeme-listesi.html':['Malzemeler','malzemelerimiz','malzeme listesi','malzeme ve marka listesi','kullanılan malzemeler'],
  'index.html':['Ana Sayfa','anasayfa','eve dön'],
  'kurumsal.html':['Kurumsal','hakkımızda','şirket bilgileri',...(/Android/i.test(navigator.userAgent)?['kurumsallar']:[])],
  'kentsel-donusum.html':['Kentsel Dönüşüm'],
