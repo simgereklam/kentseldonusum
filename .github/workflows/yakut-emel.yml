@@ -6,6 +6,9 @@ on:
       - 'yakut-v9.js'
       - 'yakut-site-voice.js'
   workflow_dispatch:
+concurrency:
+  group: yakut-emel-recordings
+  cancel-in-progress: true
 permissions:
   contents: write
 jobs:
@@ -46,4 +49,8 @@ jobs:
           git config user.name "Yakut audio"
           git config user.email "actions@users.noreply.github.com"
           git add yakut-sesler
-          git diff --cached --quiet || (git commit -m "Generate Emel MP3 recordings" && git push)
+          if ! git diff --cached --quiet; then
+            git commit -m "Generate Emel MP3 recordings"
+            git pull --rebase origin main
+            git push origin main
+          fi
