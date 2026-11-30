@@ -98,3 +98,6 @@ document.addEventListener('DOMContentLoaded', function(){
   u.searchParams.set('_fresh',Date.now().toString());a.href=u.href;
  },true);
 })();
+
+/* Desktop visual alignment only. */
+(function(){var s=document.createElement('style');s.textContent='@media(min-width:901px){.hero-clean-logo svg{width:min(96%,1100px)!important;transform:scaleX(1.25);transform-origin:center;max-width:80%}#yakut-v9{bottom:-30px!important}}';document.head.appendChild(s);})();
