@@ -1235,6 +1235,7 @@ function startSpeech(){
    if(!wasPaused)pauseYakutAnswer();traceMic('Aktif ses: dur/sus algılandı');return;
   }
   if((yakutAndroidBargeIn&&dispatchYakutAndroidBargeIn(changed))||dispatchYakutControl(changed)){markControlSlots();consumeResults();traceMic('Ses kontrol komutu');acceptedInput=true;emptyRecognitionCount=0;micRestartAt=0;if(yakutAndroidBargeIn){traceMic('Android: komut işlendi; tanıma açık kalıyor, sonraki komut bekleniyor');}return;}
+  if(!/Android/i.test(navigator.userAgent)&&changed.some(result=>result.isFinal&&/^(?:yakut|hey yakut|yakut dinle|konuş)$/.test(normalizeYakutCommand(result[0]?.transcript||'')))){acceptedInput=true;markControlSlots();consumeResults();stopYakutAnswer();react('agree',siteSpeech.dinliyorum);return;}
   if(wasPaused){consumeResults();traceMic('Bekleme modu: yalnız devam et bekleniyor');return;}
   if(answerInProgress){
    // Barge-in: accept a distinct user utterance, not the assistant's own echo.
