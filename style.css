@@ -157,3 +157,6 @@ html{scroll-behavior:smooth}body{font-family:Inter,Arial,Helvetica,sans-serif;ba
   .brand-company,.brand-company .brand-text,.brand-company .brand-text strong{font-size:17px!important}
   .brand-company .brand-text em{font-size:9.5px!important}
 }
+
+/* Keep enlarged blue desktop navigation on one line. */
+@media(min-width:981px){html body .header .menu{flex-wrap:nowrap!important;gap:clamp(5px,.65vw,11px)!important;justify-content:center!important;white-space:nowrap;max-width:100%;}html body .header .menu a{font-size:clamp(11px,1.03vw,16px)!important;font-weight:750!important;flex-shrink:0;letter-spacing:-.25px!important;}}
