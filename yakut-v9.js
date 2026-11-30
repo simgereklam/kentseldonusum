@@ -1217,11 +1217,11 @@ function startSpeech(){
    }
   }
   // Explicit page names are commands even during narration or pause.
-  const pageHypothesis=results.slice(e.resultIndex).find(result=>{
+  const pageHypothesis=/Android/i.test(navigator.userAgent)?results.slice(e.resultIndex).find(result=>{
    const t=normalizeYakutCommand(result[0]?.transcript||'');
    return t&&(yakutPageCommand(t)||isYakutHomeCommand(t))&&(result.isFinal||!isYakutOwnVoice(t));
-  });
-  if(pageHypothesis){
+  }):((answerInProgress||wasPaused)&&results.slice(nextResultIndex).every(result=>result.isFinal)?(()=>{const transcript=results.slice(nextResultIndex).map(result=>result[0]?.transcript||'').join(' ');const t=normalizeYakutCommand(transcript);return t&&(yakutPageCommand(t)||isYakutHomeCommand(t))?[{transcript}]:null;})():null);
+   if(pageHypothesis){
    const pageCommand=normalizeYakutCommand(pageHypothesis[0].transcript);
    const destination=isYakutHomeCommand(pageCommand)?'index.html':yakutPageCommand(pageCommand);
    if(destination&&destination!==getYakutCurrentPage()){
