@@ -365,7 +365,7 @@ function isYakutOwnVoice(text){
  const heard=normalizeYakutCommand(text);
  const own=normalizeYakutCommand(yakutCurrentPrompt);
  if(!heard||!own)return false;
- if(['kurumsal.html','iletisim.html'].includes(getYakutCurrentPage())&&/^(?:dur|sus|devam|devam et)$/.test(heard))return own.split(/\s+/).join(' ').includes(' '+heard+' ')||own===heard||own.startsWith(heard+' ')||own.endsWith(' '+heard);
+ if(['kurumsal.html','iletisim.html','malzeme-listesi.html'].includes(getYakutCurrentPage())&&/^(?:dur|sus|devam|devam et)$/.test(heard))return own.split(/\s+/).join(' ').includes(' '+heard+' ')||own===heard||own.startsWith(heard+' ')||own.endsWith(' '+heard);
  if(own.includes(heard)||heard.includes(own))return true;
  const words=heard.split(' ').filter(word=>word.length>2);
  if(words.length<3)return false;
@@ -1213,7 +1213,7 @@ function startSpeech(){
   const markControlSlots=()=>{for(let i=e.resultIndex;i<results.length;i++)if(changed.includes(results[i]))handledControlSlots.add(i);};
   const wasPaused=Boolean(yakutVoice?.paused);
   // Kurumsal-only low latency test: exact primary interim command, before slot dedup.
-  if(['kurumsal.html','iletisim.html'].includes(getYakutCurrentPage())){
+  if(['kurumsal.html','iletisim.html','malzeme-listesi.html'].includes(getYakutCurrentPage())){
    const result=results.slice(e.resultIndex).at(-1);
    const cmd=normalizeYakutCommand(result?.[0]?.transcript||'').replace(/^(?:yakut |lütfen )+/,'').replace(/ lütfen$/,'');
    if(!isYakutOwnVoice(cmd)&&((wasPaused&&/^(devam|devam et)$/.test(cmd))||(!wasPaused&&answerInProgress&&/^(sus|dur)$/.test(cmd)))){
