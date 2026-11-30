@@ -85,3 +85,16 @@ document.addEventListener('DOMContentLoaded', function(){
   document.addEventListener('yakut:gallery-ready',activateGalleryLightbox);
   activateGalleryLightbox();
 });
+
+/* Responsive header CTA; independent of Yakut audio and recognition. */
+(function(){
+ var style=document.createElement('style');
+ style.textContent='.header .nav-cta{background:#092340!important;color:#ffe5a0!important;border:1px solid #d7b66c;border-radius:10px;padding:10px 14px!important;font-size:14px;flex:0 0 auto;box-shadow:none!important;animation:none!important;white-space:nowrap}.header .nav-cta:hover{background:#153653!important}.header .navwrap{height:auto;min-height:76px;flex-wrap:wrap;gap:10px 16px;padding-block:8px}.header .navwrap .menu{min-width:0;flex:1 1 auto;flex-wrap:wrap;white-space:normal}.header .navwrap .menu a{white-space:nowrap;padding-block:10px}@media(max-width:900px){.header .navwrap{min-height:54px}.header .navwrap .menu{flex-wrap:nowrap;flex-basis:100%;overflow-x:auto}.header .nav-cta{display:none}}';
+ document.head.appendChild(style);
+ // Fresh document navigation for internal page links, not audio or external links.
+ document.addEventListener('click',function(e){
+  var a=e.target.closest&&e.target.closest('a[href]');if(!a||e.defaultPrevented||e.ctrlKey||e.metaKey||e.shiftKey||e.altKey||a.target||a.hasAttribute('download'))return;
+  var u=new URL(a.href,location.href);if(u.origin!==location.origin||!(/\.html$/i.test(u.pathname)||u.pathname==='/')||u.hash)return;
+  u.searchParams.set('_fresh',Date.now().toString());a.href=u.href;
+ },true);
+})();
