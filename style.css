@@ -163,3 +163,6 @@ html{scroll-behavior:smooth}body{font-family:Inter,Arial,Helvetica,sans-serif;ba
 
 /* Desktop contact shortcut and larger logo banner; visual only. */
 @media(min-width:981px){html body .header .navwrap{position:relative!important}html body .header .menu a[href="iletisim.html"]{position:absolute!important;right:225px;top:12px;padding:10px 12px!important;border-bottom:0!important;z-index:2;color:#0755a6!important;font-size:16px!important}html body .header .menu a[href="iletisim.html"]:hover{text-decoration:underline}html body .hero-banner{height:clamp(300px,calc((100dvh - 270px)*1.15),748px)!important}html body .new-knowledge-banner{height:276px!important}}
+
+/* Match header slogan to logo blue on all screen sizes. */
+html body .header .brand-company .brand-text em{color:#0755a6!important;-webkit-text-fill-color:#0755a6!important;text-shadow:none!important}
