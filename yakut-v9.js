@@ -858,6 +858,20 @@ let yakutSocialLast={};
 function yakutSocialReply(command){
  const t=command.replace(/^yakut\s+/,'').replace(/\s+yakut$/,'').trim();
  const rules=[
+ [/^(?:(?:ben de|ben|bende) )?(?:çok )?(?:iyiyim|iyiyiz|gayet iyiyim|çok şükür iyiyim)(?: (?:çok )?(?:teşekkür ederim|teşekkürler|sağ ol|sağ olun|şükür))?$/,['İyi olmanıza sevindim.','Ne güzel, umarım gününüz güzel geçer.']],
+ [/^(?:sen )?(?:çok |gerçekten |ne kadar )?(?:tatlısın|tatlısınız|güzelsin|güzelsiniz|sevimlisin|şirinsin|mükemmelsin|süpersin|muhteşemsin|harikasın|çok iyisin)(?: yakut)?$/,['Çok teşekkür ederim, ne kadar naziksiniz.','Bunu duymak çok güzel, teşekkür ederim.','Beğenmenize çok sevindim.']],
+ [/^(?:ben )?seni (?:çok )?(?:seviyorum|beğeniyorum)$/,['Çok naziksiniz, teşekkür ederim.','Güzel sözleriniz için teşekkür ederim.']],
+ [/^(?:sen )?(?:çok |gerçekten )?(?:kötüsün|berbatsın|başarısızsın|hiç iyi değilsin|yardımcı olmadın|yardımcı olamadın|beni anlamadın|yanlış anladın)$/,['Size yardımcı olamadıysam üzgünüm. Nasıl yardımcı olabilirim?','Üzgünüm, daha iyi yardımcı olmak isterim.']],
+ [/^(?:ben )?(?:iyi değilim|kötüyüm|üzgünüm|moralim bozuk|canım sıkkın|çok yorgunum|yorgunum)$/,['Bunu duyduğuma üzüldüm. Umarım daha iyi hissedersiniz.','Umarım gününüz daha güzel geçer.']],
+ [/^(?:çok mutluyum|mutluyum|çok sevindim|sevindim|keyfim yerinde)$/,['Buna çok sevindim.','Ne güzel, mutluluğunuz daim olsun.']],
+ [/^(?:özür dilerim|kusura bakma|kusura bakmayın|affedersin)$/,['Hiç sorun değil.','Estağfurullah, hiç önemli değil.']],
+ [/^(?:hoş bulduk|hoşbulduk|hoş buldum)$/,['Tekrar hoş geldiniz.']],
+ [/^(?:ne yapıyorsun|ne yapıyorsunuz|napıyorsun)$/,['Sizi dinliyorum, yardımcı olmak için buradayım.']],
+ [/^(?:kaç yaşındasın|yaşın kaç|sen kimsin|adın ne|ismin ne)$/,['Ben Yakut, Kumtaş İnşaat dijital asistanıyım.']],
+ [/^(?:iyi günler|iyi günler dilerim|kendine iyi bak|bay bay|sonra görüşürüz)$/,['Size de iyi günler, görüşmek üzere.']],
+ [/^(?:çok komiksin|komiksin|beni güldürdün)$/,['Gülümsemenize vesile olduysam ne mutlu.']],
+ [/^(?:memnun oldum|tanıştığımıza memnun oldum)$/,['Ben de memnun oldum.']],
+ [/^(?:çok teşekkür ederim|iyiyim teşekkür ederim sen nasılsın)$/,['Rica ederim, iyi olmanıza sevindim.']],
  [/^(?:merhaba(?:lar)?|selam(?:lar)?)(?:\s+(?:yakut|merhaba|selam|hoş bulduk))*$/,['Merhaba, sizi dinliyorum.']],
  [/^(?:(?:çok|çok çok) )?(?:teşekkür(?:ler| ederim| ediyoruz)?|sağ ?ol(?:un)?|çok sağ ?ol(?:un)?|eyvallah)$/,['Rica ederim, ne demek.','Her zaman yardımcı olmaktan mutluluk duyarım.','Rica ederim, her zaman buradayım.']],
  [/^(?:nasılsın|nasılsınız|ne haber|naber)$/,['İyiyim, teşekkür ederim. Siz nasılsınız?']],
