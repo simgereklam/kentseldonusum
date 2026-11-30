@@ -649,7 +649,7 @@ function openYakutPage(path,narrate=false){
   if(narrate&&path!=='index.html')sessionStorage.setItem('yakutPageOffer','anlat:'+path);
   else sessionStorage.removeItem('yakutPageOffer');
  }catch(e){console.warn('YAKUT sayfa geçişi:',e)}
- location.assign(new URL(path,location.origin+'/').href);
+ const freshPage=new URL(path,location.origin+'/');freshPage.searchParams.set('_fresh',Date.now().toString());location.assign(freshPage.href);
  return true;
 }
 let yakutScenario = null;
