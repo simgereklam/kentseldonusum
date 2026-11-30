@@ -1216,10 +1216,12 @@ function startSpeech(){
   if(getYakutCurrentPage()==='kurumsal.html'){
    const result=results.slice(e.resultIndex).at(-1);
    const cmd=normalizeYakutCommand(result?.[0]?.transcript||'').replace(/^(?:yakut |lütfen )+/,'').replace(/ lütfen$/,'');
-   if(!isYakutOwnVoice(cmd)&&((wasPaused&&cmd==='devam et')||(!wasPaused&&answerInProgress&&/^(sus|dur)$/.test(cmd)))){
+   if(!isYakutOwnVoice(cmd)&&((wasPaused&&/^(devam|devam et)$/.test(cmd))||(!wasPaused&&answerInProgress&&/^(sus|dur)$/.test(cmd)))){
     if(wasPaused)resumeYakutAnswer();else pauseYakutAnswer();
     acceptedInput=true;emptyRecognitionCount=0;micRestartAt=0;markControlSlots();consumeResults();
-    traceMic('Kurumsal hızlı kontrol: '+cmd);return;
+    traceMic('Kurumsal hızlı kontrol: '+cmd);
+    clearInterval(recognitionWatchdog);releaseYakutMic();micRestartAt=0;queueListen(0);
+    traceMic('Kurumsal: yeni kontrol için temiz dinleme');return;
    }
   }
   // Inspect the newest changed hypothesis before slot deduplication.
