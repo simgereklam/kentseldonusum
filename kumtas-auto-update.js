@@ -20,7 +20,7 @@
   if(dirty||Date.now()-lastActivity<60000||document.visibilityState!=='hidden')return false;
   if(window.__yakutV9&&window.kumtasCanRefresh?.()!==true)return false;
   if(window.speechSynthesis?.speaking||window.speechSynthesis?.paused)return false;
-  return !Array.from(document.querySelectorAll('audio,video')).some(m=>!m.paused&&!m.ended);
+  return !Array.from(document.querySelectorAll('audio,video')).some(m=>!m.paused&&!m.ended&&!m.closest('.header-preview-videos'));
  }
  async function check(){
   if(running)return;running=true;
