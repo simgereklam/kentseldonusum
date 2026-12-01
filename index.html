@@ -230,14 +230,14 @@ html body .header .navwrap .menu a,html body .header .navwrap .menu a[href="ilet
 }
 </style>
 <style id="kumtas-neon-orbit-preview">
-html body .header .brand-emblem svg{overflow:visible!important}
-html body .header .brand-emblem svg .kumtas-orbit{filter:drop-shadow(0 0 4px #00bfff);animation:kumtasOrbitPreview 4s linear infinite!important}
-html body .header .brand-emblem svg .kumtas-orbit path{fill:none!important;stroke-dasharray:65 220;animation:kumtasOrbitTravel 4s linear infinite!important}
-html body .header .brand-company .brand-text strong{background-image:linear-gradient(165deg,#0755a6 38%,#0089db 46%,#00e5ff 49%,#e8ffff 50%,#00bfff 51%,#0755a6 58%)!important;background-size:100% 350%!important;animation:kumtasNeonTextPreview 4s linear infinite!important}
-@keyframes kumtasOrbitTravel{0%{stroke-dashoffset:70}65%,100%{stroke-dashoffset:-220}}
-@keyframes kumtasOrbitPreview{0%,65%,100%{opacity:0}12%,48%{opacity:1}}
-@keyframes kumtasNeonTextPreview{0%{background-position:0 100%}65%,100%{background-position:0 0}}
-@media(prefers-reduced-motion:reduce){html body .header .brand-emblem svg .kumtas-orbit{display:none!important}html body .header .brand-company .brand-text strong{animation:none!important;background-image:none!important;-webkit-text-fill-color:#0755a6!important}}
+html body .header .brand-emblem svg{overflow:visible!important;filter:drop-shadow(1px 2px 1px #06366c55)}
+html body .header .brand-emblem svg .kumtas-orbit{display:none!important}
+html body .header .brand-emblem svg>path{fill:url(#kumtasCinemaMetal)!important;stroke:#1269ad;stroke-width:.55}
+html body .header .brand-emblem svg .kumtas-edge{fill:none!important;stroke:#80efff;stroke-width:1.8;stroke-dasharray:55 850;filter:drop-shadow(0 0 3px #00bfff);animation:kumtasEdgeRun 5s linear infinite!important}
+html body .header .brand-company .brand-text strong{background:linear-gradient(112deg,transparent 25%,#00bfff 43%,#eaffff 49%,#00caff 53%,transparent 70%),linear-gradient(180deg,#06366e 0%,#167ac5 43%,#064783 48%,#06366e 55%,#1278bf 100%)!important;background-size:250% 100%,100% 100%!important;background-clip:text!important;-webkit-background-clip:text!important;-webkit-text-fill-color:transparent!important;filter:drop-shadow(1px 2px 1px #06366c44)!important;animation:kumtasCinemaText 5s ease-in-out infinite!important}
+@keyframes kumtasCinemaText{0%,8%{background-position:100% 0,0 0}60%,100%{background-position:0 0,0 0}}
+@keyframes kumtasEdgeRun{0%{stroke-dashoffset:55;opacity:0}12%{opacity:1}72%{stroke-dashoffset:-750;opacity:1}85%,100%{stroke-dashoffset:-850;opacity:0}}
+@media(prefers-reduced-motion:reduce){html body .header .brand-emblem svg .kumtas-edge{display:none!important}html body .header .brand-company .brand-text strong{animation:none!important;background-position:0 0!important}}
 </style>
 </head>
 <body>
@@ -257,7 +257,7 @@ html body .header .brand-company .brand-text strong{background-image:linear-grad
 <header class="header">
     <div class="container navwrap">
         <div class="brand-company">
-            <span class="brand-emblem"><svg viewBox="0 0 124 175" aria-hidden="true"><defs><linearGradient id="headerGoldShine" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#0755a6"/><stop offset=".5" stop-color="#d8efff"/><stop offset="1" stop-color="#1673c2"/><animateTransform attributeName="gradientTransform" type="translate" values="-1 0;1 0" dur="3s" repeatCount="indefinite"/></linearGradient></defs><path fill="#1673c2" d="M0 68 29 49V175H0ZM37 27 75 0V99L84 92V42L124 68 75 109V140L105 175H37ZM92 124 123 99V161Z"/><g class="kumtas-orbit" fill="none" stroke-linecap="round"><path d="M-9 148 C-38 122 39 82 132 55" stroke="#00cfff" stroke-width="7" opacity=".35"/><path d="M-9 148 C-38 122 39 82 132 55" stroke="#00cfff" stroke-width="3"/><path d="M-9 148 C-38 122 39 82 132 55" stroke="#eaffff" stroke-width="1.2"/></g></svg></span>
+            <span class="brand-emblem"><svg viewBox="0 0 124 175" aria-hidden="true"><defs><linearGradient id="headerGoldShine" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#0755a6"/><stop offset=".5" stop-color="#d8efff"/><stop offset="1" stop-color="#1673c2"/><animateTransform attributeName="gradientTransform" type="translate" values="-1 0;1 0" dur="3s" repeatCount="indefinite"/></linearGradient><linearGradient id="kumtasCinemaMetal" x1="0" y1="0" x2="1" y2=".65"><stop offset="0" stop-color="#06366e"/><stop offset=".25" stop-color="#147cc5"/><stop offset=".43" stop-color="#064783"/><stop offset=".55" stop-color="#0b569c"/><stop offset=".72" stop-color="#00cfff"/><stop offset="1" stop-color="#06366e"/><animateTransform attributeName="gradientTransform" type="translate" values="-1.2 0;1.2 0;1.2 0" keyTimes="0;.65;1" dur="5s" repeatCount="indefinite"/></linearGradient></defs><path fill="#1673c2" d="M0 68 29 49V175H0ZM37 27 75 0V99L84 92V42L124 68 75 109V140L105 175H37ZM92 124 123 99V161Z"/><g class="kumtas-orbit" fill="none" stroke-linecap="round"><path d="M-9 148 C-38 122 39 82 132 55" stroke="#00cfff" stroke-width="7" opacity=".35"/><path d="M-9 148 C-38 122 39 82 132 55" stroke="#00cfff" stroke-width="3"/><path d="M-9 148 C-38 122 39 82 132 55" stroke="#eaffff" stroke-width="1.2"/></g><path class="kumtas-edge" d="M0 68 29 49V175H0ZM37 27 75 0V99L84 92V42L124 68 75 109V140L105 175H37ZM92 124 123 99V161Z"/><g fill="#eaffff" style="filter:drop-shadow(0 0 5px #00bfff)"><path style="fill:#eaffff!important" d="M75 -7 L77 -1 83 0 77 2 75 9 73 2 67 0 73 -1Z"><animate attributeName="opacity" values="0;0;1;0;0" keyTimes="0;.23;.29;.36;1" dur="5s" repeatCount="indefinite"/></path></g></svg></span>
             <div class="brand-text">
                 <strong>KUMTAŞ İNŞAAT</strong>
                 <em>GÜVENLE YÜKSELEN YAŞAM ALANLARI</em>
