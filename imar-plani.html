@@ -94,13 +94,19 @@ html body .header .navwrap .menu a,html body .header .navwrap .menu a[href="ilet
 html body .header .navwrap .menu a.active{border-bottom-color:#ff7900!important}
 }
 </style>
+<style id="kumtas-header-hero-sweep-final">
+html body .header .brand-emblem svg path{fill:url(#headerGoldShine)!important;animation:none!important}
+html body .header .brand-company .brand-text strong,html body .header .brand>strong{background:linear-gradient(90deg,#0755a6 0%,#0755a6 30%,#0878d8 42%,#00dfff 49%,#8afaff 51%,#0878d8 58%,#0755a6 70%,#0755a6 100%)!important;background-size:232% 100%!important;background-clip:text!important;-webkit-background-clip:text!important;color:transparent!important;-webkit-text-fill-color:transparent!important;animation:kumtasHeaderHeroSweep 6s linear infinite!important;filter:none!important}
+@keyframes kumtasHeaderHeroSweep{from{background-position:100% 0}to{background-position:0 0}}
+@media(prefers-reduced-motion:reduce){html body .header .brand-emblem svg path{fill:#0755a6!important}html body .header .brand-company .brand-text strong,html body .header .brand>strong{animation:none!important;background:none!important;color:#0755a6!important;-webkit-text-fill-color:#0755a6!important}}
+</style>
 </head>
 <body>
 
     <header class="header">
         <div class="container navwrap">
             <div class="brand-company">
-            <span class="brand-emblem"><svg viewBox="0 0 124 175" aria-hidden="true"><defs><linearGradient id="headerGoldShine" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#b88a36"/><stop offset=".5" stop-color="#fff5cc"/><stop offset="1" stop-color="#d5ad60"/><animateTransform attributeName="gradientTransform" type="translate" values="-1 0;1 0" dur="3s" repeatCount="indefinite"/></linearGradient></defs><path fill="#d5ad60" d="M0 68 29 49V175H0ZM37 27 75 0V99L84 92V42L124 68 75 109V140L105 175H37ZM92 124 123 99V161Z"/></svg></span>
+            <span class="brand-emblem"><svg viewBox="0 0 124 175" aria-hidden="true"><defs><linearGradient id="headerGoldShine" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="124" y2="0"><stop offset="0" stop-color="#0755a6"/><stop offset=".30" stop-color="#0755a6"/><stop offset=".42" stop-color="#0878d8"/><stop offset=".49" stop-color="#00dfff"/><stop offset=".51" stop-color="#8afaff"/><stop offset=".58" stop-color="#0878d8"/><stop offset=".70" stop-color="#0755a6"/><stop offset="1" stop-color="#0755a6"/><animateTransform attributeName="gradientTransform" type="translate" values="-82 0;82 0" dur="6s" repeatCount="indefinite"/></linearGradient></defs><path fill="#0755a6" d="M0 68 29 49V175H0ZM37 27 75 0V99L84 92V42L124 68 75 109V140L105 175H37ZM92 124 123 99V161Z"/></svg></span>
             <div class="brand-text">
                 <strong>KUMTAŞ İNŞAAT</strong>
                 <em>GÜVENLE YÜKSELEN YAŞAM ALANLARI</em>
