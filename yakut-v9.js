@@ -1405,12 +1405,12 @@ function addYakutChestLogo() {
    pixels.data[i + 2] = 194;
   }
   paint.putImageData(pixels, 0, 0);
-  paint.fillStyle = '#0045b6';
-  paint.font = '400 96px Arial, sans-serif';
+  paint.fillStyle = '#003780';
+  paint.font = '800 112px Arial, sans-serif';
   paint.textAlign = 'center';
   paint.textBaseline = 'alphabetic';
-  paint.fillText('KUMTAŞ', 200, 201, 382);
-  paint.fillText('İNŞAAT', 200, 309, 382);
+  paint.fillText('KUMTAŞ', 200, 205, 392);
+  paint.fillText('İNŞAAT', 200, 325, 392);
   texture.needsUpdate = true;
  };
  source.src = chestLogoUrl;
