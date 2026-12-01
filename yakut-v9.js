@@ -1557,6 +1557,7 @@ if(yakutIsGreetingWalking)finishYakutGreetingWalk();
 else if(yakutOpeningBow)completeYakutOpening();
 startYakutSession();
 }}
+window.kumtasCanRefresh=()=>!speaking&&!processingSpeech&&!yakutAudioPlaying&&!yakutVoice?.playing&&!yakutVoice?.paused&&!yakutDeferredSpeech&&!yakutIsGreetingWalking&&!recognition&&!micStarting&&phase==='idle';
 yakutStartTimer=setTimeout(startYakutSession,0);
 init();
 })();
