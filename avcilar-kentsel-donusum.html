@@ -60,10 +60,14 @@ html body .header .brand-company .brand-text em{font-size:clamp(12px,1.05vw,17px
 </style>
 <style id="kumtas-menu-raised-home">
 @media(min-width:981px){
-html body .header .navwrap{row-gap:0!important}
-html body .header .brand-company,html body .header .brand-company *{pointer-events:none!important}
-html body .header .navwrap .menu{margin-top:-34px!important;align-self:end!important;position:relative!important;z-index:5!important;pointer-events:auto!important}
-html body .header .navwrap .menu a,html body .header .navwrap .menu a[href="iletisim.html"]{padding-top:0!important;padding-bottom:6px!important;display:inline-flex!important;align-items:center!important;align-self:center!important;line-height:1.25!important;vertical-align:middle!important;top:auto!important;bottom:auto!important}
+html body .header .navwrap{display:grid!important;grid-template-columns:minmax(0,1fr) auto!important;grid-template-rows:auto auto!important;align-items:center!important;height:auto!important;min-height:0!important;gap:0 12px!important}
+html body .header .navwrap .brand-company{grid-row:1!important;grid-column:1!important;pointer-events:none!important}
+html body .header .brand-company *{pointer-events:none!important}
+html body .header .navwrap .nav-cta{grid-row:1!important;grid-column:2!important;position:static!important;transform:none!important;justify-self:end!important;align-self:center!important;margin:0!important}
+html body .header .navwrap .mobile-hint{display:none!important}
+html body .header .navwrap .menu{grid-row:2!important;grid-column:1/-1!important;display:flex!important;flex-wrap:nowrap!important;align-items:center!important;justify-content:flex-start!important;gap:clamp(5px,.7vw,12px)!important;margin:-34px 0 0!important;padding:0!important;width:100%!important;min-width:0!important;overflow-x:auto!important;position:relative!important;z-index:20!important;pointer-events:auto!important}
+html body .header .navwrap .menu a,html body .header .navwrap .menu a[href="iletisim.html"]{position:static!important;inset:auto!important;transform:none!important;float:none!important;flex:0 0 auto!important;display:inline-flex!important;align-items:center!important;align-self:center!important;font-family:Arial,Helvetica,sans-serif!important;font-size:clamp(11px,.95vw,16px)!important;font-weight:800!important;line-height:1.25!important;letter-spacing:0!important;margin:0!important;padding:0 0 6px!important;border-bottom:4px solid transparent!important;white-space:nowrap!important;pointer-events:auto!important}
+html body .header .navwrap .menu a.active{border-bottom-color:#ff7900!important}
 }
 </style>
 </head><body><header class="header"><div class="container navwrap"><div class="brand-company">
