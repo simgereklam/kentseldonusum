@@ -229,6 +229,16 @@ html body .header .navwrap .menu{margin-top:-34px!important;align-self:end!impor
 html body .header .navwrap .menu a,html body .header .navwrap .menu a[href="iletisim.html"]{padding-top:0!important;padding-bottom:6px!important;display:inline-flex!important;align-items:center!important;align-self:center!important;line-height:1.25!important;vertical-align:middle!important;top:auto!important;bottom:auto!important}
 }
 </style>
+<style id="kumtas-neon-orbit-preview">
+html body .header .brand-emblem svg{overflow:visible!important}
+html body .header .brand-emblem svg .kumtas-orbit{filter:drop-shadow(0 0 4px #00bfff);animation:kumtasOrbitPreview 4s linear infinite!important}
+html body .header .brand-emblem svg .kumtas-orbit path{fill:none!important;stroke-dasharray:65 220;animation:kumtasOrbitTravel 4s linear infinite!important}
+html body .header .brand-company .brand-text strong{background-image:linear-gradient(165deg,#0755a6 38%,#0089db 46%,#00e5ff 49%,#e8ffff 50%,#00bfff 51%,#0755a6 58%)!important;background-size:100% 350%!important;animation:kumtasNeonTextPreview 4s linear infinite!important}
+@keyframes kumtasOrbitTravel{0%{stroke-dashoffset:70}65%,100%{stroke-dashoffset:-220}}
+@keyframes kumtasOrbitPreview{0%,65%,100%{opacity:0}12%,48%{opacity:1}}
+@keyframes kumtasNeonTextPreview{0%{background-position:0 100%}65%,100%{background-position:0 0}}
+@media(prefers-reduced-motion:reduce){html body .header .brand-emblem svg .kumtas-orbit{display:none!important}html body .header .brand-company .brand-text strong{animation:none!important;background-image:none!important;-webkit-text-fill-color:#0755a6!important}}
+</style>
 </head>
 <body>
 <svg width="0" height="0" aria-hidden="true" style="position:absolute">
@@ -247,7 +257,7 @@ html body .header .navwrap .menu a,html body .header .navwrap .menu a[href="ilet
 <header class="header">
     <div class="container navwrap">
         <div class="brand-company">
-            <span class="brand-emblem"><svg viewBox="0 0 124 175" aria-hidden="true"><defs><linearGradient id="headerGoldShine" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#0755a6"/><stop offset=".5" stop-color="#d8efff"/><stop offset="1" stop-color="#1673c2"/><animateTransform attributeName="gradientTransform" type="translate" values="-1 0;1 0" dur="3s" repeatCount="indefinite"/></linearGradient></defs><path fill="#1673c2" d="M0 68 29 49V175H0ZM37 27 75 0V99L84 92V42L124 68 75 109V140L105 175H37ZM92 124 123 99V161Z"/></svg></span>
+            <span class="brand-emblem"><svg viewBox="0 0 124 175" aria-hidden="true"><defs><linearGradient id="headerGoldShine" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#0755a6"/><stop offset=".5" stop-color="#d8efff"/><stop offset="1" stop-color="#1673c2"/><animateTransform attributeName="gradientTransform" type="translate" values="-1 0;1 0" dur="3s" repeatCount="indefinite"/></linearGradient></defs><path fill="#1673c2" d="M0 68 29 49V175H0ZM37 27 75 0V99L84 92V42L124 68 75 109V140L105 175H37ZM92 124 123 99V161Z"/><g class="kumtas-orbit" fill="none" stroke-linecap="round"><path d="M-9 148 C-38 122 39 82 132 55" stroke="#00cfff" stroke-width="7" opacity=".35"/><path d="M-9 148 C-38 122 39 82 132 55" stroke="#00cfff" stroke-width="3"/><path d="M-9 148 C-38 122 39 82 132 55" stroke="#eaffff" stroke-width="1.2"/></g></svg></span>
             <div class="brand-text">
                 <strong>KUMTAŞ İNŞAAT</strong>
                 <em>GÜVENLE YÜKSELEN YAŞAM ALANLARI</em>
