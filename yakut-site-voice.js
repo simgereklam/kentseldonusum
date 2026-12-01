@@ -3,6 +3,8 @@ window.yakutChatServiceUrl = document.querySelector('meta[name="yakut-chat-endpo
 
 // The Emel recordings are generated from these exact phrases.
 window.yakutSiteVoice = Object.freeze({
+  "sayfa-teklif": "Size sayfa hakkında bilgi vermemi ister misiniz?",
+  "sayfa-ret": "Tamam. Ne zaman isterseniz Yakut diye seslenin, yardımcı olurum.",
   "welcome": "Merhaba, hoş geldiniz. Ben Kumtaş İnşaat dijital asistanınız Yakut. Sizin için ne yapabilirim?",
   "index": "Ana sayfadayız. Hizmet bölgelerimizi inceleyebilir ve ücretsiz ön değerlendirme isteyebilirsiniz.",
   "hizmetlerimiz": "Hizmetlerimiz sayfasındayız. Ücretsiz ön değerlendirme, imar ve ada parsel incelemesi, kat karşılığı inşaat, sözleşme ve anahtar teslim bina yenileme hizmetlerimizi burada inceleyebilirsiniz.",
