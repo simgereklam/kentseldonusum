@@ -76,7 +76,7 @@ try{
 
 const yakutVoiceReady=new Promise(resolve=>{
  const script=document.createElement('script');
- script.src=new URL('yakut-gemini-voice.js?v=provided-pause-20261127',document.currentScript.src).href;
+ script.src=new URL('yakut-gemini-voice.js?v=page-offer-20261201',document.currentScript.src).href;
  script.onload=()=>resolve(window.YakutGeminiVoice?new window.YakutGeminiVoice({
   endpoint:document.querySelector('meta[name="yakut-chat-endpoint"]')?.content||
   'https://kumtas-yakut-chat.simgereklam.workers.dev/chat',
@@ -518,25 +518,22 @@ function offerYakutPage(){
  const page=getYakutCurrentPage();
  if(yakutPendingPageSpeech){
   yakutPendingPageSpeech=false;
-  yakutPageOfferPending=false;
-  yakutSpeakCurrentPage();
-  return;
  }
- const offer=yakutPageIntro(page);
+ const offer=[yakutPageIntro(page),siteSpeech['sayfa-teklif']];
  yakutLastOfferAt=Date.now();
  react('agree',offer,'left');
 }
 function handleYakutOfferAnswer(t){
  if(!yakutPageOfferPending||!yakutOfferSpoken)return false;
  const normalized=normalizeYakutCommand(t).replace(/^(?:yakut|asistan)\s+/,'').replace(/\s+lütfen$/,'').trim();
- if(/^(?:evet|peki|tamam|olur tabii|evet anlatır mısın|isterim|evet istiyorum|evet anlat|evet bilgi ver|istiyorum|istiyorum anlat|olur|olur anlat|olur isterim|tabii|tabii ki|tabii anlat|anlat|anlat bakalım|anlatsana|anlatır mısın|anlatabilir misin|anlatabilirsin|bilgi ver|bilgi verir misin|bilgileri anlat|bilgi almak istiyorum|dinliyorum|lütfen anlat|evet lütfen|memnuniyetle|başlayabilirsin|başla|hadi anlat|buyur anlat)$/.test(normalized)||/^(?:evet|olur|tabii|peki|tamam)\s+(?:anlat|anlatabilirsin|istiyorum|bilgi ver)(?:\s+bakalım)?$/.test(normalized)){
+ if(/^(?:ver|tamam ver|evet ver|evet evet ver|olur ver|evet|peki|tamam|olur tabii|evet anlatır mısın|isterim|evet istiyorum|evet anlat|evet bilgi ver|istiyorum|istiyorum anlat|olur|olur anlat|olur isterim|tabii|tabii ki|tabii anlat|anlat|anlat bakalım|anlatsana|anlatır mısın|anlatabilir misin|anlatabilirsin|bilgi ver|bilgi verir misin|bilgileri anlat|bilgi almak istiyorum|dinliyorum|lütfen anlat|evet lütfen|memnuniyetle|başlayabilirsin|başla|hadi anlat|buyur anlat)$/.test(normalized)||/^(?:evet|olur|tabii|peki|tamam)\s+(?:anlat|anlatabilirsin|istiyorum|bilgi ver)(?:\s+bakalım)?$/.test(normalized)){
   yakutPageOfferPending=false;yakutOfferSpoken=false;
   yakutSpeakCurrentPage();
   return true;
  }
- if(/^(?:hayır|hayır istemiyorum|hayır istemem|istemiyorum|istemiyorum teşekkürler|gerek yok|şimdilik hayır|sonra|daha sonra|şimdi değil|hayır teşekkürler|istemem|yok teşekkürler|hayır sağ ol|hayır gerek yok)$/.test(normalized)){
+ if(/^(?:olmaz|verme|hayır verme|hayır olmaz|hayır|hayır istemiyorum|hayır istemem|istemiyorum|istemiyorum teşekkürler|gerek yok|şimdilik hayır|sonra|daha sonra|şimdi değil|hayır teşekkürler|istemem|yok teşekkürler|hayır sağ ol|hayır gerek yok)$/.test(normalized)){
   yakutPageOfferPending=false;yakutOfferSpoken=false;
-  react('agree',siteSpeech['uygun-degil'],'left');
+  react('agree',siteSpeech['sayfa-ret'],'left');
   return true;
  }
  return false;
@@ -652,7 +649,7 @@ function openYakutPage(path,narrate=false){
  if(current===path){if(narrate)yakutSpeakCurrentPage();queueListen(0);return true}
  try{
   sessionStorage.setItem('yakutVisited','1');
-  if(narrate&&path!=='index.html')sessionStorage.setItem('yakutPageOffer','anlat:'+path);
+  if(path!=='index.html')sessionStorage.setItem('yakutPageOffer','anlat:'+path);
   else sessionStorage.removeItem('yakutPageOffer');
  }catch(e){console.warn('YAKUT sayfa geçişi:',e)}
  const freshPage=new URL(path,location.origin+'/');freshPage.searchParams.set('_fresh',Date.now().toString());location.assign(freshPage.href);
@@ -935,6 +932,7 @@ if(model&&Object.hasOwn(motionMap,motionCommand)&&clips[motionMap[motionCommand]
 const spokenCommand=command.replace(/^(?:(?:merhaba|selam|hey|alo)\s+)?yakut(?:\s+|$)/,'').trim()||command;
 const knowledgeMatch=[["kira.*(?:kaç ay|ne kadar sürer)","bilgi-12"],["yarısı bizden.*(?:son tarih|ne zaman|başvuru)","bilgi-13"],["tuğla yapıştırıcı","malzeme-3"],["seramik yapıştırıcı","malzeme-12"],["dış cephe boya","malzeme-9"],["taşınma (?:yardımı|desteği)|tahliye desteği","bilgi-0"],["yarısı bizden.*(?:ne kadar|hibe|kredi|destek)|^yarısı bizden$","bilgi-1"],["kira (?:yardımı|desteği).*|.*kira (?:yardımı|desteği)","bilgi-2"],["(?:bina|imar) çapı|imar durumu belgesi","bilgi-3"],["(?:imar planı|taks|kaks|task|kask|emsal).*(?:nasıl|nereden|öğren|alınır)","bilgi-4"],["^(?:taks|task)(?: nedir| ne demek)?$","bilgi-5"],["^(?:kaks|kask|emsal)(?: nedir| ne demek)?$","bilgi-6"],["çekme mesafesi|bahçe mesafesi","bilgi-7"],["plan notu","bilgi-8"],["riskli yapı.*(?:tespit|nasıl)|karot","bilgi-9"],["iskan|yapı kullanım izin","bilgi-10"],["(?:inşaat|yapı) ruhsatı","bilgi-11"],["kira.*(?:kaç ay|ne kadar sürer)","bilgi-12"],["yarısı bizden.*(?:son tarih|ne zaman|başvuru)","bilgi-13"],["kumtaş.*(?:faaliyet|işleri|ne iş|hizmet|referans)","bilgi-14"],["^(?:sen kimsin|kendini tanıt|sen nesin)$","bilgi-15"],["inşaat demiri|hangi demir","malzeme-0"],["hazır beton|hangi beton","malzeme-1"],["(?:hangi|marka|kullan).{0,25}tuğla|tuğla markası","malzeme-2"],["tuğla yapıştırıcı","malzeme-3"],["mantolama|taş yünü","malzeme-4"],["saten alçı|kaba alçı","malzeme-5"],["iç cephe boya","malzeme-6"],["tavan boya","malzeme-7"],["dış cephe kompozit","malzeme-8"],["dış cephe boya","malzeme-9"],["pvc|pimapen|pencere markası","malzeme-10"],["seramik markası|hangi seramik","malzeme-11"],["seramik yapıştırıcı","malzeme-12"],["parke","malzeme-13"],["kombi","malzeme-14"],["yerden ısıtma","malzeme-15"],["klima|ankastre","malzeme-16"],["iç kapı","malzeme-17"],["armatür|lavabo|klozet","malzeme-18"],["elektrik malzeme","malzeme-19"],["sıhhi tesisat|sessiz boru","malzeme-20"],["diafon","malzeme-21"],["çelik kapı","malzeme-22"],["asansör","malzeme-23"],["merdiven|sahanlık","malzeme-24"],["cephe aydınlatma","malzeme-25"],["mutfak","malzeme-26"]].find(([pattern])=>new RegExp(pattern,'u').test(spokenCommand));
 if(knowledgeMatch&&siteSpeech[knowledgeMatch[1]]){react('agree',siteSpeech[knowledgeMatch[1]]);return;}
+if(handleYakutOfferAnswer(command))return;
 const socialReply=yakutSocialReply(spokenCommand);
 if(socialReply){
  if(/^(?:yardım istemiyorum|bir şey istemiyorum|gerek yok)/.test(spokenCommand)){
