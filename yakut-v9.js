@@ -1396,7 +1396,7 @@ function addYakutChestLogo() {
  chest.attach(logo);
  const source = new Image();
  source.onload = () => {
-  paint.drawImage(source, 942, 86, 133, 183, 162, 16, 76, 105);
+  paint.drawImage(source, 942, 86, 133, 183, 170, 5, 60, 82);
   const pixels = paint.getImageData(0, 0, artwork.width, artwork.height);
   for (let i = 0; i < pixels.data.length; i += 4) {
    pixels.data[i + 3] *= 1 - pixels.data[i] / 255;
@@ -1406,11 +1406,11 @@ function addYakutChestLogo() {
   }
   paint.putImageData(pixels, 0, 0);
   paint.fillStyle = '#003780';
-  paint.font = '900 124px Arial, sans-serif';
+  paint.font = '800 112px Arial, sans-serif';
   paint.textAlign = 'center';
   paint.textBaseline = 'alphabetic';
-  paint.fillText('KUMTAŞ', 200, 208, 398);
-  paint.fillText('İNŞAAT', 200, 337, 398);
+  paint.fillText('KUMTAŞ', 200, 213, 390);
+  paint.fillText('İNŞAAT', 200, 335, 390);
   texture.needsUpdate = true;
  };
  source.src = chestLogoUrl;
