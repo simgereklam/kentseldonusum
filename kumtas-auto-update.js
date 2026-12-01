@@ -1,0 +1,34 @@
+/* Independent update monitor; never interrupt an active form or voice session. */
+(function(){
+ if(window.__kumtasFreshMonitor||!('serviceWorker' in navigator)||!window.isSecureContext)return;
+ if(window.KumtasNativeBridge||new URLSearchParams(location.search).has('yakutapk'))return;
+ window.__kumtasFreshMonitor=true;
+ navigator.serviceWorker.register('/kumtas-fresh-sw.js',{updateViaCache:'none'}).catch(()=>{});
+ let dirty=false,lastActivity=Date.now(),baseline=null,pending=false,running=false;
+ const activity=()=>{lastActivity=Date.now();};
+ ['pointerdown','keydown','touchstart'].forEach(n=>document.addEventListener(n,activity,{passive:true,capture:true}));
+ ['input','change','submit'].forEach(n=>document.addEventListener(n,e=>{if(e.target.closest?.('form,input,textarea,select,[contenteditable]'))dirty=true;activity();},true));
+ const urls=()=>[...new Set([location.pathname,...Array.from(document.querySelectorAll('script[src],link[rel="stylesheet"][href]')).map(n=>new URL(n.src||n.href,location.href)).filter(u=>u.origin===location.origin).map(u=>u.pathname+u.search)])];
+ async function snapshot(){
+  const parts=await Promise.all(urls().map(async u=>{
+   const r=await fetch(u,{cache:'no-store'});if(!r.ok)throw Error('freshness');
+   const bytes=await r.arrayBuffer();const hash=await crypto.subtle.digest('SHA-256',bytes);
+   return Array.from(new Uint8Array(hash),x=>x.toString(16).padStart(2,'0')).join('');
+  }));return parts.join(':');
+ }
+ function safe(){
+  if(dirty||Date.now()-lastActivity<60000||document.visibilityState!=='hidden')return false;
+  if(window.__yakutV9&&window.kumtasCanRefresh?.()!==true)return false;
+  if(window.speechSynthesis?.speaking||window.speechSynthesis?.paused)return false;
+  return !Array.from(document.querySelectorAll('audio,video')).some(m=>!m.paused&&!m.ended);
+ }
+ async function check(){
+  if(running)return;running=true;
+  try{const now=await snapshot();if(baseline===null)baseline=now;else if(now!==baseline)pending=true;
+   if(pending&&safe()){const u=new URL(location.href);u.searchParams.set('_fresh',Date.now().toString());location.replace(u.href);}
+  }catch(_){}finally{running=false;}
+ }
+ if(document.readyState==='complete')check();else window.addEventListener('load',check,{once:true});
+ setInterval(check,30000);
+ document.addEventListener('visibilitychange',()=>{if(document.hidden)check();});
+})();
