@@ -8,7 +8,7 @@ class YakutGeminiVoice{
   this.onStart=onStart;this.onEnd=onEnd;this.onError=onError;
   this.context=null;this.analyser=null;this.output=null;this.samples=null;
   this.cache=new Map();this.recordingLoads=new Map();
-  this.manifest=fetch(new URL('yakut-sesler/manifest.json?v=emel-kayitlar-20261126',location.origin+'/'),{
+  this.manifest=fetch(new URL('yakut-sesler/manifest.json?v=page-offer-20261201',location.origin+'/'),{
    signal:AbortSignal.timeout(8000)
   }).then(response=>response.ok?response.json():{}).catch(()=>({}));
   this.generation=0;this.controller=null;this.sources=new Set();this.playing=false;this.paused=false;this.resumeWaiter=null;
