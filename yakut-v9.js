@@ -7,7 +7,9 @@ if(location.protocol==='http:'&&/^(?:www\.)?xn--kentseldnm-lcb7ea99k\.com\.tr$/i
  return;
 }
 if(window.__yakutV9)return;window.__yakutV9=true;
-if(/Android|iPhone|iPad|iPod/i.test(navigator.userAgent)&&!window.KumtasNativeBridge&&!new URLSearchParams(location.search).has('yakutapk')){
+const persistentMobileTest=/Android/i.test(navigator.userAgent)&&/\/kurumsal\.html$/i.test(location.pathname)&&new URLSearchParams(location.search).has('yakutmic');
+
+if(/Android|iPhone|iPad|iPod/i.test(navigator.userAgent)&&!persistentMobileTest&&!window.KumtasNativeBridge&&!new URLSearchParams(location.search).has('yakutapk')){
 const yakutDistrictPages={'bağcılar':'bagcilar','bahçelievler':'bahcelievler','bakırköy':'bakirkoy','güngören':'gungoren','avcılar':'avcilar','esenler':'esenler','küçükçekmece':'kucukcekmece','zeytinburnu':'zeytinburnu','yenibosna':'yenibosna'};
 const yakutPages={
  'imar-plani.html':['İmar Planı','imar planı soru cevap','imar planları'],
@@ -793,7 +795,55 @@ function endStopCapture(){
  const c=stopCapture;stopCapture=null;
  if(c){c.abort.abort();c.stream?.getTracks().forEach(t=>t.stop());c.context?.close().catch(()=>{});}
 }
+
+let persistentMic=null;
+function closePersistentMobile(){
+ const c=persistentMic;persistentMic=null;if(!c)return;
+ c.abort.abort();c.stream?.getTracks().forEach(t=>t.stop());c.ctx?.close().catch(()=>{});
+}
+async function startPersistentMobile(){
+ if(persistentMic||!listenEnabled||hidden||document.hidden)return;
+ const c={abort:new AbortController()};persistentMic=c;
+ try{
+ const stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:false,channelCount:1}});
+ if(persistentMic!==c){stream.getTracks().forEach(t=>t.stop());return;}c.stream=stream;
+ const ctx=new (window.AudioContext||window.webkitAudioContext)();c.ctx=ctx;await ctx.resume();
+ const source=ctx.createMediaStreamSource(stream),node=ctx.createScriptProcessor(2048,1,1),mute=ctx.createGain();mute.gain.value=0;source.connect(node);node.connect(mute);mute.connect(ctx.destination);
+ let parts=[],count=0,quiet=0,busy=false,lead=[],leadCount=0,voicedCount=0;
+ traceMic('Test: sürekli mikrofon açık');
+ node.onaudioprocess=async e=>{
+ if(persistentMic!==c||!listenEnabled||document.hidden||busy)return;
+ const a=new Float32Array(e.inputBuffer.getChannelData(0));let sum=0;for(const x of a)sum+=x*x;
+ const voice=Math.sqrt(sum/a.length)>0.018;
+ if(!count&&!voice){lead.push(a);leadCount+=a.length;while(leadCount>ctx.sampleRate*.2&&lead.length>1)leadCount-=lead.shift().length;return;}
+ if(!count){parts=lead;count=leadCount;lead=[];leadCount=0;}
+ parts.push(a);count+=a.length;if(voice)voicedCount+=a.length;quiet=voice?0:quiet+a.length;
+ if(quiet<ctx.sampleRate*.32&&count<ctx.sampleRate*3.5)return;
+ const n0=count,list=parts,valid=voicedCount>ctx.sampleRate*.12;parts=[];count=quiet=voicedCount=0;if(!valid)return;
+ busy=true;
+ try{
+ const all=new Float32Array(n0);let offset=0;for(const b of list){all.set(b,offset);offset+=b.length;}
+ const n=Math.floor(n0*16000/ctx.sampleRate),buf=new ArrayBuffer(44+2*n),v=new DataView(buf);
+ const tag=(o,t)=>{for(let i=0;i<t.length;i++)v.setUint8(o+i,t.charCodeAt(i));};
+ tag(0,'RIFF');v.setUint32(4,36+n*2,true);tag(8,'WAVE');tag(12,'fmt ');v.setUint32(16,16,true);v.setUint16(20,1,true);v.setUint16(22,1,true);v.setUint32(24,16000,true);v.setUint32(28,32000,true);v.setUint16(32,2,true);v.setUint16(34,16,true);tag(36,'data');v.setUint32(40,n*2,true);
+ for(let i=0;i<n;i++)v.setInt16(44+i*2,Math.max(-1,Math.min(1,all[Math.floor(i*ctx.sampleRate/16000)]))*32767,true);
+ let raw='';for(const b of new Uint8Array(buf))raw+=String.fromCharCode(b);
+ const res=await fetch('https://kumtas-yakut-chat.simgereklam.workers.dev/stop-stt',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({audio:btoa(raw)}),signal:c.abort.signal});
+ if(!res.ok){traceMic('Test STT HTTP '+res.status);return;}
+ const t=String((await res.json()).text||'').trim();if(persistentMic!==c||!t||isYakutOwnVoice(t))return;
+ traceMic('Test algılama: '+t);
+ if(dispatchYakutControl([[{transcript:t}]]))return;
+ if(navigateFromRecognition(t))return;
+ if(!speaking&&!processingSpeech&&!yakutVoice?.paused)await handle(t);
+ }catch(e){traceMic('Test STT: '+e.name);}finally{busy=false;}
+ };
+ }catch(e){traceMic('Test mikrofon: '+e.name);if(persistentMic===c)closePersistentMobile();}
+}
+document.addEventListener('visibilitychange',()=>{if(!persistentMobileTest)return;if(document.hidden)closePersistentMobile();else if(listenEnabled&&!hidden)startPersistentMobile();});
+window.addEventListener('pagehide',()=>{if(persistentMobileTest)closePersistentMobile();});
+
 async function startStopCapture(){
+ if(persistentMobileTest){startPersistentMobile();return;}
  if(stopCapture||!listenEnabled||hidden||!navigator.mediaDevices?.getUserMedia)return;
  const epoch=++stopCaptureEpoch;
  const c={abort:new AbortController()};stopCapture=c;
@@ -1062,6 +1112,7 @@ function releaseYakutMic(){
  try{rec?.abort()}catch(_){}
 }
 function stopListening(){
+ if(persistentMobileTest)closePersistentMobile();
  endStopCapture();
  listenEnabled=false;clearTimeout(listenRetry);releaseYakutMic();
  releaseYakutMicStream();
@@ -1120,6 +1171,7 @@ function speechProblem(err){
  }
 }
 function startSpeech(){
+ if(persistentMobileTest){if(ready&&listenEnabled&&!hidden&&!document.hidden)startPersistentMobile();return;}
  if(!ready||!listenEnabled||hidden||recognition||document.hidden||stopCapture)return;
  // Mobile must keep listening even during the greeting so 'sus' can interrupt it.
  const API=window.SpeechRecognition||window.webkitSpeechRecognition;
