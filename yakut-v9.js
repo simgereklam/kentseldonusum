@@ -7,7 +7,7 @@ if(location.protocol==='http:'&&/^(?:www\.)?xn--kentseldnm-lcb7ea99k\.com\.tr$/i
  return;
 }
 if(window.__yakutV9)return;window.__yakutV9=true;
-const persistentMobileTest=/Android/i.test(navigator.userAgent)&&/\/kurumsal\.html$/i.test(location.pathname)&&new URLSearchParams(location.search).has('yakutmic');
+const persistentMobileTest=/Android/i.test(navigator.userAgent)&&/\/kurumsal\.html$/i.test(location.pathname);
 
 if(/Android|iPhone|iPad|iPod/i.test(navigator.userAgent)&&!persistentMobileTest&&!window.KumtasNativeBridge&&!new URLSearchParams(location.search).has('yakutapk')){
 const yakutDistrictPages={'bağcılar':'bagcilar','bahçelievler':'bahcelievler','bakırköy':'bakirkoy','güngören':'gungoren','avcılar':'avcilar','esenler':'esenler','küçükçekmece':'kucukcekmece','zeytinburnu':'zeytinburnu','yenibosna':'yenibosna'};
