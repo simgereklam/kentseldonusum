@@ -1241,6 +1241,7 @@ function startSpeech(){
  const recognitionWatchdog=setInterval(()=>{
   if(recognition!==rec){clearInterval(recognitionWatchdog);return;}
   if(!listenEnabled||hidden||document.hidden||micStarting)return;
+  if(/Android/i.test(navigator.userAgent)&&/\/kurumsal\.html$/i.test(location.pathname))return;
   if(Date.now()-lastRecognitionActivity<(/Android/i.test(navigator.userAgent)?30000:10000))return;
   if(finalText.trim()||interimText.trim())traceMic('Sağlık kontrolü: eski algılama metni temizleniyor');
   finalText='';interimText='';
