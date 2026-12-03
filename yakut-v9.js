@@ -10,6 +10,7 @@ if(window.__yakutV9)return;window.__yakutV9=true;
 // iPhone/iPad: keep website and video controls, disable voice assistant only.
 if(/iPhone|iPad|iPod/i.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1)){
  const setupAppleVideos=()=>{
+  document.querySelectorAll('.header-preview-videos').forEach(el=>{el.querySelectorAll('video').forEach(v=>v.pause());el.remove();});
   document.querySelectorAll('video').forEach(v=>{
    if(v.dataset.appleSoundReady)return;
    v.dataset.appleSoundReady='1';
