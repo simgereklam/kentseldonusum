@@ -139,6 +139,25 @@ const ui=document.createElement('div');ui.id='yakut-v9-ui';
 ui.innerHTML='<button id="yakut-talk" type="button" aria-label="Yakut sesini etkinleştir">🔊 Sesi Aç</button><button id="yakut-close" type="button" aria-label="YAKUT’u gizle">✕</button>';
 document.body.append(stage,ui);
 const talk=ui.querySelector('#yakut-talk'),close=ui.querySelector('#yakut-close');
+
+function setupYakutHelp(){
+ if(/Macintosh|Mac OS X/i.test(navigator.userAgent)&&!/Android/i.test(navigator.userAgent))return;
+ if(document.getElementById('yakut-help-guide'))return;
+ const style=document.createElement('style');
+ style.textContent='#yakut-help-guide{position:fixed;bottom:64px;right:16px;width:min(330px,calc(100vw - 32px));max-height:70vh;overflow:auto;z-index:145;background:white;color:#0755a6;border:1px solid #cbddeb;border-radius:14px;padding:16px;box-shadow:0 6px 24px #002b4926;font:14px/1.45 Arial,sans-serif;text-align:left}#yakut-help-guide[hidden]{display:none!important}#yakut-help-guide h2{font:700 19px Arial;margin:0 30px 8px 0;color:#0755a6}#yakut-help-guide p{margin:8px 0;color:#263d50}#yakut-help-guide ul{padding-left:19px;margin:10px 0}#yakut-help-guide li{margin:7px 0}#yakut-help-guide button{cursor:pointer;border:0;border-radius:8px;font:700 14px Arial}#yakut-help-dismiss{position:absolute;right:10px;top:10px;background:#eef4fa;color:#0755a6;padding:6px 9px}#yakut-help-ok{width:100%;padding:11px;background:#0755a6;color:white}';
+ document.head.append(style);
+ const panel=document.createElement('aside');panel.id='yakut-help-guide';panel.setAttribute('aria-label','Yakut kullanım rehberi');
+ panel.innerHTML='<button id="yakut-help-dismiss" type="button" aria-label="Rehberi kapat">✕</button><h2>Yakut ile tanışın!</h2><p>Kumtaş İnşaat dijital asistanınızla sesli konuşabilirsiniz. Mikrofon izni istenirse izin verin.</p><ul><li><b>Yakut</b> — Konuşmayı başlatın.</li><li><b>Kurumsal sayfasını aç</b> — Sayfalar arasında gezinin.</li><li><b>Sayfa hakkında bilgi ver</b> — Bilgi alın.</li><li><b>Dur / Sus</b> — Konuşmayı durdurun.</li><li><b>Devam et</b> — Kaldığı yerden devam edin.</li></ul><button id="yakut-help-ok" type="button">Anladım, başlayalım</button>';
+ const help=document.createElement('button');help.type='button';help.textContent='?';help.setAttribute('aria-label','Yakut kullanım rehberini aç');help.title='Yakut nasıl kullanılır?';help.setAttribute('aria-controls',panel.id);
+ let seen=false;try{seen=localStorage.getItem('kumtasYakutGuideSeen')==='1'}catch(_){}
+ panel.hidden=seen;help.setAttribute('aria-expanded',String(!seen));
+ function dismiss(){panel.hidden=true;help.setAttribute('aria-expanded','false');try{localStorage.setItem('kumtasYakutGuideSeen','1')}catch(_){}}
+ panel.querySelector('#yakut-help-dismiss').onclick=dismiss;panel.querySelector('#yakut-help-ok').onclick=dismiss;
+ help.onclick=()=>{if(panel.hidden){panel.hidden=false;help.setAttribute('aria-expanded','true')}else dismiss()};
+ document.body.append(panel);ui.append(help);
+ close.addEventListener('click',()=>{if(stage.style.display==='none'){panel.hidden=true;help.hidden=true;help.setAttribute('aria-expanded','false')}else help.hidden=false});
+}
+
  const micDebug=new URLSearchParams(location.search).has('yakutdebug');
  const micLog=micDebug?document.createElement('pre'):null;
  if(micLog){
@@ -1492,6 +1511,7 @@ function startYakutSession(){
  if(ready)return;
  clearTimeout(yakutStartTimer);
  ready=true;
+ try{setupYakutHelp()}catch(error){console.warn("Yakut rehberi:",error)}
  listenEnabled=true;
  yakutPageOfferPending=false;
  try{
