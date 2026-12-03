@@ -267,7 +267,16 @@ html body #yakut-v9{width:clamp(255px,28vw,370px)!important;height:min(73dvh,cla
 </style>
 
 <style id="kumtas-static-header-brand">html body .header .brand-emblem svg path{fill:#0755a6!important;animation:none!important}html body .header .brand-company .brand-text strong,html body .header .brand>strong{background:none!important;color:#0755a6!important;-webkit-text-fill-color:#0755a6!important;animation:none!important;filter:none!important}html body .header .kumtas-title-sweep{display:none!important}</style>
-<style id="kumtas-static-brand-final">html body .brand-company,html body .brand-company *,html body .hero-company-logo,html body .hero-company-logo *,html body .hero-clean-logo svg,html body .hero-clean-logo svg *{animation:none!important;transition:none!important;filter:none!important;text-shadow:none!important;box-shadow:none!important}html body .brand-company .brand-text strong,html body .brand-company .brand-text em{color:#0755a6!important;-webkit-text-fill-color:#0755a6!important;background:none!important}html body .brand-emblem svg path,html body .hero-company-logo g{fill:#0755a6!important;stroke:none!important}html body .brand-company::before,html body .brand-company::after,html body .brand-text strong::before,html body .brand-text strong::after{display:none!important}</style></head>
+<style id="kumtas-static-brand-final">html body .brand-company,html body .brand-company *,html body .hero-company-logo,html body .hero-company-logo *,html body .hero-clean-logo svg,html body .hero-clean-logo svg *{animation:none!important;transition:none!important;filter:none!important;text-shadow:none!important;box-shadow:none!important}html body .brand-company .brand-text strong,html body .brand-company .brand-text em{color:#0755a6!important;-webkit-text-fill-color:#0755a6!important;background:none!important}html body .brand-emblem svg path,html body .hero-company-logo g{fill:#0755a6!important;stroke:none!important}html body .brand-company::before,html body .brand-company::after,html body .brand-text strong::before,html body .brand-text strong::after{display:none!important}</style><style id="android-home-brand-motion">
+@media(max-width:980px){
+html.kumtas-android-web body .hero{border-bottom:0!important}
+html.kumtas-android-web body .hero-banner{perspective:900px;min-height:0!important;padding:8px 0!important}
+html.kumtas-android-web body .hero-company-logo{width:145%!important;max-width:none!important;flex:none!important;height:auto!important;transform-origin:center center;animation:kumtasAndroidSpin .85s cubic-bezier(.25,.7,.3,1) 1 both!important}
+html.kumtas-android-web body .hero-bottom-area h1{font-size:clamp(22px,6vw,30px)!important;line-height:1.2!important}
+}
+@keyframes kumtasAndroidSpin{from{transform:rotateY(0deg)}to{transform:rotateY(360deg)}}
+@media(prefers-reduced-motion:reduce){html.kumtas-android-web body .hero-company-logo{animation:none!important}}
+</style></head>
 <body>
 <svg width="0" height="0" aria-hidden="true" style="position:absolute">
     <defs>
