@@ -230,3 +230,14 @@ document.addEventListener('DOMContentLoaded', function(){
  if(!matchMedia('(prefers-reduced-motion:reduce)').matches){const anim=document.createElementNS(ns,'animateTransform');anim.setAttribute('attributeName','gradientTransform');anim.setAttribute('type','translate');anim.setAttribute('values','0 0;2400 0;2400 0');anim.setAttribute('keyTimes','0;.45;1');anim.setAttribute('dur','4s');anim.setAttribute('repeatCount','indefinite');gradient.appendChild(anim)}
  logo.querySelector('defs').appendChild(gradient);
 })();
+
+(function(){
+ if(!document.documentElement.classList.contains('kumtas-android-web'))return;
+ const pages=['index.html','kurumsal.html','kentsel-donusum.html','projelerimiz.html','hizmetlerimiz.html','bolgeler.html','sss.html','imar-plani.html','malzeme-listesi.html','iletisim.html'];
+ const current=location.pathname.split('/').pop()||'index.html',i=pages.indexOf(current);if(i<0)return;
+ let start=null;
+ function blocked(el){for(let n=el;n&&n!==document.body;n=n.parentElement){if(n.matches('input,textarea,select,button,a,video,iframe,[contenteditable],.menu,.android-menu-toggle'))return true;const css=getComputedStyle(n);if(/auto|scroll/.test(css.overflowX)&&n.scrollWidth>n.clientWidth+8)return true}return false}
+ document.addEventListener('touchstart',e=>{start=null;if(e.touches.length!==1||blocked(e.target))return;const t=e.touches[0];if(t.clientX<24||t.clientX>innerWidth-24)return;start={x:t.clientX,y:t.clientY,time:Date.now()}},{passive:true});
+ document.addEventListener('touchcancel',()=>start=null,{passive:true});
+ document.addEventListener('touchend',e=>{if(!start)return;const p=start;start=null;const t=e.changedTouches[0],dx=t.clientX-p.x,dy=t.clientY-p.y;if(Date.now()-p.time>1000||Math.abs(dx)<85||Math.abs(dx)<Math.abs(dy)*1.8)return;const next=pages[i+(dx<0?1:-1)];if(next)location.assign(next==='index.html'?'./':next)},{passive:true});
+})();
