@@ -117,7 +117,7 @@ html body .header .navwrap .menu .nav-cta{position:static!important;transform:no
 @media(min-width:1450px){html body .header .brand-company .brand-emblem{width:94px!important;height:132px!important}}
 @media(max-width:980px){html body .header .brand-company{justify-content:center!important}html body .header .brand-company .brand-emblem{width:42px!important;height:59px!important}html body .header .brand-company .brand-text strong{font-size:clamp(19px,5vw,32px)!important}html body .header .brand-company .brand-text em{font-size:clamp(9px,2.5vw,12px)!important;white-space:normal!important}html body .header .navwrap .menu{justify-content:flex-start!important}}
 </style>
-</head>
+<style id="kumtas-hd-video-style">html body .kumtas-image-hero{background:#000!important}html body .kumtas-hd-banner{display:block;width:100%;height:auto;aspect-ratio:16/9;object-fit:contain;background:#000}html body .kumtas-image-hero>.container{background:#fff}</style></head>
 <body>
 
     <header class="header">
@@ -142,7 +142,7 @@ html body .header .navwrap .menu .nav-cta{position:static!important;transform:no
     </div>
 </header>
 
-    <section class="page-hero kumtas-image-hero"><img class="kumtas-static-banner" src="kentsel-banner-v4.webp" alt="Kumtaş İnşaat kentsel dönüşüm süreci: yıkım, temel, kaba inşaat, anahtar teslim; fore kazık, ankastre set, klima, yerden ısıtma, dış cephe ısı yalıtımı, üç açılı pencere ve birinci sınıf malzeme dahil." fetchpriority="high" decoding="async">
+    <section class="page-hero kumtas-image-hero"><video class="kumtas-hd-banner" src="kentsel-banner-hd-24.mp4" autoplay muted loop playsinline controls preload="metadata" aria-label="Kentsel dönüşüm tanıtım videosu"></video>
         <div class="container">
             <div class="kicker">Kentsel dönüşüm süreci</div>
             <h1>Binanızı Yıkmadan Önce Haklarınızı Netleştirin</h1>
@@ -329,8 +329,6 @@ html body .header .navwrap .menu .nav-cta{position:static!important;transform:no
     <a class="float-wa" href="https://wa.me/905431813485?text=Merhaba,%20kentsel%20dönüşüm%20hakkında%20bilgi%20almak%20istiyorum.">WhatsApp</a>
     <script src="script.js?v=20261201-fast4-stable"></script>
 <script defer src="yakut-site-voice.js?v=20261201-page-offer"></script><script defer src="yakut-v9.js?v=20261201-page-offer"></script>
-<style>#kumtas-video-popup{position:fixed;inset:0;z-index:2147483647;background:#000;display:flex;align-items:center;justify-content:center}#kumtas-video-popup[hidden]{display:none!important}#kumtas-video-popup video{width:100%;height:100%;object-fit:contain}#kumtas-video-close{position:absolute;top:max(12px,env(safe-area-inset-top));right:12px;z-index:2;background:#fff;color:#06336d;border:0;border-radius:8px;padding:12px 18px;font:bold 16px Arial;cursor:pointer}</style>
-<div id="kumtas-video-popup" role="dialog" aria-modal="true" aria-label="Kentsel dönüşüm tanıtım videosu" hidden><video id="kumtas-popup-player" src="kentsel-popup.mp4" muted playsinline controls preload="none"></video><button id="kumtas-video-close" type="button">✕ Kapat</button></div>
-<script>(function(){const p=document.getElementById('kumtas-video-popup'),v=document.getElementById('kumtas-popup-player'),b=document.getElementById('kumtas-video-close');let old='';function close(){v.pause();p.hidden=true;document.body.style.overflow=old;}b.addEventListener('click',close);document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!p.hidden)close()});v.addEventListener('error',close);function open(){old=document.body.style.overflow;document.body.style.overflow='hidden';p.hidden=false;v.play().catch(()=>{});b.focus({preventScroll:true});}if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',open,{once:true});else open();})();</script>
+
 </body>
 </html>
