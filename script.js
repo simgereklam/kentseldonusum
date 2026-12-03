@@ -184,3 +184,17 @@ document.addEventListener('DOMContentLoaded', function(){
  html.kumtas-android-web body .header .navwrap .menu a{min-height:44px!important}
  }`;document.head.appendChild(s);
 })();
+
+(function(){
+ if(!document.documentElement.classList.contains('kumtas-android-web')||!/^\/(?:index\.html)?$/.test(location.pathname))return;
+ const style=document.createElement('style');style.textContent=`
+ @media(max-width:980px){
+ html.kumtas-android-web body .hero{border-bottom:0!important}
+ html.kumtas-android-web body .hero-banner{perspective:900px;min-height:0!important;padding:8px 0!important}
+ html.kumtas-android-web body .hero-banner svg.hero-company-logo{width:145%!important;max-width:none!important;flex:0 0 auto!important;height:auto!important;transform-origin:center;animation:kumtasAndroidSpinFixed .85s ease-out 1 both!important}
+ html.kumtas-android-web body .hero-bottom-area h1{font-size:clamp(22px,6vw,30px)!important;line-height:1.2!important}
+ }
+ @keyframes kumtasAndroidSpinFixed{from{transform:rotateY(0deg)}to{transform:rotateY(360deg)}}
+ @media(prefers-reduced-motion:reduce){html.kumtas-android-web body .hero-banner svg.hero-company-logo{animation:none!important}}
+ `;document.head.appendChild(style);
+})();
