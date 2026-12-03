@@ -103,7 +103,7 @@ document.addEventListener('DOMContentLoaded', function(){
 (function(){var s=document.createElement('style');s.textContent='@media(min-width:901px){.hero-clean-logo svg{width:min(96%,1100px)!important;transform:scaleX(1.25);transform-origin:center;max-width:80%}#yakut-v9{bottom:-30px!important}}';document.head.appendChild(s);})();
 
 /* Independent freshness monitor */
-(function(){if(window.KumtasNativeBridge||new URLSearchParams(location.search).has('yakutapk'))return;var s=document.createElement('script');s.src='/kumtas-auto-update.js';s.async=true;document.head.appendChild(s);})();
+(function(){if(window.KumtasNativeBridge||new URLSearchParams(location.search).has('yakutapk'))return;var s=document.createElement('script');s.src='/kumtas-auto-update.js?v=20261203-compact';s.async=true;document.head.appendChild(s);})();
 
 /* Meta advertising pixel — opt-in only; no form data. */
 (function(){
@@ -143,8 +143,8 @@ document.addEventListener('DOMContentLoaded', function(){
  html.kumtas-android-web body .header{position:relative!important;padding:8px 0!important}
  html.kumtas-android-web body .header .navwrap{display:flex!important;flex-direction:column!important;width:100%!important;gap:10px!important;padding:8px 12px!important}
  html.kumtas-android-web body .header .brand-company{justify-content:center!important;width:100%!important}
- html.kumtas-android-web body .header .navwrap .menu{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:5px!important;margin:0!important;overflow:visible!important;width:100%!important;padding:8px!important}
- html.kumtas-android-web body .header .navwrap .menu a{font-size:16px!important;min-height:44px!important;justify-content:center!important;text-align:center!important;white-space:normal!important;padding:8px 4px!important}
+ html.kumtas-android-web body .header .navwrap .menu{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:2px!important;margin:0!important;overflow:visible!important;width:100%!important;padding:8px!important}
+ html.kumtas-android-web body .header .navwrap .menu a{font-size:16px!important;min-height:36px!important;justify-content:center!important;text-align:center!important;white-space:normal!important;padding:4px 4px!important}
  html.kumtas-android-web body .header .navwrap .menu .nav-cta{grid-column:1/-1!important}
  html.kumtas-android-web body .hero-banner{display:flex!important;align-items:center!important;justify-content:center!important;height:auto!important;min-height:240px!important;padding:12px 0!important;overflow:hidden!important}
  html.kumtas-android-web body .hero-company-logo{position:static!important;width:100%!important;height:auto!important;max-width:100%!important;max-height:none!important;transform:none!important}
@@ -155,4 +155,17 @@ document.addEventListener('DOMContentLoaded', function(){
  html.kumtas-android-web #yakut-v9,html.kumtas-android-web [id^="yakut-"],html.kumtas-android-web [class^="yakut-"]{display:none!important}
  `;
  document.head.appendChild(style);
+})();
+
+(function(){
+ if(!document.documentElement.classList.contains('kumtas-android-web'))return;
+ const s=document.createElement('style');s.textContent=`
+ @media(max-width:980px){
+ html.kumtas-android-web body .page-hero.kumtas-corporate-video{display:flex!important;flex-direction:column!important;aspect-ratio:auto!important;min-height:0!important;padding:0!important}
+ html.kumtas-android-web body .kumtas-corporate-bg{position:relative!important;inset:auto!important;width:100%!important;height:auto!important;object-fit:contain!important;display:block!important;z-index:0!important}
+ html.kumtas-android-web body .kumtas-corporate-video::before{display:none!important}
+ html.kumtas-android-web body .kumtas-corporate-video>.container{padding:18px 14px!important;background:#102c44!important}
+ html.kumtas-android-web body .kumtas-corporate-video h1{font-size:24px!important;line-height:1.2!important;margin-bottom:12px!important}
+ html.kumtas-android-web body .kumtas-corporate-video p{font-size:15px!important}
+ }`;document.head.appendChild(s);
 })();
