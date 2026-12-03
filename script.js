@@ -169,3 +169,18 @@ document.addEventListener('DOMContentLoaded', function(){
  html.kumtas-android-web body .kumtas-corporate-video p{font-size:15px!important}
  }`;document.head.appendChild(s);
 })();
+
+(function(){
+ if(!document.documentElement.classList.contains('kumtas-android-web'))return;
+ const menu=document.querySelector('.header .navwrap .menu');if(!menu)return;
+ const button=document.createElement('button');button.type='button';button.className='android-menu-toggle';button.textContent='☰ Menü';button.setAttribute('aria-expanded','false');menu.id=menu.id||'android-main-menu';button.setAttribute('aria-controls',menu.id);menu.before(button);
+ button.addEventListener('click',()=>{const open=button.getAttribute('aria-expanded')!=='true';button.setAttribute('aria-expanded',String(open));button.textContent=open?'✕ Menüyü kapat':'☰ Menü';menu.classList.toggle('android-menu-open',open)});
+ const s=document.createElement('style');s.textContent=`
+ .android-menu-toggle{display:none}
+ @media(max-width:980px){
+ html.kumtas-android-web body .header .navwrap .android-menu-toggle{display:block;width:100%;min-height:46px;background:#0755a6;color:white;border:0;border-radius:10px;font-size:18px;font-weight:800;cursor:pointer}
+ html.kumtas-android-web body .header .navwrap .menu:not(.android-menu-open){display:none!important}
+ html.kumtas-android-web body .header .navwrap .menu.android-menu-open{display:grid!important}
+ html.kumtas-android-web body .header .navwrap .menu a{min-height:44px!important}
+ }`;document.head.appendChild(s);
+})();
