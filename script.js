@@ -133,3 +133,26 @@ document.addEventListener('DOMContentLoaded', function(){
  document.body.appendChild(panel);var buttons=panel.querySelectorAll('button');buttons[0].onclick=function(){choose('no')};buttons[1].onclick=function(){choose('yes')};settings.onclick=function(){panel.hidden=false};panel.hidden=!!read();if(read()==='yes')start();
  }if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',ui);else ui();
 })();
+
+(function(){
+ if(!/Android/i.test(navigator.userAgent)||window.KumtasNativeBridge||new URLSearchParams(location.search).has('yakutapk')||/; wv\)/i.test(navigator.userAgent))return;
+ document.documentElement.classList.add('kumtas-android-web');
+ const style=document.createElement('style');
+ style.textContent=`
+ @media(max-width:980px){
+ html.kumtas-android-web body .header{position:relative!important;padding:8px 0!important}
+ html.kumtas-android-web body .header .navwrap{display:flex!important;flex-direction:column!important;width:100%!important;gap:10px!important;padding:8px 12px!important}
+ html.kumtas-android-web body .header .brand-company{justify-content:center!important;width:100%!important}
+ html.kumtas-android-web body .header .navwrap .menu{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:5px!important;margin:0!important;overflow:visible!important;width:100%!important;padding:8px!important}
+ html.kumtas-android-web body .header .navwrap .menu a{font-size:16px!important;min-height:44px!important;justify-content:center!important;text-align:center!important;white-space:normal!important;padding:8px 4px!important}
+ html.kumtas-android-web body .header .navwrap .menu .nav-cta{grid-column:1/-1!important}
+ html.kumtas-android-web body .hero-banner{display:flex!important;align-items:center!important;justify-content:center!important;height:auto!important;min-height:240px!important;padding:12px 0!important;overflow:hidden!important}
+ html.kumtas-android-web body .hero-company-logo{position:static!important;width:100%!important;height:auto!important;max-width:100%!important;max-height:none!important;transform:none!important}
+ html.kumtas-android-web body .container{max-width:100%!important}
+ html.kumtas-android-web body .header-preview-videos{display:none!important}
+ html.kumtas-android-web body .float-wa{right:12px!important;bottom:12px!important;font-size:14px!important;padding:10px 14px!important}
+ }
+ html.kumtas-android-web #yakut-v9,html.kumtas-android-web [id^="yakut-"],html.kumtas-android-web [class^="yakut-"]{display:none!important}
+ `;
+ document.head.appendChild(style);
+})();
