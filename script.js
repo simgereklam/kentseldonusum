@@ -215,3 +215,18 @@ document.addEventListener('DOMContentLoaded', function(){
  setTimeout(spin,450);logo.addEventListener('click',spin);
  }
 })();
+
+(function(){
+ if(!document.documentElement.classList.contains('kumtas-android-web')||!/^\/(?:index\.html)?$/.test(location.pathname))return;
+ const hero=document.querySelector('.hero'),header=document.querySelector('.header'),logo=document.querySelector('.hero-company-logo');if(!hero||!header||!logo)return;
+ const style=document.createElement('style');style.textContent=`
+ @media(max-width:980px){
+ html.kumtas-android-web body .hero{min-height:var(--android-hero-height,75dvh)!important;background:#fff!important;box-sizing:border-box!important;display:flex!important;flex-direction:column!important;justify-content:center!important;border:0!important}
+ html.kumtas-android-web body .hero-banner svg.hero-company-logo g{fill:url(#androidMetalShine)!important}
+ }`;document.head.appendChild(style);
+ const fit=()=>hero.style.setProperty('--android-hero-height',Math.max(0,window.innerHeight-hero.getBoundingClientRect().top-window.scrollY)+'px');fit();window.addEventListener('resize',fit);if(window.ResizeObserver)new ResizeObserver(fit).observe(header);
+ const ns='http://www.w3.org/2000/svg',gradient=document.createElementNS(ns,'linearGradient');gradient.id='androidMetalShine';gradient.setAttribute('gradientUnits','userSpaceOnUse');gradient.setAttribute('x1','-700');gradient.setAttribute('x2','0');gradient.setAttribute('y1','0');gradient.setAttribute('y2','300');
+ for(const [offset,color] of [['0','#0755a6'],['.35','#0755a6'],['.48','#60b9f5'],['.52','#e1f6ff'],['.62','#167ac8'],['1','#0755a6']]){const stop=document.createElementNS(ns,'stop');stop.setAttribute('offset',offset);stop.setAttribute('stop-color',color);gradient.appendChild(stop)}
+ if(!matchMedia('(prefers-reduced-motion:reduce)').matches){const anim=document.createElementNS(ns,'animateTransform');anim.setAttribute('attributeName','gradientTransform');anim.setAttribute('type','translate');anim.setAttribute('values','0 0;2400 0;2400 0');anim.setAttribute('keyTimes','0;.45;1');anim.setAttribute('dur','4s');anim.setAttribute('repeatCount','indefinite');gradient.appendChild(anim)}
+ logo.querySelector('defs').appendChild(gradient);
+})();
