@@ -30,18 +30,18 @@ const persistentMobileTest=/Android/i.test(navigator.userAgent)&&/\/kurumsal\.ht
 if(/Android|iPhone|iPad|iPod/i.test(navigator.userAgent)&&!persistentMobileTest&&!window.KumtasNativeBridge&&!new URLSearchParams(location.search).has('yakutapk')){
 const yakutDistrictPages={'bağcılar':'bagcilar','bahçelievler':'bahcelievler','bakırköy':'bakirkoy','güngören':'gungoren','avcılar':'avcilar','esenler':'esenler','küçükçekmece':'kucukcekmece','zeytinburnu':'zeytinburnu','yenibosna':'yenibosna'};
 const yakutPages={
- 'imar-plani.html':['İmar Planı','imar planı soru cevap','imar planları'],
- 'malzeme-listesi.html':['Malzemeler','malzemelerimiz','malzeme listesi','malzeme ve marka listesi','kullanılan malzemeler'],
+ 'imar-plani.html':['İmar Planı','imar planı soru cevap','imar planları','imar','imarı','imar planını'],
+ 'malzeme-listesi.html':['Malzemeler','malzemeleri','malzemelerimiz','malzeme listesi','malzeme ve marka listesi','kullanılan malzemeler'],
 
- 'index.html':['Ana Sayfa','anasayfa','eve dön'],
- 'kurumsal.html':['Kurumsal','hakkımızda','şirket bilgileri',...(/Android/i.test(navigator.userAgent)?['kurumsallar']:[])],
- 'kentsel-donusum.html':['Kentsel Dönüşüm'],
- 'hizmetlerimiz.html':['Hizmetlerimiz','hizmetler'],
- 'projelerimiz.html':['Projelerimiz','projeler','referanslar',...(/Android/i.test(navigator.userAgent)?['projeleri']:[])],
- 'bolgeler.html':['Bölgeler'],
+ 'index.html':['Ana Sayfa','anasayfa','eve dön','başlangıç','başlangıca'],
+ 'kurumsal.html':['Kurumsal','kurumsalı','hakkımızda','şirket bilgileri',...(/Android/i.test(navigator.userAgent)?['kurumsallar']:[])],
+ 'kentsel-donusum.html':['Kentsel Dönüşüm','kentsel dönüşümü','dönüşüm','dönüşümü'],
+ 'hizmetlerimiz.html':['Hizmetlerimiz','hizmetler','hizmetleri','hizmetlerinizi'],
+ 'projelerimiz.html':['Projelerimiz','projeler','projeleri','projelerinizi','referanslar',...(/Android/i.test(navigator.userAgent)?['projeleri']:[])],
+ 'bolgeler.html':['Bölgeler','bölgeleri'],
  'bolgelerimiz.html':['Bölgelerimiz','hizmet bölgeleri'],
  'sss.html':['Sık Sorulan Sorular','sss','s s s','sorular','sıkça sorulan sorular'],
- 'iletisim.html':['İletişim','ücretsiz keşif al','ücretsiz keşif'],
+ 'iletisim.html':['İletişim','iletişimi','ücretsiz keşif al','ücretsiz keşif','keşif almak istiyorum'],
  'basvuru.html':['Başvuru','ücretsiz başvuru'],
  ...Object.fromEntries(Object.entries(yakutDistrictPages).map(([name,slug])=>[
   slug+'-kentsel-donusum.html',[name+' Kentsel Dönüşüm',name]
@@ -49,8 +49,8 @@ const yakutPages={
 };
 function yakutPageCommand(command){
  const raw=normalizeYakutCommand(command);
- const hasAction=/(?:^| )(?:aç|açar|açabilir|göster|git|gidelim|geç|götür|yönlendir|sayfa|sayfaya|sayfasına|sayfasını|sayfayı)(?: |$)/.test(raw);
- const removeWords=['sayfasını','sayfasına','sayfası','sayfayı','sayfaya','sayfa','sayfalarına','sayfalara','sayfalar','açar mısınız','açar mısın','açabilir misiniz','açabilir misin','açar','aç','gösterir misin','göster','gidelim','git','geç','götür','yönlendir','lütfen','istiyorum'];
+ const hasAction=/(?:^| )(?:aç|açar|açabilir|göster|gösterir|git|gidelim|dön|geç|götür|yönlendir|sayfa|sayfaya|sayfasına|sayfasını|sayfayı)(?: |$)/.test(raw);
+ const removeWords=['sayfasını','sayfasına','sayfası','sayfayı','sayfaya','sayfa','sayfalarına','sayfalara','sayfalar','açar mısınız','açar mısın','açabilir misiniz','açabilir misin','açar','aç','gösterir misin','gösterir misiniz','göster','gidelim','dön','git','geç','götür','yönlendir','lütfen','istiyorum'];
  let words=' '+raw.replace(/^(?:(?:yakut|asistan|lütfen|hadi|hemen|beni|bizi|bana|bize) )+/,'')+' ';
  for(const phrase of removeWords)words=words.split(' '+phrase+' ').join(' ');
  words=words.replace(/\s+/g,' ').trim();
@@ -352,17 +352,17 @@ function react(clip,text,placement='left',options){
 }
 const yakutDistrictPages={'bağcılar':'bagcilar','bahçelievler':'bahcelievler','bakırköy':'bakirkoy','güngören':'gungoren','avcılar':'avcilar','esenler':'esenler','küçükçekmece':'kucukcekmece','zeytinburnu':'zeytinburnu','yenibosna':'yenibosna'};
 const yakutPages={
- 'imar-plani.html':['İmar Planı','imar planı soru cevap','imar planları'],
- 'malzeme-listesi.html':['Malzemeler','malzemelerimiz','malzeme listesi','malzeme ve marka listesi','kullanılan malzemeler'],
- 'index.html':['Ana Sayfa','anasayfa','eve dön'],
- 'kurumsal.html':['Kurumsal','hakkımızda','şirket bilgileri',...(/Android/i.test(navigator.userAgent)?['kurumsallar']:[])],
- 'kentsel-donusum.html':['Kentsel Dönüşüm'],
- 'hizmetlerimiz.html':['Hizmetlerimiz','hizmetler'],
- 'projelerimiz.html':['Projelerimiz','projeler','referanslar',...(/Android/i.test(navigator.userAgent)?['projeleri']:[])],
- 'bolgeler.html':['Bölgeler'],
+ 'imar-plani.html':['İmar Planı','imar planı soru cevap','imar planları','imar','imarı','imar planını'],
+ 'malzeme-listesi.html':['Malzemeler','malzemeleri','malzemelerimiz','malzeme listesi','malzeme ve marka listesi','kullanılan malzemeler'],
+ 'index.html':['Ana Sayfa','anasayfa','eve dön','başlangıç','başlangıca'],
+ 'kurumsal.html':['Kurumsal','kurumsalı','hakkımızda','şirket bilgileri',...(/Android/i.test(navigator.userAgent)?['kurumsallar']:[])],
+ 'kentsel-donusum.html':['Kentsel Dönüşüm','kentsel dönüşümü','dönüşüm','dönüşümü'],
+ 'hizmetlerimiz.html':['Hizmetlerimiz','hizmetler','hizmetleri','hizmetlerinizi'],
+ 'projelerimiz.html':['Projelerimiz','projeler','projeleri','projelerinizi','referanslar',...(/Android/i.test(navigator.userAgent)?['projeleri']:[])],
+ 'bolgeler.html':['Bölgeler','bölgeleri'],
  'bolgelerimiz.html':['Bölgelerimiz','hizmet bölgeleri'],
  'sss.html':['Sık Sorulan Sorular','sss','s s s','sorular','sıkça sorulan sorular'],
- 'iletisim.html':['İletişim','ücretsiz keşif al','ücretsiz keşif'],
+ 'iletisim.html':['İletişim','iletişimi','ücretsiz keşif al','ücretsiz keşif','keşif almak istiyorum'],
  'basvuru.html':['Başvuru','ücretsiz başvuru'],
  ...Object.fromEntries(Object.entries(yakutDistrictPages).map(([name,slug])=>[
   slug+'-kentsel-donusum.html',[name+' Kentsel Dönüşüm',name]
@@ -373,8 +373,8 @@ function yakutPageName(path){
 }
 function yakutPageCommand(command){
  const raw=normalizeYakutCommand(command);
- const hasAction=/(?:^| )(?:aç|açar|açabilir|göster|git|gidelim|geç|götür|yönlendir|sayfa|sayfaya|sayfasına|sayfasını|sayfayı)(?: |$)/.test(raw);
- const removeWords=['sayfasını','sayfasına','sayfası','sayfayı','sayfaya','sayfa','sayfalarına','sayfalara','sayfalar','açar mısınız','açar mısın','açabilir misiniz','açabilir misin','açar','aç','gösterir misin','göster','gidelim','git','geç','götür','yönlendir','lütfen','istiyorum'];
+ const hasAction=/(?:^| )(?:aç|açar|açabilir|göster|gösterir|git|gidelim|dön|geç|götür|yönlendir|sayfa|sayfaya|sayfasına|sayfasını|sayfayı)(?: |$)/.test(raw);
+ const removeWords=['sayfasını','sayfasına','sayfası','sayfayı','sayfaya','sayfa','sayfalarına','sayfalara','sayfalar','açar mısınız','açar mısın','açabilir misiniz','açabilir misin','açar','aç','gösterir misin','gösterir misiniz','göster','gidelim','dön','git','geç','götür','yönlendir','lütfen','istiyorum'];
  let words=' '+raw.replace(/^(?:(?:yakut|asistan|lütfen|hadi|hemen|beni|bizi|bana|bize) )+/,'')+' ';
  for(const phrase of removeWords)words=words.split(' '+phrase+' ').join(' ');
  words=words.replace(/\s+/g,' ').trim();
@@ -566,12 +566,12 @@ function offerYakutPage(){
 function handleYakutOfferAnswer(t){
  if(!yakutPageOfferPending||!yakutOfferSpoken)return false;
  const normalized=normalizeYakutCommand(t).replace(/^(?:yakut|asistan)\s+/,'').replace(/\s+lütfen$/,'').trim();
- if(/^(?:ver|tamam ver|evet ver|evet evet ver|olur ver|evet|peki|tamam|olur tabii|evet anlatır mısın|isterim|evet istiyorum|evet anlat|evet bilgi ver|istiyorum|istiyorum anlat|olur|olur anlat|olur isterim|tabii|tabii ki|tabii anlat|anlat|anlat bakalım|anlatsana|anlatır mısın|anlatabilir misin|anlatabilirsin|bilgi ver|bilgi verir misin|bilgileri anlat|bilgi almak istiyorum|dinliyorum|lütfen anlat|evet lütfen|memnuniyetle|başlayabilirsin|başla|hadi anlat|buyur anlat)$/.test(normalized)||/^(?:evet|olur|tabii|peki|tamam)\s+(?:anlat|anlatabilirsin|istiyorum|bilgi ver)(?:\s+bakalım)?$/.test(normalized)){
+ if(/^(?:ver|tamam ver|evet ver|evet evet ver|olur ver|evet|peki|tamam|olur tabii|evet anlatır mısın|isterim|evet istiyorum|evet anlat|evet bilgi ver|istiyorum|istiyorum anlat|olur|olur anlat|olur isterim|tabii|tabii ki|tabii anlat|anlat|anlat bakalım|anlatsana|anlatır mısın|anlatabilir misin|anlatabilirsin|bilgi ver|bilgi verir misin|bilgileri anlat|bilgi almak istiyorum|dinliyorum|dinliyom|dinliyoruz|seni dinliyorum|sizi dinliyorum|dinliyorum anlat|ver ver|evet ver ver|ver istiyorum|bilgi istiyorum|bilgilendir beni|buyur|olabilir|tabii ki isterim|memnun olurum|bi anlatsana|bir anlatsana|burayı anlat|ne var bu sayfada|lütfen ver|lütfen anlat|evet lütfen|memnuniyetle|başlayabilirsin|başla|hadi anlat|buyur anlat)$/.test(normalized)||/^(?:evet|olur|tabii|peki|tamam)\s+(?:anlat|anlatabilirsin|istiyorum|bilgi ver)(?:\s+bakalım)?$/.test(normalized)){
   yakutPageOfferPending=false;yakutOfferSpoken=false;
   yakutSpeakCurrentPage();
   return true;
  }
- if(/^(?:olmaz|verme|hayır verme|hayır olmaz|hayır|hayır istemiyorum|hayır istemem|istemiyorum|istemiyorum teşekkürler|gerek yok|şimdilik hayır|sonra|daha sonra|şimdi değil|hayır teşekkürler|istemem|yok teşekkürler|hayır sağ ol|hayır gerek yok)$/.test(normalized)){
+ if(/^(?:olmaz|verme|hayır verme|hayır olmaz|hayır|hayır istemiyorum|hayır istemem|istemiyorum|istemiyorum teşekkürler|gerek yok|şimdilik hayır|sonra|daha sonra|şimdi değil|hayır teşekkürler|istemem|yok teşekkürler|hayır sağ ol|hayır gerek yok|yok istemiyorum|şimdilik gerek yok)$/.test(normalized)){
   yakutPageOfferPending=false;yakutOfferSpoken=false;
   react('agree',siteSpeech['sayfa-ret'],'left');
   return true;
