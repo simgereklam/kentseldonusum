@@ -117,7 +117,7 @@ html body .header .navwrap .menu .nav-cta{position:static!important;transform:no
 @media(min-width:1450px){html body .header .brand-company .brand-emblem{width:94px!important;height:132px!important}}
 @media(max-width:980px){html body .header .brand-company{justify-content:center!important}html body .header .brand-company .brand-emblem{width:42px!important;height:59px!important}html body .header .brand-company .brand-text strong{font-size:clamp(19px,5vw,32px)!important}html body .header .brand-company .brand-text em{font-size:clamp(9px,2.5vw,12px)!important;white-space:normal!important}html body .header .navwrap .menu{justify-content:flex-start!important}}
 </style>
-<style id="kumtas-hd-video-style">html body .kumtas-image-hero{background:#000!important}html body .kumtas-hd-banner{display:block;width:100%;height:auto;aspect-ratio:16/9;object-fit:contain;background:#000}html body .kumtas-image-hero>.container{background:#fff}</style></head>
+<style id="kumtas-hd-video-style">html body .kumtas-image-hero{background:#000!important}html body .kumtas-hd-banner{display:block;width:100%;height:auto;aspect-ratio:16/9;object-fit:contain;background:#000}html body .kumtas-image-hero>.container{background:#fff}@media(min-width:981px){html body .kumtas-hd-banner{height:calc(100dvh - var(--kumtas-header-bottom,160px));max-height:calc(100dvh - 160px);aspect-ratio:auto;object-fit:contain}}</style></head>
 <body>
 
     <header class="header">
@@ -330,5 +330,5 @@ html body .header .navwrap .menu .nav-cta{position:static!important;transform:no
     <script src="script.js?v=20261201-fast4-stable"></script>
 <script defer src="yakut-site-voice.js?v=20261201-page-offer"></script><script defer src="yakut-v9.js?v=20261201-page-offer"></script>
 
-</body>
+<script>(function(){const v=document.querySelector('.kumtas-hd-banner');if(!v)return;function fit(){const top=v.getBoundingClientRect().top+window.scrollY;v.style.setProperty('--kumtas-header-bottom',Math.max(0,top)+'px');}fit();window.addEventListener('load',fit);window.addEventListener('resize',fit);const h=document.querySelector('.header');if(h&&window.ResizeObserver)new ResizeObserver(fit).observe(h);})();</script></body>
 </html>
