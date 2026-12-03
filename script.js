@@ -198,3 +198,20 @@ document.addEventListener('DOMContentLoaded', function(){
  @media(prefers-reduced-motion:reduce){html.kumtas-android-web body .hero-banner svg.hero-company-logo{animation:none!important}}
  `;document.head.appendChild(style);
 })();
+
+(function(){
+ if(!document.documentElement.classList.contains('kumtas-android-web')||!/^\/(?:index\.html)?$/.test(location.pathname))return;
+ const logo=document.querySelector('.hero-company-logo');if(!logo)return;
+ const style=document.createElement('style');style.textContent=`
+ @media(max-width:980px){
+ html.kumtas-android-web body .hero-banner svg.hero-company-logo{width:185%!important;max-width:none!important;animation:none!important;filter:drop-shadow(2px 2px 0 #06396a) drop-shadow(3px 4px 2px #a3b9cc)!important;transform:rotateY(0deg)!important}
+ html.kumtas-android-web body .hero-banner{perspective:850px;min-height:0!important;padding:0!important}
+ html.kumtas-android-web body .hero-bottom-area{padding-bottom:24px!important}
+ }`;document.head.appendChild(style);
+ if(matchMedia('(max-width:980px)').matches&&!matchMedia('(prefers-reduced-motion:reduce)').matches){
+ const play=()=>{logo.animate([{transform:'perspective(850px) rotateY(0deg) scale(.92)'},{transform:'perspective(850px) rotateY(180deg) scale(.96)'},{transform:'perspective(850px) rotateY(360deg) scale(1)'}],{duration:1400,easing:'ease-in-out',fill:'none'});};
+ // Remove competing important transform declarations during the animation using inline priority.
+ const spin=()=>{const start=performance.now();function frame(now){const t=Math.min(1,(now-start)/1400);logo.style.setProperty('transform','perspective(850px) rotateY('+(360*(t*t*(3-2*t)))+'deg)','important');if(t<1)requestAnimationFrame(frame);else logo.style.removeProperty('transform')}requestAnimationFrame(frame)};
+ setTimeout(spin,450);logo.addEventListener('click',spin);
+ }
+})();
