@@ -108,16 +108,28 @@ document.addEventListener('DOMContentLoaded', function(){
 /* Meta advertising pixel — opt-in only; no form data. */
 (function(){
  if(window.KumtasNativeBridge||new URLSearchParams(location.search).has('yakutapk')||!/^\/(?:index\.html|kurumsal\.html|kentsel-donusum\.html|projelerimiz\.html|hizmetlerimiz\.html|bolgeler(?:imiz)?\.html|sss\.html|iletisim\.html|imar-plani\.html|malzeme-listesi\.html|basvuru\.html|[a-z]+-kentsel-donusum\.html)?$/.test(location.pathname))return;
- var key='kumtas_meta_consent_v1',started=false, panel;
+ var key='kumtas_meta_consent_v2',started=false, panel;
  function read(){try{return localStorage.getItem(key)}catch(e){return null}}
  function start(){if(started)return;started=true;
  !function(f,b,e,v,n,t,s){if(f.fbq)return;n=f.fbq=function(){n.callMethod?n.callMethod.apply(n,arguments):n.queue.push(arguments)};if(!f._fbq)f._fbq=n;n.push=n;n.loaded=!0;n.version='2.0';n.queue=[];t=b.createElement(e);t.async=!0;t.src=v;s=b.getElementsByTagName(e)[0];s.parentNode.insertBefore(t,s)}(window,document,'script','https://connect.facebook.net/en_US/fbevents.js');
  fbq('consent','grant');fbq('init','4501009390216852');fbq('track','PageView');
+ if(/^\/(?:kentsel-donusum|hizmetlerimiz|[a-z]+-kentsel-donusum)\.html$/.test(location.pathname))fbq('track','ViewContent',{content_category:'Kentsel dönüşüm hizmetleri'});
+
  }
+ function event(name,params){if(started&&read()==='yes'&&typeof window.fbq==='function')window.fbq('track',name,params)}
+ document.addEventListener('click',function(e){
+  var a=e.target.closest&&e.target.closest('a[href]');if(!a)return;
+  var href=a.getAttribute('href')||'';
+  if(/^tel:/i.test(href))event('Contact',{contact_method:'Phone'});
+  else if(/^https?:\/\/(?:wa\.me|api\.whatsapp\.com|web\.whatsapp\.com|whatsapp\.com)(?:\/|$)/i.test(href)||/^whatsapp:/i.test(href))event('Contact',{contact_method:'WhatsApp'});
+ },true);
+ document.addEventListener('submit',function(e){
+  if(e.target.matches&&e.target.matches('form[data-whatsapp-form]')&&e.target.checkValidity())event('Lead',{content_name:'Free assessment request',submission_method:'WhatsApp handoff'});
+ },true);
  function choose(v){try{localStorage.setItem(key,v)}catch(e){}if(v==='yes')start();else if(started&&window.fbq){fbq('consent','revoke');['_fbp','_fbc'].forEach(function(n){document.cookie=n+'=; Max-Age=0; path=/';document.cookie=n+'=; Max-Age=0; path=/; domain=.'+location.hostname});location.reload()}if(panel)panel.hidden=true}
  function ui(){var foot=document.createElement('div');foot.style.cssText='text-align:center;padding:8px;background:white;color:#0755a6';var settings=document.createElement('button');settings.type='button';settings.textContent='Çerez tercihleri';settings.style.cssText='background:white;color:#0755a6;border:1px solid #0755a6;border-radius:6px;padding:6px 12px;cursor:pointer';foot.appendChild(settings);document.body.appendChild(foot);
  panel=document.createElement('section');panel.setAttribute('aria-label','Reklam çerezleri');panel.style.cssText='position:fixed;top:12px;right:12px;width:min(360px,calc(100vw - 24px));z-index:2147483000;background:white;color:#14283d;border:1px solid #ccd5df;border-radius:12px;padding:16px;box-shadow:0 4px 24px #0003;font:14px/1.5 Arial,sans-serif;box-sizing:border-box';
- panel.innerHTML='<strong>Reklam çerezleri</strong><p>İzninizle Meta Pikseli, reklam performansını ölçmek ve kişiselleştirilmiş reklamlar için sayfa ziyaretlerinizi Meta ile paylaşır. Reddetmeniz site kullanımını etkilemez. Tercihinizi daha sonra değiştirebilirsiniz.</p><div style="display:flex;gap:8px"><button type="button" style="flex:1;padding:9px;border:1px solid #0755a6;background:white;color:#0755a6;border-radius:6px">Reddet</button><button type="button" style="flex:1;padding:9px;border:1px solid #0755a6;background:white;color:#0755a6;border-radius:6px">Kabul et</button></div>';
+ panel.innerHTML='<strong>Reklam çerezleri</strong><p>İzninizle Meta Pikseli, reklam performansını ölçmek ve kişiselleştirilmiş reklamlar için sayfa ziyaretlerinizi ve iletişim/başvuru butonlarıyla etkileşimlerinizi Meta ile paylaşır. Reddetmeniz site kullanımını etkilemez. Tercihinizi daha sonra değiştirebilirsiniz.</p><div style="display:flex;gap:8px"><button type="button" style="flex:1;padding:9px;border:1px solid #0755a6;background:white;color:#0755a6;border-radius:6px">Reddet</button><button type="button" style="flex:1;padding:9px;border:1px solid #0755a6;background:white;color:#0755a6;border-radius:6px">Kabul et</button></div>';
  document.body.appendChild(panel);var buttons=panel.querySelectorAll('button');buttons[0].onclick=function(){choose('no')};buttons[1].onclick=function(){choose('yes')};settings.onclick=function(){panel.hidden=false};panel.hidden=!!read();if(read()==='yes')start();
  }if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',ui);else ui();
 })();
