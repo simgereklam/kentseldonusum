@@ -73,7 +73,8 @@ function isYakutHomeCommand(message){
  return /^(?:(?:yakut|asistan|lütfen|beni|bizi|hemen|hadi)\s+)*(?:ana\s*sayfa(?:ya|yı)?|anasayfa(?:ya|yı)?|ana\s*sayfayı\s*aç|ana\s*sayfaya\s*(?:git|dön|geç)|eve\s*dön)(?:\s+(?:aç|git|dön|geç|götür|lütfen|istiyorum))?$/.test(t);
 }
 
- const init=()=>{const API=window.SpeechRecognition||window.webkitSpeechRecognition;if(!API)return;const button=document.createElement('button');button.type='button';button.textContent='🎤 Sayfa aç';button.setAttribute('aria-label','Sesli sayfa aç');button.style.cssText='position:fixed;bottom:18px;left:12px;z-index:130;background:#095983;color:white;border:1px solid #4fb3e9;border-radius:20px;padding:10px 14px;font:600 14px Arial';document.body.appendChild(button);let rec=null;button.onclick=()=>{if(rec){rec.abort();return;}const r=new API();rec=r;r.lang='tr-TR';r.continuous=false;r.interimResults=false;r.maxAlternatives=3;r.onstart=()=>button.textContent='🎤 Dinliyorum';r.onend=()=>{rec=null;button.textContent='🎤 Sayfa aç';};r.onerror=()=>{button.textContent='🎤 Tekrar dene';};r.onresult=e=>{for(const alt of Array.from(e.results[e.resultIndex])){const t=normalizeYakutCommand(alt.transcript);const dest=isYakutHomeCommand(t)?'index.html':yakutPageCommand(t);if(dest){location.assign(new URL(dest,location.origin+'/').href);break;}}};try{r.start();}catch{rec=null;}};};if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init,{once:true});else init();return;
+ // Mobile voice-navigation button removed; normal menus remain available.
+ return;
 }
 const url=new URL('yakut_v10.glb?v=39b508a',document.currentScript.src).href;
 const yakutFreshReload=performance.getEntriesByType('navigation')?.[0]?.type==='reload';
