@@ -1,5 +1,8 @@
 (() => {
 'use strict';
+// Android browser only: no assistant, native APK and Apple unchanged.
+if(/Android/i.test(navigator.userAgent)&&!window.KumtasNativeBridge&&!new URLSearchParams(location.search).has('yakutapk')&&!/; wv\)/i.test(navigator.userAgent))return;
+
 if(location.protocol==='http:'&&/^(?:www\.)?xn--kentseldnm-lcb7ea99k\.com\.tr$/i.test(location.hostname)){
  const secureUrl=new URL(location.href);
  secureUrl.protocol='https:';
