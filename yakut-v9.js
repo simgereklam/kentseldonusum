@@ -7,6 +7,23 @@ if(location.protocol==='http:'&&/^(?:www\.)?xn--kentseldnm-lcb7ea99k\.com\.tr$/i
  return;
 }
 if(window.__yakutV9)return;window.__yakutV9=true;
+// iPhone/iPad: keep website and video controls, disable voice assistant only.
+if(/iPhone|iPad|iPod/i.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1)){
+ const setupAppleVideos=()=>{
+  document.querySelectorAll('video').forEach(v=>{
+   if(v.dataset.appleSoundReady)return;
+   v.dataset.appleSoundReady='1';
+   v.controls=true;v.playsInline=true;
+   const b=document.createElement('button');b.type='button';b.textContent='🔊 Videoyu sesli oynat';
+   b.style.cssText='display:block;margin:6px auto;padding:8px 14px;border:0;border-radius:6px;background:#0755a6;color:white;font-weight:bold;cursor:pointer';
+   v.insertAdjacentElement('afterend',b);
+   b.addEventListener('click',()=>{v.defaultMuted=false;v.muted=false;v.volume=1;v.play().then(()=>{b.hidden=true;b.style.display='none'}).catch(()=>{});});
+  });
+ };
+ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',setupAppleVideos,{once:true});else setupAppleVideos();
+ return;
+}
+
 const persistentMobileTest=/Android/i.test(navigator.userAgent)&&/\/kurumsal\.html$/i.test(location.pathname);
 
 if(/Android|iPhone|iPad|iPod/i.test(navigator.userAgent)&&!persistentMobileTest&&!window.KumtasNativeBridge&&!new URLSearchParams(location.search).has('yakutapk')){
