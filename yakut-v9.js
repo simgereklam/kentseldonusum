@@ -153,7 +153,7 @@ function setupYakutHelp(){
  panel.innerHTML='<button id="yakut-help-dismiss" type="button" aria-label="Rehberi kapat">✕</button><h2>Yakut ile tanışın!</h2><p>Kumtaş İnşaat dijital asistanınızla sesli konuşabilirsiniz. Mikrofon izni istenirse izin verin.</p><ul><li><b>Yakut</b> — Konuşmayı başlatın.</li><li><b>Kurumsal sayfasını aç</b> — Sayfalar arasında gezinin.</li><li><b>Sayfa hakkında bilgi ver</b> — Bilgi alın.</li><li><b>Dur / Sus</b> — Konuşmayı durdurun.</li><li><b>Devam et</b> — Kaldığı yerden devam edin.</li></ul><button id="yakut-help-ok" type="button">Anladım, başlayalım</button>';
  const help=document.createElement('button');help.type='button';help.textContent='?';help.setAttribute('aria-label','Yakut kullanım rehberini aç');help.title='Yakut nasıl kullanılır?';help.setAttribute('aria-controls',panel.id);
  let seen=false;try{seen=localStorage.getItem('kumtasYakutGuideSeen')==='1'}catch(_){}
- panel.hidden=seen;help.setAttribute('aria-expanded',String(!seen));
+ panel.hidden=true;help.setAttribute('aria-expanded','false');
  function dismiss(){panel.hidden=true;help.setAttribute('aria-expanded','false');try{localStorage.setItem('kumtasYakutGuideSeen','1')}catch(_){}}
  panel.querySelector('#yakut-help-dismiss').onclick=dismiss;panel.querySelector('#yakut-help-ok').onclick=dismiss;
  help.onclick=()=>{if(panel.hidden){panel.hidden=false;help.setAttribute('aria-expanded','true')}else dismiss()};
@@ -1696,7 +1696,7 @@ if(yakutIsGreetingWalking)finishYakutGreetingWalk();
 else if(yakutOpeningBow)completeYakutOpening();
 startYakutSession();
 }}
-window.kumtasCanRefresh=()=>!speaking&&!processingSpeech&&!yakutAudioPlaying&&!yakutVoice?.playing&&!yakutVoice?.paused&&!yakutDeferredSpeech&&!yakutIsGreetingWalking&&!recognition&&!micStarting&&phase==='idle';
+window.kumtasCanRefresh=()=>!speaking&&!processingSpeech&&!yakutAudioPlaying&&!yakutVoice?.playing&&!yakutVoice?.paused&&!yakutDeferredSpeech&&!yakutIsGreetingWalking&&phase==='idle';
 yakutStartTimer=setTimeout(startYakutSession,0);
 init();
 })();
