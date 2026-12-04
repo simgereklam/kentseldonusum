@@ -3,7 +3,7 @@
  if(window.__kumtasFreshMonitor||!('serviceWorker' in navigator)||!window.isSecureContext)return;
  if(window.KumtasNativeBridge||new URLSearchParams(location.search).has('yakutapk'))return;
  window.__kumtasFreshMonitor=true;
- navigator.serviceWorker.register('/kumtas-fresh-sw.js',{updateViaCache:'none'}).catch(()=>{});
+ navigator.serviceWorker.register('/kumtas-fresh-sw.js',{updateViaCache:'none'}).then(r=>r.update()).catch(()=>{});
  let dirty=false,lastActivity=Date.now(),baseline=null,pending=false,running=false;
  const activity=()=>{lastActivity=Date.now();};
  ['pointerdown','keydown','touchstart'].forEach(n=>document.addEventListener(n,activity,{passive:true,capture:true}));
@@ -11,21 +11,21 @@
  const urls=()=>[...new Set([location.pathname,...Array.from(document.querySelectorAll('script[src],link[rel="stylesheet"][href]')).map(n=>new URL(n.src||n.href,location.href)).filter(u=>u.origin===location.origin).map(u=>u.pathname+u.search)])];
  async function snapshot(){
   const parts=await Promise.all(urls().map(async u=>{
-   const r=await fetch(u,{cache:'no-store'});if(!r.ok)throw Error('freshness');
+   const fresh=new URL(u,location.origin);fresh.searchParams.set('_check',Date.now().toString());const r=await fetch(fresh,{cache:'no-store'});if(!r.ok)throw Error('freshness');
    const bytes=await r.arrayBuffer();const hash=await crypto.subtle.digest('SHA-256',bytes);
    return Array.from(new Uint8Array(hash),x=>x.toString(16).padStart(2,'0')).join('');
   }));return parts.join(':');
  }
  function safe(){
   const desktop=!/Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent)&&!(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1)&&matchMedia('(hover:hover) and (pointer:fine)').matches;
-  if(dirty||Date.now()-lastActivity<(desktop?15000:60000)||(document.visibilityState!=='hidden'&&!desktop&&!/Android/i.test(navigator.userAgent)))return false;
+  if(dirty||Date.now()-lastActivity<(desktop?15000:60000))return false;
   if(window.__yakutV9&&window.kumtasCanRefresh?.()!==true)return false;
   if(window.speechSynthesis?.speaking||window.speechSynthesis?.paused)return false;
   return !Array.from(document.querySelectorAll('audio,video')).some(m=>!m.paused&&!m.ended&&!m.closest('.header-preview-videos')&&!(m.tagName==='VIDEO'&&m.muted&&m.autoplay));
  }
  async function check(){
   if(running)return;running=true;
-  try{const now=await snapshot();if(baseline===null)baseline=now;else if(now!==baseline)pending=true;
+  try{const now=await snapshot();if(baseline===null){baseline=now;const u=new URL(location.pathname,location.origin);u.searchParams.set('_check',Date.now().toString());const response=await fetch(u,{cache:'no-store'});if(response.ok){const doc=new DOMParser().parseFromString(await response.text(),'text/html');const sig=d=>Array.from(d.querySelectorAll('script[src],link[rel=stylesheet][href]')).map(n=>n.getAttribute('src')||n.getAttribute('href')).filter(x=>x&&!x.includes('kumtas-auto-update')&&!x.includes('yakut-gemini')).join('|');const current=Array.from(document.querySelectorAll('script[src],link[rel=stylesheet][href]')).map(n=>n.getAttribute('src')||n.getAttribute('href'));const remote=sig(doc).split('|').filter(Boolean);if(remote.some(x=>!current.includes(x)))pending=true;}}else if(now!==baseline)pending=true;
    if(pending&&safe()){const u=new URL(location.href);u.searchParams.set('_fresh',Date.now().toString());location.replace(u.href);}
   }catch(_){}finally{running=false;}
  }
