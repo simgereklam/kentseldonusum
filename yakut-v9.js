@@ -1598,7 +1598,7 @@ import('https://esm.sh/three@0.164.1'),
 import('https://esm.sh/three@0.164.1/examples/jsm/loaders/GLTFLoader.js')
 ]);THREE=three;
 const renderer=new THREE.WebGLRenderer({canvas:stage.querySelector('canvas'),alpha:true,antialias:true});
-renderer.setPixelRatio(Math.min(devicePixelRatio||1,2));
+renderer.setPixelRatio(Math.min(devicePixelRatio||1,1.5));
 renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.3;
 const scene=new THREE.Scene(),camera=new THREE.PerspectiveCamera(36,1,.1,50);
 camera.position.set(0,0,3.3);camera.lookAt(0,0,0);
@@ -1639,10 +1639,18 @@ model.traverse(bone=>{
 });
 const gestureAxis=new THREE.Vector3(0,0,1),gestureTurn=new THREE.Quaternion();
 let gestureTime=0,gestureLevel=0;
-function frame(){
-if(!stage.isConnected)return;requestAnimationFrame(frame);
-const dt=Math.min(clock.getDelta(),.06),rect=stage.getBoundingClientRect();
-const canvasW=Math.max(Math.round(rect.width),1),canvasH=Math.max(Math.round(rect.height),1);
+let lastFrameAt=0,canvasW=1,canvasH=1,canvasDirty=true;
+const canvasObserver=new ResizeObserver(()=>{canvasDirty=true;});canvasObserver.observe(stage);
+function frame(now=performance.now()){
+if(!stage.isConnected){canvasObserver.disconnect();renderer.dispose();return;}
+requestAnimationFrame(frame);
+if(hidden||document.hidden){lastFrameAt=0;clock.getDelta();return;}
+const active=phase!=='idle'||speaking||yakutAudioPlaying;
+const interval=active?1000/30:1000/20;
+if(characterRendered&&!canvasDirty&&lastFrameAt&&now-lastFrameAt<interval-1)return;
+lastFrameAt=now;
+const dt=Math.min(clock.getDelta(),.10);
+if(canvasDirty){canvasDirty=false;canvasW=Math.max(stage.clientWidth,1);canvasH=Math.max(stage.clientHeight,1);}
 if(canvasW!==lastCanvasWidth||canvasH!==lastCanvasHeight){
  lastCanvasWidth=canvasW;lastCanvasHeight=canvasH;
  renderer.setSize(canvasW,canvasH,false);
