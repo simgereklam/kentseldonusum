@@ -228,7 +228,7 @@ function onYakutSoundReady(){
  }
  if(characterRendered&&getYakutCurrentPage()==='index.html'&&!yakutGreetingRequested&&!speaking&&!processingSpeech){
   yakutGreetingRequested=true;
-  if(model&&Math.abs(posX-leftGreetingX())>12)moveTo(leftGreetingX());
+  if(model&&Math.abs(posX-yakutRightX())>12)moveTo(yakutRightX());
   yakutGreetingInProgress=true;
   if(/Android|iPhone|iPad|iPod/i.test(navigator.userAgent)){clearTimeout(listenRetry);releaseYakutMic();endStopCapture();}
   pendingSpeechGesture=findYakutGesture('greet_01');
@@ -1580,7 +1580,7 @@ let greetedBefore=false;
 try{greetedBefore=sessionStorage.getItem('yakutGreeted')==='1'}catch(_){}
 // Every full load starts from the same left-hand position, including refresh.
 // Walk to the center/right only after the initial greeting when requested.
-posX=leftGreetingX();
+posX=yakutRightX();
 targetX=posX;model.rotation.y=0;phase='idle';play('wait');
 positionStage();
 startYakutSession();
