@@ -122,7 +122,7 @@ yakutVoiceReady.then(engine=>{yakutVoice=engine;});
 
 const css=document.createElement('style');
 css.textContent=`
-#yakut-v9{position:fixed;left:0;bottom:52px;width:clamp(255px,28vw,370px);height:min(73dvh,clamp(380px,53vw,580px));z-index:110;pointer-events:none;will-change:transform;filter:drop-shadow(0 6px 12px #001c3273)}
+#yakut-v9{position:fixed;left:0;bottom:90px;width:clamp(255px,28vw,370px);height:min(73dvh,clamp(380px,53vw,580px));z-index:110;pointer-events:none;will-change:transform;filter:drop-shadow(0 6px 12px #001c3273)}
 #yakut-v9 canvas{display:block;width:100%;height:100%}
 #yakut-map-link{position:fixed;right:14px;bottom:74px;z-index:135;background:#09638c;color:white;padding:10px 14px;border-radius:20px;font:700 14px Arial,sans-serif;text-decoration:none}
 #yakut-map-link[hidden]{display:none}
@@ -348,10 +348,10 @@ function yakutAutoPlace(){
  stage.style.width='';stage.style.height='';
  const w=stage.offsetWidth,h=stage.offsetHeight;
  let best=null;
- for(const scale of [1,.82,.65,.48,.35]){
+ for(const scale of [1]){
   for(const side of [preferred,1-preferred]){
-   const sw=w*scale,sh=h*scale,x=side?Math.max(0,vw-sw):0;
-   const box={left:x+sw*.23,right:x+sw*.77,top:vh-52-sh+sh*.08,bottom:vh-52-sh*.04};
+   const sw=w,sh=h,x=side?Math.max(0,vw-sw-16):0;
+   const box={left:x+sw*.23,right:x+sw*.77,top:vh-90-sh+sh*.08,bottom:vh-90-sh*.04};
    let overlap=0;for(const q of rects)overlap+=Math.max(0,Math.min(box.right,q.right)-Math.max(box.left,q.left))*Math.max(0,Math.min(box.bottom,q.bottom)-Math.max(box.top,q.top));
    const score=overlap+((1-scale)*180)+(side===preferred?0:100);
    if(!best||score<best.score)best={score,scale,side,sw,sh};
@@ -359,8 +359,8 @@ function yakutAutoPlace(){
   }
  }
  if(!best)return 0;
- stage.style.width=best.sw+'px';stage.style.height=best.sh+'px';
- return best.side?Math.max(0,vw-stage.offsetWidth):0;
+ stage.style.width='';stage.style.height='';
+ return best.side?Math.max(0,vw-stage.offsetWidth-16):0;
 }
 function scheduleYakutPlacement(){clearTimeout(yakutPlacementTimer);yakutPlacementTimer=setTimeout(()=>{if(!model||hidden||phase==='walking')return;posX=targetX=yakutAutoPlace();positionStage();},180);}
 window.addEventListener('scroll',scheduleYakutPlacement,{passive:true});
