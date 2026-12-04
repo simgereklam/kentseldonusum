@@ -5,5 +5,5 @@ self.addEventListener('fetch',e=>{
  const r=e.request,u=new URL(r.url);
  if(r.method!=='GET'||u.origin!==self.location.origin)return;
  if(r.mode!=='navigate'&&!/\.(?:html|js|css)$/i.test(u.pathname))return;
- e.respondWith(fetch(r,{cache:'no-store'}).catch(()=>fetch(r)));
+ e.respondWith(fetch(r,{cache:'reload'}).catch(()=>fetch(r)));
 });
