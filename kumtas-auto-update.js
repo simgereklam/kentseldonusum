@@ -17,7 +17,8 @@
   }));return parts.join(':');
  }
  function safe(){
-  if(dirty||Date.now()-lastActivity<60000||(document.visibilityState!=='hidden'&&!/Android/i.test(navigator.userAgent)))return false;
+  const desktop=!/Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent)&&!(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1)&&matchMedia('(hover:hover) and (pointer:fine)').matches;
+  if(dirty||Date.now()-lastActivity<(desktop?15000:60000)||(document.visibilityState!=='hidden'&&!desktop&&!/Android/i.test(navigator.userAgent)))return false;
   if(window.__yakutV9&&window.kumtasCanRefresh?.()!==true)return false;
   if(window.speechSynthesis?.speaking||window.speechSynthesis?.paused)return false;
   return !Array.from(document.querySelectorAll('audio,video')).some(m=>!m.paused&&!m.ended&&!m.closest('.header-preview-videos')&&!(m.tagName==='VIDEO'&&m.muted&&m.autoplay));
