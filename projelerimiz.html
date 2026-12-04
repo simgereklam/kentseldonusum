@@ -171,15 +171,15 @@ html body .header .navwrap .menu .nav-cta{position:static!important;transform:no
             
             <div class="gallery grid grid-3" id="dynamic-gallery">
                 <div class="project-card">
-                    <div class="kumtas-project-video"><video muted loop playsinline preload="none" poster="tamam.1.jpg" data-src="taahhut-proje.mp4" aria-label="Taahhüt Hizmetleri"></video><button type="button" class="kumtas-video-toggle" aria-label="Taahhüt Hizmetleri videosunu oynat">▶</button></div>
+                    <div class="kumtas-project-video"><video muted loop playsinline preload="auto" src="taahhut-proje.mp4" data-src="taahhut-proje.mp4" aria-label="Taahhüt Hizmetleri"></video><button type="button" class="kumtas-video-toggle" aria-label="Taahhüt Hizmetleri videosunu oynat">▶</button></div>
                     <div class="body"><span class="tag">Tamamlanan Proje</span><h3>Tamamlanan Proje 1</h3><p>Anahtar teslim bina yenileme ve dış cephe uygulaması.</p></div>
                 </div>
                 <div class="project-card">
-                    <div class="kumtas-project-video"><video muted loop playsinline preload="none" poster="tamam.2.jpg" data-src="kentsel-donusum-proje%20(1).mp4" aria-label="Kentsel Dönüşüm"></video><button type="button" class="kumtas-video-toggle" aria-label="Kentsel Dönüşüm videosunu oynat">▶</button></div>
+                    <div class="kumtas-project-video"><video muted loop playsinline preload="auto" src="kentsel-donusum-proje%20(1).mp4" data-src="kentsel-donusum-proje%20(1).mp4" aria-label="Kentsel Dönüşüm"></video><button type="button" class="kumtas-video-toggle" aria-label="Kentsel Dönüşüm videosunu oynat">▶</button></div>
                     <div class="body"><span class="tag">Tamamlanan Proje</span><h3>Tamamlanan Proje 2</h3><p>Anahtar teslim bina yenileme ve dış cephe uygulaması.</p></div>
                 </div>
                 <div class="project-card">
-                    <div class="kumtas-project-video"><video muted loop playsinline preload="none" poster="tamam.3.jpg" data-src="insaat-proje.mp4" aria-label="İnşaat Hizmetleri"></video><button type="button" class="kumtas-video-toggle" aria-label="İnşaat Hizmetleri videosunu oynat">▶</button></div>
+                    <div class="kumtas-project-video"><video muted loop playsinline preload="auto" src="insaat-proje.mp4" data-src="insaat-proje.mp4" aria-label="İnşaat Hizmetleri"></video><button type="button" class="kumtas-video-toggle" aria-label="İnşaat Hizmetleri videosunu oynat">▶</button></div>
                     <div class="body"><span class="tag">Tamamlanan Proje</span><h3>Tamamlanan Proje 3</h3><p>Anahtar teslim bina yenileme ve dış cephe uygulaması.</p></div>
                 </div>
                 <div class="project-card">
@@ -495,7 +495,7 @@ html body .header .navwrap .menu .nav-cta{position:static!important;transform:no
     <a class="float-wa" href="https://wa.me/905431813485?text=Merhaba,%20kentsel%20dönüşüm%20hakkında%20bilgi%20almak%20istiyorum.">WhatsApp</a>
     <script src="script.js?v=20261201-fast4-stable"></script>
 <script defer src="yakut-site-voice.js?v=20261201-page-offer"></script><script defer src="yakut-v9.js?v=20261201-page-offer"></script>
-<style>.kumtas-project-video{position:relative;cursor:pointer}.kumtas-video-toggle{position:absolute;right:12px;bottom:12px;width:44px;height:44px;border:1px solid #fff;border-radius:50%;background:#0009;color:#fff;font-size:20px;cursor:pointer;z-index:2}</style>
+<style>.kumtas-project-video{position:relative;cursor:pointer}.kumtas-video-toggle{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer;z-index:2}.kumtas-video-toggle:focus-visible{opacity:1;background:transparent;color:transparent;outline:3px solid #0755a6;outline-offset:-3px}</style>
 <script>(()=>{const cards=[...document.querySelectorAll('.kumtas-project-video')];let active=null,pinned=null;const hover=matchMedia('(hover:hover) and (pointer:fine)');function stop(c){if(!c)return;const v=c.querySelector('video');v.pause();v.muted=true;c.querySelector('button').textContent='▶';if(active===c)active=null;if(pinned===c)pinned=null}function start(c,sound){if(active&&active!==c)stop(active);const v=c.querySelector('video');if(!v.getAttribute('src'))v.src=v.dataset.src;active=c;pinned=sound?c:null;v.muted=!sound;c.querySelector('button').textContent=sound?'Ⅱ':'▶';v.play().catch(()=>{if(active===c)stop(c)})}cards.forEach(c=>{c.addEventListener('pointerenter',e=>{if(hover.matches&&e.pointerType==='mouse'&&pinned!==c)start(c,false)});c.addEventListener('pointerleave',e=>{if(e.pointerType==='mouse'&&active===c&&pinned!==c)stop(c)});c.addEventListener('click',()=>{if(pinned===c)stop(c);else start(c,true)})});document.addEventListener('visibilitychange',()=>{if(document.hidden)stop(active)});if('IntersectionObserver'in window){const io=new IntersectionObserver(es=>es.forEach(e=>{if(!e.isIntersecting&&active===e.target)stop(active)}));cards.forEach(c=>io.observe(c))}})();</script>
 </body>
 </html>
