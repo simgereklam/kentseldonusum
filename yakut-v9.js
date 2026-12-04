@@ -1,7 +1,7 @@
 (() => {
 'use strict';
 // Android browser only: no assistant, native APK and Apple unchanged.
-if(/Android/i.test(navigator.userAgent)&&!window.KumtasNativeBridge&&!new URLSearchParams(location.search).has('yakutapk')&&!/; wv\)/i.test(navigator.userAgent))return;
+if(/Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1))return;
 
 if(location.protocol==='http:'&&/^(?:www\.)?xn--kentseldnm-lcb7ea99k\.com\.tr$/i.test(location.hostname)){
  const secureUrl=new URL(location.href);
@@ -228,7 +228,7 @@ function onYakutSoundReady(){
  }
  if(characterRendered&&getYakutCurrentPage()==='index.html'&&!yakutGreetingRequested&&!speaking&&!processingSpeech){
   yakutGreetingRequested=true;
-  if(model&&Math.abs(posX-yakutRightX())>12)moveTo(yakutRightX());
+  if(model&&Math.abs(posX-yakutAutoPlace())>12)moveTo(yakutAutoPlace());
   yakutGreetingInProgress=true;
   if(/Android|iPhone|iPad|iPod/i.test(navigator.userAgent)){clearTimeout(listenRetry);releaseYakutMic();endStopCapture();}
   pendingSpeechGesture=findYakutGesture('greet_01');
@@ -322,6 +322,50 @@ function yakutChatEndpoint(){
 }
 async function ensureYakutAudio(){return Boolean(yakutVoice?.ready);}
 function positionStage(){stage.style.transform='translate3d('+Math.round(posX)+'px,0,0)'}
+
+// Prefer the requested page edge; use visible text rectangles to avoid covering content.
+const yakutLeftPages=new Set(['kentsel-donusum.html','hizmetlerimiz.html','malzeme-listesi.html','kurumsal.html']);
+let yakutPlacementTimer;
+function yakutAutoPlace(){
+ const preferred=yakutLeftPages.has(getYakutCurrentPage())?0:1;
+ const vw=innerWidth,vh=innerHeight;
+ const rects=[];
+ const walker=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT);
+ let n;
+ while((n=walker.nextNode())){
+  if(!n.textContent.trim())continue;
+  const e=n.parentElement;
+  if(!e||e.closest('#yakut-v9,#yakut-v9-ui,#yakut-help-guide,script,style,noscript,svg,[hidden]'))continue;
+  const st=getComputedStyle(e);
+  if(st.visibility==='hidden'||st.display==='none'||st.opacity==='0')continue;
+  const range=document.createRange();range.selectNodeContents(n);
+  for(const q of range.getClientRects())if(q.width&&q.height&&q.bottom>0&&q.top<vh)rects.push(q);
+ }
+ for(const e of document.querySelectorAll('input,textarea,select,button,a[aria-label],.hero-company-logo,.brand-company')){
+  if(e.closest('#yakut-v9-ui,#yakut-help-guide'))continue;
+  const q=e.getBoundingClientRect();if(q.width&&q.height&&q.bottom>0&&q.top<vh)rects.push(q);
+ }
+ stage.style.width='';stage.style.height='';
+ const w=stage.offsetWidth,h=stage.offsetHeight;
+ let best=null;
+ for(const scale of [1,.82,.65,.48,.35]){
+  for(const side of [preferred,1-preferred]){
+   const sw=w*scale,sh=h*scale,x=side?Math.max(0,vw-sw):0;
+   const box={left:x+sw*.23,right:x+sw*.77,top:vh-52-sh+sh*.08,bottom:vh-52-sh*.04};
+   let overlap=0;for(const q of rects)overlap+=Math.max(0,Math.min(box.right,q.right)-Math.max(box.left,q.left))*Math.max(0,Math.min(box.bottom,q.bottom)-Math.max(box.top,q.top));
+   const score=overlap+((1-scale)*180)+(side===preferred?0:100);
+   if(!best||score<best.score)best={score,scale,side,sw,sh};
+   if(overlap===0&&side===preferred&&scale===1)break;
+  }
+ }
+ if(!best)return 0;
+ stage.style.width=best.sw+'px';stage.style.height=best.sh+'px';
+ return best.side?Math.max(0,vw-stage.offsetWidth):0;
+}
+function scheduleYakutPlacement(){clearTimeout(yakutPlacementTimer);yakutPlacementTimer=setTimeout(()=>{if(!model||hidden||phase==='walking')return;posX=targetX=yakutAutoPlace();positionStage();},180);}
+window.addEventListener('scroll',scheduleYakutPlacement,{passive:true});
+window.addEventListener('resize',scheduleYakutPlacement);
+
 function leftGreetingX(){return 0}
 function yakutRightX(){return Math.max(0,innerWidth-stage.offsetWidth)}
 function centerAnswerX(){return Math.max(0,(innerWidth-stage.offsetWidth)/2)}
@@ -1542,7 +1586,7 @@ window.addEventListener('pageshow',event=>{
  if(!event.persisted)return;
  listenEnabled=true;
  if(yakutGreetingInProgress){
-  yakutGreetingInProgress=false;yakutOpeningBow=false;moveTo(yakutRightX());
+  yakutGreetingInProgress=false;yakutOpeningBow=false;moveTo(yakutAutoPlace());
  }
  resumeYakutSound();
  queueListen(120);
@@ -1580,7 +1624,7 @@ let greetedBefore=false;
 try{greetedBefore=sessionStorage.getItem('yakutGreeted')==='1'}catch(_){}
 // Every full load starts from the same left-hand position, including refresh.
 // Walk to the center/right only after the initial greeting when requested.
-posX=yakutRightX();
+posX=yakutAutoPlace();
 targetX=posX;model.rotation.y=0;phase='idle';play('wait');
 positionStage();
 startYakutSession();
