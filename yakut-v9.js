@@ -1640,16 +1640,19 @@ model.traverse(bone=>{
 const gestureAxis=new THREE.Vector3(0,0,1),gestureTurn=new THREE.Quaternion();
 let gestureTime=0,gestureLevel=0;
 let lastFrameAt=0,canvasW=1,canvasH=1,canvasDirty=true;
+let renderCost=0,slowFrames=0,renderRatio=Math.min(devicePixelRatio||1,1.5);
+let lastRenderEnd=0;
 const canvasObserver=new ResizeObserver(()=>{canvasDirty=true;});canvasObserver.observe(stage);
 function frame(now=performance.now()){
 if(!stage.isConnected){canvasObserver.disconnect();renderer.dispose();return;}
 requestAnimationFrame(frame);
 if(hidden||document.hidden){lastFrameAt=0;clock.getDelta();return;}
 const active=phase!=='idle'||speaking||yakutAudioPlaying;
-const interval=active?1000/30:1000/20;
+const interval=Math.max(active?1000/30:1000/20,Math.min(250,renderCost*2));
+if(characterRendered&&!canvasDirty&&lastRenderEnd&&now-lastRenderEnd<Math.min(120,renderCost))return;
 if(characterRendered&&!canvasDirty&&lastFrameAt&&now-lastFrameAt<interval-1)return;
 lastFrameAt=now;
-const dt=Math.min(clock.getDelta(),.10);
+const dt=Math.min(clock.getDelta(),.25);
 if(canvasDirty){canvasDirty=false;canvasW=Math.max(stage.clientWidth,1);canvasH=Math.max(stage.clientHeight,1);}
 if(canvasW!==lastCanvasWidth||canvasH!==lastCanvasHeight){
  lastCanvasWidth=canvasW;lastCanvasHeight=canvasH;
@@ -1690,7 +1693,17 @@ const vowel=['A','O','U','E','MBP'][Math.floor(gestureTime*9)%5];
 face.morphTargetInfluences[i]=THREE.MathUtils.damp(face.morphTargetInfluences[i],influence,48,dt)}
 }
 }
+const renderStart=performance.now();
 renderer.render(scene,camera);
+lastRenderEnd=performance.now();
+const elapsed=lastRenderEnd-renderStart;
+renderCost=renderCost?renderCost*.8+elapsed*.2:elapsed;
+if(renderCost>35)slowFrames++;else slowFrames=0;
+if(slowFrames>=5&&renderRatio>.75){
+ renderRatio=Math.max(.75,renderRatio*.8);
+ renderer.setPixelRatio(renderRatio);
+ slowFrames=0;
+}
 if(!characterRendered&&!hidden){
  characterRendered=true;
  requestAnimationFrame(()=>{if(audioUnlocked)onYakutSoundReady();});
