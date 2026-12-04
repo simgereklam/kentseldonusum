@@ -1640,7 +1640,7 @@ model.traverse(bone=>{
 const gestureAxis=new THREE.Vector3(0,0,1),gestureTurn=new THREE.Quaternion();
 let gestureTime=0,gestureLevel=0;
 let lastFrameAt=0,canvasW=1,canvasH=1,canvasDirty=true;
-let renderCost=0,slowFrames=0,renderRatio=Math.min(devicePixelRatio||1,1.5);
+let renderCost=0;
 let lastRenderEnd=0;
 const canvasObserver=new ResizeObserver(()=>{canvasDirty=true;});canvasObserver.observe(stage);
 function frame(now=performance.now()){
@@ -1698,12 +1698,8 @@ renderer.render(scene,camera);
 lastRenderEnd=performance.now();
 const elapsed=lastRenderEnd-renderStart;
 renderCost=renderCost?renderCost*.8+elapsed*.2:elapsed;
-if(renderCost>35)slowFrames++;else slowFrames=0;
-if(slowFrames>=5&&renderRatio>.75){
- renderRatio=Math.max(.75,renderRatio*.8);
- renderer.setPixelRatio(renderRatio);
- slowFrames=0;
-}
+
+// Keep the canvas resolution stable; resizing after rendering clears the visible frame.
 if(!characterRendered&&!hidden){
  characterRendered=true;
  requestAnimationFrame(()=>{if(audioUnlocked)onYakutSoundReady();});
