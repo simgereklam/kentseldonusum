@@ -136,7 +136,7 @@ css.textContent=`
 @media(prefers-reduced-motion:reduce){#yakut-v9{transition:none!important}}
 `;
 document.head.appendChild(css);
-const stage=document.createElement('div');stage.id='yakut-v9';stage.setAttribute('role','img');stage.setAttribute('aria-label','Hareketli 3D YAKUT asistanı');
+const stage=document.createElement('div');stage.id='yakut-v9';stage.setAttribute('aria-label','Hareketli 3D YAKUT asistanı');
 stage.appendChild(document.createElement('canvas'));
 const ui=document.createElement('div');ui.id='yakut-v9-ui';
 ui.innerHTML='<button id="yakut-talk" type="button" aria-label="Yakut sesini etkinleştir">🔊 Sesi Aç</button><button id="yakut-close" type="button" aria-label="YAKUT’u gizle">✕</button>';
@@ -153,7 +153,7 @@ function setupYakutHelp(){
  panel.innerHTML='<button id="yakut-help-dismiss" type="button" aria-label="Rehberi kapat">✕</button><h2>Yakut ile tanışın!</h2><p>Kumtaş İnşaat dijital asistanınızla sesli konuşabilirsiniz. Mikrofon izni istenirse izin verin.</p><ul><li><b>Yakut</b> — Konuşmayı başlatın.</li><li><b>Kurumsal sayfasını aç</b> — Sayfalar arasında gezinin.</li><li><b>Sayfa hakkında bilgi ver</b> — Bilgi alın.</li><li><b>Dur / Sus</b> — Konuşmayı durdurun.</li><li><b>Devam et</b> — Kaldığı yerden devam edin.</li></ul><button id="yakut-help-ok" type="button">Anladım, başlayalım</button>';
  const help=document.createElement('button');help.type='button';help.textContent='?';help.setAttribute('aria-label','Yakut kullanım rehberini aç');help.title='Yakut nasıl kullanılır?';help.setAttribute('aria-controls',panel.id);
  let seen=false;try{seen=localStorage.getItem('kumtasYakutGuideSeen')==='1'}catch(_){}
- panel.hidden=true;help.setAttribute('aria-expanded','false');
+ panel.hidden=seen;help.setAttribute('aria-expanded',String(!seen));
  function dismiss(){panel.hidden=true;help.setAttribute('aria-expanded','false');try{localStorage.setItem('kumtasYakutGuideSeen','1')}catch(_){}}
  panel.querySelector('#yakut-help-dismiss').onclick=dismiss;panel.querySelector('#yakut-help-ok').onclick=dismiss;
  help.onclick=()=>{if(panel.hidden){panel.hidden=false;help.setAttribute('aria-expanded','true')}else dismiss()};
@@ -1598,7 +1598,7 @@ import('https://esm.sh/three@0.164.1'),
 import('https://esm.sh/three@0.164.1/examples/jsm/loaders/GLTFLoader.js')
 ]);THREE=three;
 const renderer=new THREE.WebGLRenderer({canvas:stage.querySelector('canvas'),alpha:true,antialias:true});
-renderer.setPixelRatio(Math.min(devicePixelRatio||1,1.5));
+renderer.setPixelRatio(Math.min(devicePixelRatio||1,2));
 renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.3;
 const scene=new THREE.Scene(),camera=new THREE.PerspectiveCamera(36,1,.1,50);
 camera.position.set(0,0,3.3);camera.lookAt(0,0,0);
@@ -1639,21 +1639,10 @@ model.traverse(bone=>{
 });
 const gestureAxis=new THREE.Vector3(0,0,1),gestureTurn=new THREE.Quaternion();
 let gestureTime=0,gestureLevel=0;
-let lastFrameAt=0,canvasW=1,canvasH=1,canvasDirty=true;
-let renderCost=0;
-let lastRenderEnd=0;
-const canvasObserver=new ResizeObserver(()=>{canvasDirty=true;});canvasObserver.observe(stage);
-function frame(now=performance.now()){
-if(!stage.isConnected){canvasObserver.disconnect();renderer.dispose();return;}
-requestAnimationFrame(frame);
-if(hidden||document.hidden){lastFrameAt=0;clock.getDelta();return;}
-const active=phase!=='idle'||speaking||yakutAudioPlaying;
-const interval=Math.max(active?1000/30:1000/20,Math.min(250,renderCost*2));
-if(characterRendered&&!canvasDirty&&lastRenderEnd&&now-lastRenderEnd<Math.min(120,renderCost))return;
-if(characterRendered&&!canvasDirty&&lastFrameAt&&now-lastFrameAt<interval-1)return;
-lastFrameAt=now;
-const dt=Math.min(clock.getDelta(),.25);
-if(canvasDirty){canvasDirty=false;canvasW=Math.max(stage.clientWidth,1);canvasH=Math.max(stage.clientHeight,1);}
+function frame(){
+if(!stage.isConnected)return;requestAnimationFrame(frame);
+const dt=Math.min(clock.getDelta(),.06),rect=stage.getBoundingClientRect();
+const canvasW=Math.max(Math.round(rect.width),1),canvasH=Math.max(Math.round(rect.height),1);
 if(canvasW!==lastCanvasWidth||canvasH!==lastCanvasHeight){
  lastCanvasWidth=canvasW;lastCanvasHeight=canvasH;
  renderer.setSize(canvasW,canvasH,false);
@@ -1693,13 +1682,7 @@ const vowel=['A','O','U','E','MBP'][Math.floor(gestureTime*9)%5];
 face.morphTargetInfluences[i]=THREE.MathUtils.damp(face.morphTargetInfluences[i],influence,48,dt)}
 }
 }
-const renderStart=performance.now();
 renderer.render(scene,camera);
-lastRenderEnd=performance.now();
-const elapsed=lastRenderEnd-renderStart;
-renderCost=renderCost?renderCost*.8+elapsed*.2:elapsed;
-
-// Keep the canvas resolution stable; resizing after rendering clears the visible frame.
 if(!characterRendered&&!hidden){
  characterRendered=true;
  requestAnimationFrame(()=>{if(audioUnlocked)onYakutSoundReady();});
@@ -1713,7 +1696,7 @@ if(yakutIsGreetingWalking)finishYakutGreetingWalk();
 else if(yakutOpeningBow)completeYakutOpening();
 startYakutSession();
 }}
-window.kumtasCanRefresh=()=>!speaking&&!processingSpeech&&!yakutAudioPlaying&&!yakutVoice?.playing&&!yakutVoice?.paused&&!yakutDeferredSpeech&&!yakutIsGreetingWalking&&phase==='idle';
+window.kumtasCanRefresh=()=>!speaking&&!processingSpeech&&!yakutAudioPlaying&&!yakutVoice?.playing&&!yakutVoice?.paused&&!yakutDeferredSpeech&&!yakutIsGreetingWalking&&!recognition&&!micStarting&&phase==='idle';
 yakutStartTimer=setTimeout(startYakutSession,0);
 init();
 })();
