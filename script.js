@@ -103,7 +103,7 @@ document.addEventListener('DOMContentLoaded', function(){
 (function(){var s=document.createElement('style');s.textContent='@media(min-width:901px){.hero-clean-logo svg{width:min(96%,1100px)!important;transform:scaleX(1.25);transform-origin:center;max-width:80%}#yakut-v9{bottom:-30px!important}}';document.head.appendChild(s);})();
 
 /* Independent freshness monitor */
-(function(){if(window.KumtasNativeBridge||new URLSearchParams(location.search).has('yakutapk'))return;var s=document.createElement('script');s.src='/kumtas-auto-update.js?v=20261203-compact';s.async=true;document.head.appendChild(s);})();
+(function(){if(window.KumtasNativeBridge||new URLSearchParams(location.search).has('yakutapk'))return;var s=document.createElement('script');s.src='/kumtas-auto-update.js?v=20261204-final';s.async=true;document.head.appendChild(s);})();
 
 /* Meta advertising pixel — opt-in only; no form data. */
 (function(){
@@ -130,7 +130,7 @@ document.addEventListener('DOMContentLoaded', function(){
  function ui(){var foot=document.createElement('div');foot.style.cssText='text-align:center;padding:8px;background:white;color:#0755a6';var settings=document.createElement('button');settings.type='button';settings.textContent='Çerez tercihleri';settings.style.cssText='background:white;color:#0755a6;border:1px solid #0755a6;border-radius:6px;padding:6px 12px;cursor:pointer';foot.appendChild(settings);document.body.appendChild(foot);
  panel=document.createElement('section');panel.setAttribute('aria-label','Reklam çerezleri');panel.style.cssText='position:fixed;top:12px;right:12px;width:min(360px,calc(100vw - 24px));z-index:2147483000;background:white;color:#14283d;border:1px solid #ccd5df;border-radius:12px;padding:16px;box-shadow:0 4px 24px #0003;font:14px/1.5 Arial,sans-serif;box-sizing:border-box';
  panel.innerHTML='<strong>Reklam çerezleri</strong><p>İzninizle Meta Pikseli, reklam performansını ölçmek ve kişiselleştirilmiş reklamlar için sayfa ziyaretlerinizi ve iletişim/başvuru butonlarıyla etkileşimlerinizi Meta ile paylaşır. Reddetmeniz site kullanımını etkilemez. Tercihinizi daha sonra değiştirebilirsiniz.</p><div style="display:flex;gap:8px"><button type="button" style="flex:1;padding:9px;border:1px solid #0755a6;background:white;color:#0755a6;border-radius:6px">Reddet</button><button type="button" style="flex:1;padding:9px;border:1px solid #0755a6;background:white;color:#0755a6;border-radius:6px">Kabul et</button></div>';
- document.body.appendChild(panel);var buttons=panel.querySelectorAll('button');buttons[0].onclick=function(){choose('no')};buttons[1].onclick=function(){choose('yes')};settings.onclick=function(){panel.hidden=false};panel.hidden=!!read();if(read()==='yes')start();
+ document.body.appendChild(panel);var buttons=panel.querySelectorAll('button');buttons[0].onclick=function(){choose('no')};buttons[1].onclick=function(){choose('yes')};settings.onclick=function(){panel.hidden=false};panel.hidden=true;if(read()==='yes')start();
  }if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',ui);else ui();
 })();
 
