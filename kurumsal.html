@@ -391,5 +391,16 @@ html body .kumtas-corporate-video .kicker{font-size:12px;margin-bottom:16px}
 </script>
 <script src="script.js?v=20261201-fast4-stable"></script>
 <script defer src="yakut-site-voice.js?v=20261201-page-offer"></script><script defer src="yakut-v9.js?v=20261202-persistent-default"></script>
-<script>(function(){const hero=document.querySelector('.kumtas-corporate-video');if(!hero)return;function fit(){hero.style.setProperty('--corporate-video-height',Math.max(240,window.innerHeight-(hero.getBoundingClientRect().top+window.scrollY))+'px')}fit();window.addEventListener('load',fit);window.addEventListener('resize',fit);const header=document.querySelector('.header');if(header&&window.ResizeObserver)new ResizeObserver(fit).observe(header)})();</script></body>
+<script>(function(){const hero=document.querySelector('.kumtas-corporate-video');if(!hero)return;function fit(){hero.style.setProperty('--corporate-video-height',Math.max(240,window.innerHeight-(hero.getBoundingClientRect().top+window.scrollY))+'px')}fit();window.addEventListener('load',fit);window.addEventListener('resize',fit);const header=document.querySelector('.header');if(header&&window.ResizeObserver)new ResizeObserver(fit).observe(header)})();</script><style id="kurumsal-desktop-full-banner">
+@media(min-width:981px) and (hover:hover) and (pointer:fine){
+html body .page-hero.kumtas-corporate-video{display:flex;align-items:center;justify-content:center;min-height:0;height:clamp(230px,calc(100dvh - 340px),580px);padding:0}
+html body .kumtas-corporate-video>.kumtas-corporate-bg{position:absolute;inset:0;width:100%;height:100%;max-height:none;object-fit:cover;object-position:center;z-index:-2}
+html body .kumtas-corporate-video::before{display:block;background:rgba(0,0,0,.28)}
+html body .kumtas-corporate-video>.container{background:transparent;max-width:1000px;width:90%;text-align:center;padding:24px 20px;align-items:center;text-shadow:0 2px 5px rgba(0,0,0,.85)}
+html body .kumtas-corporate-video h1{font-size:clamp(28px,3vw,46px);color:white}
+html body .kumtas-corporate-video p{font-size:clamp(16px,1.4vw,22px);color:white}
+}
+</style>
+<script>(()=>{if(/Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1)||window.KumtasNativeBridge)return;const mq=matchMedia('(min-width:981px) and (hover:hover) and (pointer:fine)');const v=document.querySelector('.kumtas-corporate-bg');if(!v)return;const original=v.getAttribute('src');function sync(){const src=mq.matches?'gemini_generated_video_73b490f5.mp4':original;if(v.getAttribute('src')!==src){v.src=src;v.load();v.play().catch(()=>{})}}mq.addEventListener('change',sync);sync()})();</script>
+</body>
 </html>
