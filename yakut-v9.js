@@ -1288,7 +1288,7 @@ function startSpeech(){
   if(recognition!==rec||!candidate||!listenEnabled||hidden)return false;
   const normalized=normalizeYakutCommand(candidate);
   const addressed=/^(?:hey )?yakut(?: |$)/.test(normalized);
-  if(isYakutOwnVoice(candidate))return false;
+  if(isYakutOwnVoice(candidate)&&(!addressed||speaking||yakutAudioPlaying))return false;
   // A pending spoken page offer permits its own exact answers without a wake word.
   if(!speaking&&!processingSpeech&&!yakutVoice?.playing&&!yakutVoice?.paused&&handleYakutOfferAnswer(candidate)){
    yakutWakeUntil=0;acceptedInput=true;return true;
@@ -1300,13 +1300,18 @@ function startSpeech(){
   if(addressed){
    const rest=candidate.replace(/^\s*(?:hey\s+)?yakut[\s,.:!?-]*/i,'').trim();
    if(!rest||/^(?:dinle|konuş)$/.test(normalizeYakutCommand(rest))){
-    stopYakutAnswer();yakutWakeUntil=Date.now()+8000;acceptedInput=true;return true;
+    stopYakutAnswer();yakutWakeUntil=Date.now()+12000;acceptedInput=true;
+    talk.textContent='🟢 Dinliyorum';
+    pendingSpeechGesture=findYakutGesture('agree');
+    speak('Efendim, dinliyorum.');
+    return true;
    }
    yakutWakeUntil=0;
    if(speaking||processingSpeech||yakutVoice?.paused)stopYakutAnswer();
    candidate=rest;
   }else{
    if(Date.now()>yakutWakeUntil)return false;
+   if(yakutCurrentPrompt==='Efendim, dinliyorum.'&&(speaking||yakutAudioPlaying))stopYakutAnswer();
    yakutWakeUntil=0;
   }
   if(dispatchYakutControl([[{transcript:candidate}]])){acceptedInput=true;emptyRecognitionCount=0;micRestartAt=0;return true;}
