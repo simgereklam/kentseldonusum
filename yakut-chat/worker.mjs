@@ -32,7 +32,7 @@ async function post(url, headers, body, provider, timeout = 2500) {
     body: JSON.stringify(body), signal: AbortSignal.timeout(timeout)
   });
   if (response.status === 429) cooldowns.set(provider, Date.now() + retryDelay(response.headers.get('Retry-After')));
-  if (!response.ok) return null;
+  if (!response.ok) { console.warn('Yakut HTTP',provider,response.status); return null; }
   return response.json();
 }
 
@@ -94,7 +94,7 @@ async function tinyfishResearch(question, env) {
     signal:AbortSignal.timeout(4500)
   });
   if (response.status===429) cooldowns.set('tinyfish', Date.now()+retryDelay(response.headers.get('Retry-After')));
-  if(!response.ok) return null;
+  if(!response.ok) { console.warn('Yakut HTTP','tinyfish',response.status); return null; }
   const data=await response.json();
   const items=Array.isArray(data?.results)?data.results:
     Array.isArray(data?.data?.results)?data.data.results:
@@ -108,25 +108,29 @@ async function tinyfishResearch(question, env) {
   return sources.length?sources:null;
 }
 
+async function exaResearch(question, env) {
+  if (!env.EXA_API_KEY || (cooldowns.get('exa') || 0) > Date.now()) return null;
+  const data=await post('https://api.exa.ai/search',{'x-api-key':env.EXA_API_KEY},
+    {query:question,numResults:5,type:'auto',contents:{text:{maxCharacters:1200}}},'exa',4500);
+  return (Array.isArray(data?.results)?data.results:[]).filter(x=>typeof x.url==='string'&&/^https?:\/\//.test(x.url)).map(x=>({title:String(x.title||'').slice(0,120),url:x.url.slice(0,600),content:String(x.text||'').slice(0,900)}));
+}
+
 async function externalResearch(question,env) {
-  // Compare independent search results instead of trusting the first excerpt.
-  const jobs=[];
-  if(env.TAVILY_API_KEY) jobs.push(tavilyResearch(question,env));
-  if(env.FIRECRAWL_API_KEY) jobs.push(firecrawlResearch(question,env));
-  if(env.TINYFISH_API_KEY) jobs.push(tinyfishResearch(question,env));
-  if(!jobs.length)return null;
-  const settled=await Promise.allSettled(jobs);
-  const seen=new Set(),sources=[];
-  for(const item of settled){
-    if(item.status!=='fulfilled'||!Array.isArray(item.value))continue;
-    for(const source of item.value){
-      if(!source?.content?.trim()||!source.url||seen.has(source.url))continue;
-      seen.add(source.url);sources.push(source);
-      if(sources.length>=10)break;
-    }
-    if(sources.length>=10)break;
+  const providers=[['tavily',env.TAVILY_API_KEY,tavilyResearch],['exa',env.EXA_API_KEY,exaResearch],['tinyfish',env.TINYFISH_API_KEY,tinyfishResearch],['firecrawl',env.FIRECRAWL_API_KEY,firecrawlResearch]];
+  for(const [name,key,run] of providers){
+    if(!key||(cooldowns.get(name)||0)>Date.now())continue;
+    try{
+      const result=await run(question,env);
+      const seen=new Set();
+      const sources=(Array.isArray(result)?result:[]).filter(x=>{
+        if(!x?.content?.trim()||!x.url||seen.has(x.url))return false;
+        seen.add(x.url);return true;
+      });
+      console.info('Yakut search',name,'sources',sources.length);
+      if(sources.length)return sources;
+    }catch(error){console.warn('Yakut search failed',name,error?.name);}
   }
-  return sources.length?sources:null;
+  return null;
 }
 
 function chatModels(env) {
@@ -319,6 +323,7 @@ export default {
         gemini_configured: Boolean(env.GEMINI_API_KEY),
         groq_configured:Boolean(env.GROQ_API_KEY), cloudflare_ai_configured:Boolean(env.AI), openrouter_configured:Boolean(env.OPENROUTER_API_KEY), gonka_configured:Boolean(env.GONKA_API_KEY), google_search_quota_configured: Boolean(env.GOOGLE_SEARCH_QUOTA),
         tavily_configured: Boolean(env.TAVILY_API_KEY),
+        exa_configured: Boolean(env.EXA_API_KEY),
         firecrawl_configured: Boolean(env.FIRECRAWL_API_KEY),
         tinyfish_configured: Boolean(env.TINYFISH_API_KEY),
         chat_endpoint: true, speech_endpoint: true, imar_endpoint: true, tts_voice: 'Emel', tts_provider: 'edge-tts', tts_model: 'tr-TR-EmelNeural', emel_configured: Boolean(env.YAKUT_TTS_TOKEN), emel_binding: Boolean(env.EMEL_TTS)
