@@ -1289,6 +1289,10 @@ function startSpeech(){
   const normalized=normalizeYakutCommand(candidate);
   const addressed=/^(?:hey )?yakut(?: |$)/.test(normalized);
   if(isYakutOwnVoice(candidate))return false;
+  if(!addressed&&(isYakutHomeCommand(normalized)||yakutPageCommand(normalized))){
+   yakutWakeUntil=0;acceptedInput=true;
+   return navigateFromRecognition(candidate);
+  }
   if(addressed){
    const rest=candidate.replace(/^\s*(?:hey\s+)?yakut[\s,.:!?-]*/i,'').trim();
    if(!rest||/^(?:dinle|konuş)$/.test(normalizeYakutCommand(rest))){
@@ -1379,7 +1383,7 @@ function startSpeech(){
   // Only exact playback controls bypass the wake word. Other speech is gated at submit.
   if(!changed.length)return;
   const heard=normalizeYakutCommand(results.slice(nextResultIndex).map(r=>r[0]?.transcript||'').join(' '));
-  if((answerInProgress||wasPaused)&&! /^(?:hey )?yakut(?: |$)/.test(heard)){
+  if((answerInProgress||wasPaused)&&! /^(?:hey )?yakut(?: |$)/.test(heard)&&!isYakutHomeCommand(heard)&&!yakutPageCommand(heard)){
    if(changed.every(r=>r.isFinal))consumeResults();
    return;
   }
