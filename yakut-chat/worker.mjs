@@ -124,8 +124,20 @@ async function langsearchResearch(question, env) {
   return (Array.isArray(items)?items:[]).filter(x=>typeof x.url==='string'&&/^https?:\/\//.test(x.url)).map(x=>({title:String(x.name||x.title||'').slice(0,120),url:x.url.slice(0,600),content:String(x.summary||x.snippet||'').slice(0,900)}));
 }
 
+async function jinaResearch(question,env) {
+  if(!env.JINA_API_KEY||(cooldowns.get('jina')||0)>Date.now())return null;
+  const response=await fetch('https://s.jina.ai/?q='+encodeURIComponent(question),{
+    headers:{Authorization:'Bearer '+env.JINA_API_KEY,Accept:'application/json','X-Respond-With':'no-content'},
+    signal:AbortSignal.timeout(4500)
+  });
+  if(response.status===429)cooldowns.set('jina',Date.now()+retryDelay(response.headers.get('Retry-After')));
+  if(!response.ok){console.warn('Yakut HTTP','jina',response.status);return null;}
+  const data=await response.json();
+  return (Array.isArray(data?.data)?data.data:[]).filter(x=>typeof x.url==='string'&&/^https?:\/\//.test(x.url)).slice(0,5).map(x=>({title:String(x.title||'').slice(0,120),url:x.url.slice(0,600),content:String(x.content||x.description||x.snippet||'').slice(0,900)}));
+}
+
 async function externalResearch(question,env) {
-  const providers=[['langsearch',env.LANGSEARCH_API_KEY,langsearchResearch],['tavily',env.TAVILY_API_KEY,tavilyResearch],['exa',env.EXA_API_KEY,exaResearch],['tinyfish',env.TINYFISH_API_KEY,tinyfishResearch],['firecrawl',env.FIRECRAWL_API_KEY,firecrawlResearch]];
+  const providers=[['langsearch',env.LANGSEARCH_API_KEY,langsearchResearch],['tavily',env.TAVILY_API_KEY,tavilyResearch],['exa',env.EXA_API_KEY,exaResearch],['jina',env.JINA_API_KEY,jinaResearch],['tinyfish',env.TINYFISH_API_KEY,tinyfishResearch],['firecrawl',env.FIRECRAWL_API_KEY,firecrawlResearch]];
   for(const [name,key,run] of providers){
     if(!key||(cooldowns.get(name)||0)>Date.now())continue;
     try{
@@ -334,6 +346,7 @@ export default {
         tavily_configured: Boolean(env.TAVILY_API_KEY),
         exa_configured: Boolean(env.EXA_API_KEY),
         langsearch_configured: Boolean(env.LANGSEARCH_API_KEY),
+        jina_configured: Boolean(env.JINA_API_KEY),
         firecrawl_configured: Boolean(env.FIRECRAWL_API_KEY),
         tinyfish_configured: Boolean(env.TINYFISH_API_KEY),
         chat_endpoint: true, speech_endpoint: true, imar_endpoint: true, tts_voice: 'Emel', tts_provider: 'edge-tts', tts_model: 'tr-TR-EmelNeural', emel_configured: Boolean(env.YAKUT_TTS_TOKEN), emel_binding: Boolean(env.EMEL_TTS)
