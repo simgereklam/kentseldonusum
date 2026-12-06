@@ -103,7 +103,7 @@ document.addEventListener('DOMContentLoaded', function(){
 (function(){var s=document.createElement('style');s.textContent='@media(min-width:901px){.hero-clean-logo svg{width:min(96%,1100px)!important;transform:scaleX(1.25);transform-origin:center;max-width:80%}#yakut-v9{bottom:-30px!important}}';document.head.appendChild(s);})();
 
 /* Independent freshness monitor */
-(function(){if(window.KumtasNativeBridge||new URLSearchParams(location.search).has('yakutapk'))return;var s=document.createElement('script');s.src='/kumtas-auto-update.js?v=20261204-final';s.async=true;document.head.appendChild(s);})();
+(function(){if(window.KumtasNativeBridge||new URLSearchParams(location.search).has('yakutapk'))return;var s=document.createElement('script');s.src='/kumtas-auto-update.js?v=20261206-release';s.async=true;document.head.appendChild(s);})();
 
 /* Meta advertising pixel — opt-in only; no form data. */
 (function(){
