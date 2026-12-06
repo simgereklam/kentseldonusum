@@ -115,8 +115,17 @@ async function exaResearch(question, env) {
   return (Array.isArray(data?.results)?data.results:[]).filter(x=>typeof x.url==='string'&&/^https?:\/\//.test(x.url)).map(x=>({title:String(x.title||'').slice(0,120),url:x.url.slice(0,600),content:String(x.text||'').slice(0,900)}));
 }
 
+async function langsearchResearch(question, env) {
+  if (!env.LANGSEARCH_API_KEY || (cooldowns.get('langsearch') || 0) > Date.now()) return null;
+  const data=await post('https://api.langsearch.com/v1/web-search',
+    {Authorization:'Bearer '+env.LANGSEARCH_API_KEY},
+    {query:question,count:5,summary:true},'langsearch',4500);
+  const items=data?.data?.webPages?.value;
+  return (Array.isArray(items)?items:[]).filter(x=>typeof x.url==='string'&&/^https?:\/\//.test(x.url)).map(x=>({title:String(x.name||x.title||'').slice(0,120),url:x.url.slice(0,600),content:String(x.summary||x.snippet||'').slice(0,900)}));
+}
+
 async function externalResearch(question,env) {
-  const providers=[['tavily',env.TAVILY_API_KEY,tavilyResearch],['exa',env.EXA_API_KEY,exaResearch],['tinyfish',env.TINYFISH_API_KEY,tinyfishResearch],['firecrawl',env.FIRECRAWL_API_KEY,firecrawlResearch]];
+  const providers=[['langsearch',env.LANGSEARCH_API_KEY,langsearchResearch],['tavily',env.TAVILY_API_KEY,tavilyResearch],['exa',env.EXA_API_KEY,exaResearch],['tinyfish',env.TINYFISH_API_KEY,tinyfishResearch],['firecrawl',env.FIRECRAWL_API_KEY,firecrawlResearch]];
   for(const [name,key,run] of providers){
     if(!key||(cooldowns.get(name)||0)>Date.now())continue;
     try{
@@ -324,6 +333,7 @@ export default {
         groq_configured:Boolean(env.GROQ_API_KEY), cloudflare_ai_configured:Boolean(env.AI), openrouter_configured:Boolean(env.OPENROUTER_API_KEY), gonka_configured:Boolean(env.GONKA_API_KEY), google_search_quota_configured: Boolean(env.GOOGLE_SEARCH_QUOTA),
         tavily_configured: Boolean(env.TAVILY_API_KEY),
         exa_configured: Boolean(env.EXA_API_KEY),
+        langsearch_configured: Boolean(env.LANGSEARCH_API_KEY),
         firecrawl_configured: Boolean(env.FIRECRAWL_API_KEY),
         tinyfish_configured: Boolean(env.TINYFISH_API_KEY),
         chat_endpoint: true, speech_endpoint: true, imar_endpoint: true, tts_voice: 'Emel', tts_provider: 'edge-tts', tts_model: 'tr-TR-EmelNeural', emel_configured: Boolean(env.YAKUT_TTS_TOKEN), emel_binding: Boolean(env.EMEL_TTS)
