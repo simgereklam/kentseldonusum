@@ -1287,8 +1287,9 @@ function startSpeech(){
   consumeResults();
   if(recognition!==rec||!candidate||!listenEnabled||hidden)return false;
   const normalized=normalizeYakutCommand(candidate);
+  const wakeAcceptedUntil=yakutWakeUntil;
   const addressed=/^(?:hey )?yakut(?: |$)/.test(normalized);
-  if(isYakutOwnVoice(candidate)&&(!addressed||speaking||yakutAudioPlaying))return false;
+  if(!addressed&&Date.now()>yakutWakeUntil&&isYakutOwnVoice(candidate))return false;
   // A pending spoken page offer permits its own exact answers without a wake word.
   if(!speaking&&!processingSpeech&&!yakutVoice?.playing&&!yakutVoice?.paused&&handleYakutOfferAnswer(candidate)){
    yakutWakeUntil=0;acceptedInput=true;return true;
@@ -1311,7 +1312,7 @@ function startSpeech(){
    candidate=rest;
   }else{
    if(Date.now()>yakutWakeUntil)return false;
-   if(yakutCurrentPrompt==='Efendim, dinliyorum.'&&(speaking||yakutAudioPlaying))stopYakutAnswer();
+   if(speaking||processingSpeech||yakutAudioPlaying||yakutVoice?.paused)stopYakutAnswer();
    yakutWakeUntil=0;
   }
   if(dispatchYakutControl([[{transcript:candidate}]])){acceptedInput=true;emptyRecognitionCount=0;micRestartAt=0;return true;}
@@ -1319,7 +1320,7 @@ function startSpeech(){
   if(yakutVoice?.paused){traceMic('Bekleme modu: diğer konuşma yok sayıldı');return false;}
   if(speaking||processingSpeech)return false;
   const possibleEcho=speechStartedAt?speechStartedAt<=yakutSpeechEndedAt:Date.now()-yakutSpeechEndedAt<3500;
-  if(possibleEcho&&isYakutOwnVoice(candidate))return false;
+  if(possibleEcho&&!addressed&&Date.now()>wakeAcceptedUntil&&isYakutOwnVoice(candidate))return false;
   acceptedInput=true;
   if(isYakutRepeatedUtterance(candidate,speechStartedAt))return false;
   if(yakutVoice?.paused){if(isYakutOwnVoice(candidate))return false;stopYakutAnswer();}
@@ -1333,8 +1334,8 @@ function startSpeech(){
  };
  const waitForSentenceEnd=()=>{
   clearTimeout(timer);
-  if(finalText&&!interimText)timer=setTimeout(submit,utteranceEnded?0:180);
-  else if(utteranceEnded&&interimText)timer=setTimeout(submit,300);
+  if(finalText&&!interimText)timer=setTimeout(submit,utteranceEnded?0:250);
+  else if(utteranceEnded&&interimText)timer=setTimeout(submit,180);
  };
  rec.onspeechstart=()=>{
   if(recognition!==rec)return;
@@ -1356,7 +1357,7 @@ function startSpeech(){
   if(recognition!==rec){clearInterval(recognitionWatchdog);return;}
   if(!listenEnabled||hidden||document.hidden||micStarting)return;
   if(/Android/i.test(navigator.userAgent)&&/\/kurumsal\.html$/i.test(location.pathname))return;
-  if(Date.now()-lastRecognitionActivity<(/Android/i.test(navigator.userAgent)?30000:10000))return;
+  if(Date.now()-lastRecognitionActivity<30000)return;
   if(finalText.trim()||interimText.trim())traceMic('Sağlık kontrolü: eski algılama metni temizleniyor');
   finalText='';interimText='';
   traceMic('Mikrofon sağlık kontrolü: sonuç yok; oturum yenileniyor');
@@ -1392,9 +1393,15 @@ function startSpeech(){
   // Only exact playback controls bypass the wake word. Other speech is gated at submit.
   if(!changed.length)return;
   const heard=normalizeYakutCommand(results.slice(nextResultIndex).map(r=>r[0]?.transcript||'').join(' '));
-  if((answerInProgress||wasPaused)&&! /^(?:hey )?yakut(?: |$)/.test(heard)&&!isYakutHomeCommand(heard)&&!yakutPageCommand(heard)){
+  if((answerInProgress||wasPaused)&&Date.now()>yakutWakeUntil&&! /^(?:hey )?yakut(?: |$)/.test(heard)&&!isYakutHomeCommand(heard)&&!yakutPageCommand(heard)){
    if(changed.every(r=>r.isFinal))consumeResults();
    return;
+  }
+  // Interrupt playback on an explicit wake word without consuming the growing question.
+  if((answerInProgress||wasPaused)&&/^(?:hey )?yakut(?: |$)/.test(heard)&&!isYakutOwnVoice(heard)){
+   stopYakutAnswer();yakutWakeUntil=Date.now()+12000;
+   talk.textContent='🟢 Dinliyorum';
+   traceMic('Yakut: erken araya girme');
   }
   const freshResults=results.slice(nextResultIndex);
   finalText=freshResults.filter(result=>result.isFinal)
