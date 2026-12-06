@@ -613,7 +613,7 @@ function offerYakutPage(){
 function handleYakutOfferAnswer(t){
  if(!yakutPageOfferPending||!yakutOfferSpoken)return false;
  const normalized=normalizeYakutCommand(t).replace(/^(?:yakut|asistan)\s+/,'').replace(/\s+lütfen$/,'').trim();
- if(/^(?:ver|tamam ver|evet ver|evet evet ver|olur ver|evet|peki|tamam|olur tabii|evet anlatır mısın|isterim|evet istiyorum|evet anlat|evet bilgi ver|istiyorum|istiyorum anlat|olur|olur anlat|olur isterim|tabii|tabii ki|tabii anlat|anlat|anlat bakalım|anlatsana|anlatır mısın|anlatabilir misin|anlatabilirsin|bilgi ver|bilgi verir misin|bilgileri anlat|bilgi almak istiyorum|dinliyorum|dinliyom|dinliyoruz|seni dinliyorum|sizi dinliyorum|dinliyorum anlat|ver ver|evet ver ver|ver istiyorum|bilgi istiyorum|bilgilendir beni|buyur|olabilir|tabii ki isterim|memnun olurum|bi anlatsana|bir anlatsana|burayı anlat|ne var bu sayfada|lütfen ver|lütfen anlat|evet lütfen|memnuniyetle|başlayabilirsin|başla|hadi anlat|buyur anlat)$/.test(normalized)||/^(?:evet|olur|tabii|peki|tamam)\s+(?:anlat|anlatabilirsin|istiyorum|bilgi ver)(?:\s+bakalım)?$/.test(normalized)){
+ if(/^(?:ver|tamam ver|evet ver|evet evet ver|olur ver|evet|peki|tamam|olur tabii|evet anlatır mısın|isterim|evet istiyorum|evet anlat|evet bilgi ver|istiyorum|istiyorum anlat|olur|olur anlat|olur isterim|tabii|tabii ki|tabii anlat|anlat|anlat bakalım|anlatsana|anlatır mısın|anlatabilir misin|anlatabilirsin|bilgi ver|bilgi verir misin|bilgileri anlat|bilgi almak istiyorum|dinliyorum|dinliyom|dinliyoruz|seni dinliyorum|sizi dinliyorum|dinliyorum anlat|ver ver|evet ver ver|ver istiyorum|bilgi istiyorum|bilgilendir beni|buyur|olabilir|tabii ki isterim|memnun olurum|bi anlatsana|bir anlatsana|burayı anlat|ne var bu sayfada|lütfen ver|lütfen anlat|evet lütfen|memnuniyetle|başlayabilirsin|başla|hadi anlat|buyur anlat|dinliyorum ver|dinliyom ver|dinliyorum bilgi ver|ver anlat|evet ver anlat|evet dinliyorum|evet dinliyom|evet dinliyorum ver|tamam anlat|tamam dinliyorum|tabii ver|peki ver|buyur ver|devam et|devam|anlat lütfen|ver bakalım|hadi ver|bilgi ver bakalım|anlatmanı istiyorum|bilgi vermeni istiyorum)$/.test(normalized)||/^(?:evet|olur|tabii|peki|tamam)\s+(?:anlat|anlatabilirsin|istiyorum|bilgi ver)(?:\s+bakalım)?$/.test(normalized)){
   yakutPageOfferPending=false;yakutOfferSpoken=false;
   yakutSpeakCurrentPage();
   return true;
@@ -1289,6 +1289,10 @@ function startSpeech(){
   const normalized=normalizeYakutCommand(candidate);
   const addressed=/^(?:hey )?yakut(?: |$)/.test(normalized);
   if(isYakutOwnVoice(candidate))return false;
+  // A pending spoken page offer permits its own exact answers without a wake word.
+  if(!speaking&&!processingSpeech&&!yakutVoice?.playing&&!yakutVoice?.paused&&handleYakutOfferAnswer(candidate)){
+   yakutWakeUntil=0;acceptedInput=true;return true;
+  }
   if(!addressed&&(isYakutHomeCommand(normalized)||yakutPageCommand(normalized))){
    yakutWakeUntil=0;acceptedInput=true;
    return navigateFromRecognition(candidate);
