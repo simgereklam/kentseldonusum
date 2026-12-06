@@ -606,14 +606,28 @@ function offerYakutPage(){
  if(yakutPendingPageSpeech){
   yakutPendingPageSpeech=false;
  }
- const offer=[yakutPageIntro(page),siteSpeech['sayfa-teklif']];
+ const topics={
+  'index.html':'Size Kumtaş İnşaat hakkında bilgi vermemi ister misiniz?',
+  'kurumsal.html':'Size kurumsal bilgilerimizi vermemi ister misiniz?',
+  'kentsel-donusum.html':'Size kentsel dönüşüm hakkında bilgi vermemi ister misiniz?',
+  'hizmetlerimiz.html':'Size hizmetlerimiz hakkında bilgi vermemi ister misiniz?',
+  'projelerimiz.html':'Size projelerimiz hakkında bilgi vermemi ister misiniz?',
+  'bolgeler.html':'Size hizmet verdiğimiz bölgeler hakkında bilgi vermemi ister misiniz?',
+  'bolgelerimiz.html':'Size hizmet bölgelerimiz hakkında bilgi vermemi ister misiniz?',
+  'sss.html':'Size sık sorulan sorular hakkında bilgi vermemi ister misiniz?',
+  'imar-plani.html':'Size imar planları hakkında bilgi vermemi ister misiniz?',
+  'malzeme-listesi.html':'Size kullandığımız malzemeler hakkında bilgi vermemi ister misiniz?',
+  'iletisim.html':'Size iletişim bilgilerimizi vermemi ister misiniz?',
+  'basvuru.html':'Size başvuru süreci hakkında bilgi vermemi ister misiniz?'
+ };
+ const offer=[yakutPageIntro(page),topics[page]||('Size '+yakutPageName(page)+' hakkında bilgi vermemi ister misiniz?')];
  yakutLastOfferAt=Date.now();
  react('agree',offer,'left');
 }
 function handleYakutOfferAnswer(t){
  if(!yakutPageOfferPending||!yakutOfferSpoken)return false;
  const normalized=normalizeYakutCommand(t).replace(/^(?:yakut|asistan)\s+/,'').replace(/\s+lütfen$/,'').trim();
- if(/^(?:ver|tamam ver|evet ver|evet evet ver|olur ver|evet|peki|tamam|olur tabii|evet anlatır mısın|isterim|evet istiyorum|evet anlat|evet bilgi ver|istiyorum|istiyorum anlat|olur|olur anlat|olur isterim|tabii|tabii ki|tabii anlat|anlat|anlat bakalım|anlatsana|anlatır mısın|anlatabilir misin|anlatabilirsin|bilgi ver|bilgi verir misin|bilgileri anlat|bilgi almak istiyorum|dinliyorum|dinliyom|dinliyoruz|seni dinliyorum|sizi dinliyorum|dinliyorum anlat|ver ver|evet ver ver|ver istiyorum|bilgi istiyorum|bilgilendir beni|buyur|olabilir|tabii ki isterim|memnun olurum|bi anlatsana|bir anlatsana|burayı anlat|ne var bu sayfada|lütfen ver|lütfen anlat|evet lütfen|memnuniyetle|başlayabilirsin|başla|hadi anlat|buyur anlat|dinliyorum ver|dinliyom ver|dinliyorum bilgi ver|ver anlat|evet ver anlat|evet dinliyorum|evet dinliyom|evet dinliyorum ver|tamam anlat|tamam dinliyorum|tabii ver|peki ver|buyur ver|devam et|devam|anlat lütfen|ver bakalım|hadi ver|bilgi ver bakalım|anlatmanı istiyorum|bilgi vermeni istiyorum)$/.test(normalized)||/^(?:evet|olur|tabii|peki|tamam)\s+(?:anlat|anlatabilirsin|istiyorum|bilgi ver)(?:\s+bakalım)?$/.test(normalized)){
+ if(/^(?:isteriz|istiyoruz|evet isteriz|evet istiyoruz|evet isterim|isteriz ver|isterim ver|verin|anlatın|bilgi verin|bilgi almak isteriz|bilgi almak isterim|evet verin|evet anlatın|ver|tamam ver|evet ver|evet evet ver|olur ver|evet|peki|tamam|olur tabii|evet anlatır mısın|isterim|evet istiyorum|evet anlat|evet bilgi ver|istiyorum|istiyorum anlat|olur|olur anlat|olur isterim|tabii|tabii ki|tabii anlat|anlat|anlat bakalım|anlatsana|anlatır mısın|anlatabilir misin|anlatabilirsin|bilgi ver|bilgi verir misin|bilgileri anlat|bilgi almak istiyorum|dinliyorum|dinliyom|dinliyoruz|seni dinliyorum|sizi dinliyorum|dinliyorum anlat|ver ver|evet ver ver|ver istiyorum|bilgi istiyorum|bilgilendir beni|buyur|olabilir|tabii ki isterim|memnun olurum|bi anlatsana|bir anlatsana|burayı anlat|ne var bu sayfada|lütfen ver|lütfen anlat|evet lütfen|memnuniyetle|başlayabilirsin|başla|hadi anlat|buyur anlat|dinliyorum ver|dinliyom ver|dinliyorum bilgi ver|ver anlat|evet ver anlat|evet dinliyorum|evet dinliyom|evet dinliyorum ver|tamam anlat|tamam dinliyorum|tabii ver|peki ver|buyur ver|devam et|devam|anlat lütfen|ver bakalım|hadi ver|bilgi ver bakalım|anlatmanı istiyorum|bilgi vermeni istiyorum)$/.test(normalized)||/^(?:evet|olur|tabii|peki|tamam)\s+(?:anlat|anlatabilirsin|istiyorum|bilgi ver)(?:\s+bakalım)?$/.test(normalized)){
   yakutPageOfferPending=false;yakutOfferSpoken=false;
   yakutSpeakCurrentPage();
   return true;
@@ -631,7 +645,7 @@ function yakutPageSpeech(page){
 }
 function yakutSpeakCurrentPage(){
  const page=getYakutCurrentPage().replace(/\.html$/,'');
- const localText=yakutPageSpeech(page);
+ const localText=yakutPageSpeech(page)||collectYakutPageSpeech();
  if(localText)react('agree',localText,'center');
 }
 const yakutPhoneNumbers={office:'02129555599',whatsapp:'05431813485'};
