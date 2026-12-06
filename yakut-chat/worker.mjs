@@ -171,43 +171,37 @@ function weatherSearchQuery(question, weather) {
   return `${city} hava durumu ${period} ${day} derece yağış Meteoroloji Genel Müdürlüğü`;
 }
 
+const groqChatModels=['openai/gpt-oss-20b','openai/gpt-oss-120b','qwen/qwen3.8-27b','llama-3.1-8b-instant','allam-2-7b'];
 async function yakutChatAnswer(prompt, system, env) {
   const messages=[{role:'system',content:system},{role:'user',content:prompt}];
   const providers=[
-    {name:'groq',enabled:env.GROQ_API_KEY,run:()=>fetch('https://api.groq.com/openai/v1/chat/completions',{method:'POST',headers:{Authorization:'Bearer '+env.GROQ_API_KEY,'Content-Type':'application/json'},body:JSON.stringify({model:'llama-3.1-8b-instant',messages,max_tokens:180,temperature:0.35}),signal:AbortSignal.timeout(5000)})},
+    ...groqChatModels.map(model=>({name:'groq:'+model,enabled:env.GROQ_API_KEY,run:()=>fetch('https://api.groq.com/openai/v1/chat/completions',{method:'POST',headers:{Authorization:'Bearer '+env.GROQ_API_KEY,'Content-Type':'application/json'},body:JSON.stringify({model,messages,max_completion_tokens:model.includes('gpt-oss')?768:256,temperature:0.35,...(model.includes('gpt-oss')?{reasoning_effort:'low'}:{})}),signal:AbortSignal.timeout(3500)})})),
     {name:'cloudflare',enabled:env.AI,run:()=>env.AI.run('@cf/meta/llama-3.1-8b-instruct-fast',{messages,max_tokens:180,temperature:0.35})},
     {name:'openrouter',enabled:env.OPENROUTER_API_KEY,run:()=>fetch('https://openrouter.ai/api/v1/chat/completions',{method:'POST',headers:{Authorization:'Bearer '+env.OPENROUTER_API_KEY,'Content-Type':'application/json'},body:JSON.stringify({model:'openrouter/free',messages,max_tokens:180,temperature:0.35}),signal:AbortSignal.timeout(6000)})},
   ];
-  const eligible=providers.filter(p=>p.enabled&&(cooldowns.get(p.name)||0)<=Date.now());
-  const firstPass=eligible.filter(p=>p.name==='groq'||p.name==='cloudflare');
-  const runProvider=async p=>{
+  for(const p of providers){
+    if(!p.enabled||(cooldowns.get(p.name)||0)>Date.now())continue;
     try{
       const result=await p.run();
-      if(result instanceof Response&&!result.ok){
-        if([402,429].includes(result.status))cooldowns.set(p.name,Date.now()+retryDelay(result.headers.get('Retry-After')));
-        return null;
+      if(result instanceof Response){
+        const retry=result.headers.get('Retry-After');
+        if(!result.ok){
+          cooldowns.set(p.name,Date.now()+([400,401,403,404].includes(result.status)?3600000:[402,429].includes(result.status)?retryDelay(retry):60000));
+          console.warn('Yakut provider HTTP',p.name,result.status);
+          continue;
+        }
+        if(p.name.startsWith('groq:')){
+          const remaining=result.headers.get('x-ratelimit-remaining-requests');
+          const tokens=result.headers.get('x-ratelimit-remaining-tokens');
+          const reset=value=>{if(!value)return 60000;let ms=0;for(const m of value.matchAll(/(\d+(?:\.\d+)?)(ms|h|m|s)/g))ms+=Number(m[1])*({ms:1,h:3600000,m:60000,s:1000}[m[2]]);return ms||60000;};
+          if(remaining==='0'||tokens==='0')cooldowns.set(p.name,Date.now()+Math.max(remaining==='0'?reset(result.headers.get('x-ratelimit-reset-requests')):0,tokens==='0'?reset(result.headers.get('x-ratelimit-reset-tokens')):0));
+        }
       }
       const data=result instanceof Response?await result.json():result;
       const answer=String(data?.choices?.[0]?.message?.content||data?.response||'').trim();
-      if(answer)return {answer,provider:p.name};
-    }catch(error){console.warn('Yakut provider unavailable',p.name,error?.name);}
-    return null;
-  };
-  if(firstPass.length){
-    let hedge;
-    try{
-      return await Promise.any(firstPass.map(async (provider,index)=>{
-        if(index)await new Promise(resolve=>{hedge=setTimeout(resolve,300);});
-        const answer=await runProvider(provider);
-        if(!answer)throw new Error('Provider returned no answer');
-        return answer;
-      }));
-    }catch{}
-    finally{clearTimeout(hedge);}
-  }
-  for(const provider of eligible.slice(firstPass.length)){
-    const answer=await runProvider(provider);
-    if(answer)return answer;
+      if(answer){console.info('Yakut answer provider',p.name);return {answer,provider:p.name};}
+      cooldowns.set(p.name,Date.now()+30000);
+    }catch(error){cooldowns.set(p.name,Date.now()+30000);console.warn('Yakut provider unavailable',p.name,error?.name);}
   }
   return null;
 }
@@ -342,7 +336,7 @@ export default {
       return Response.json({
         ok: true,
         gemini_configured: Boolean(env.GEMINI_API_KEY),
-        groq_configured:Boolean(env.GROQ_API_KEY), cloudflare_ai_configured:Boolean(env.AI), openrouter_configured:Boolean(env.OPENROUTER_API_KEY), gonka_configured:Boolean(env.GONKA_API_KEY), google_search_quota_configured: Boolean(env.GOOGLE_SEARCH_QUOTA),
+        groq_configured:Boolean(env.GROQ_API_KEY), groq_chat_models:groqChatModels, cloudflare_ai_configured:Boolean(env.AI), openrouter_configured:Boolean(env.OPENROUTER_API_KEY), gonka_configured:Boolean(env.GONKA_API_KEY), google_search_quota_configured: Boolean(env.GOOGLE_SEARCH_QUOTA),
         tavily_configured: Boolean(env.TAVILY_API_KEY),
         exa_configured: Boolean(env.EXA_API_KEY),
         langsearch_configured: Boolean(env.LANGSEARCH_API_KEY),
