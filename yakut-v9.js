@@ -929,10 +929,12 @@ async function startPersistentMobile(){
  let raw='';for(const b of new Uint8Array(buf))raw+=String.fromCharCode(b);
  const res=await fetch('https://kumtas-yakut-chat.simgereklam.workers.dev/stop-stt',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({audio:btoa(raw)}),signal:c.abort.signal});
  if(!res.ok){traceMic('Test STT HTTP '+res.status);return;}
- const t=String((await res.json()).text||'').trim();if(persistentMic!==c||!t||isYakutOwnVoice(t))return;
+ const t=String((await res.json()).text||'').trim();if(persistentMic!==c||!t)return;
+ if((speaking||yakutAudioPlaying||Date.now()-yakutSpeechEndedAt<500)&&isYakutOwnVoice(t))return;
  traceMic('Test algılama: '+t);
  if(dispatchYakutControl([[{transcript:t}]]))return;
  if(navigateFromRecognition(t))return;
+ if(yakutMotionCommand(normalizeYakutCommand(t))&&(speaking||processingSpeech||yakutVoice?.paused))stopYakutAnswer();
  if(!speaking&&!processingSpeech&&!yakutVoice?.paused)await handle(t);
  }catch(e){traceMic('Test STT: '+e.name);}finally{busy=false;}
  };
@@ -1067,6 +1069,12 @@ function yakutLocalTopic(command){
  const key=rules.find(([pattern])=>pattern.test(t))?.[1];
  return key?siteSpeech[key]:null;
 }
+const motionMap={'dans et':'dance_01','alkışla':'clap','gül':'laugh_02','üzül':'frustrated_01','selam ver':'greet_01','el salla':'greet_02','eğil':'bow','veda et':'wave_goodbye_02','onayla':'agree','beklemede kal':'wait','yüz hareketlerini göster':'Goz kirpma','utan':'bow','göz kırp':'Goz kirpma','tek göz kırp':'Sol goz'};
+function yakutMotionCommand(command){
+ const t=command.replace(/^(?:(?:hey|alo|yakut|asistan|lütfen|hadi|bana|biraz|bir) )+/,'').replace(/(?: (?:lütfen|yakut))+$/,'');
+ if(/^(?:dans ?et|dans|dans etsene|dans (?:eder|edebilir) misin(?:iz)?|dans et bakalım)$/.test(t))return 'dans et';
+ return Object.hasOwn(motionMap,t)||/^(?:yürü|sağa yürü|sola yürü|ortaya gel)$/.test(t)?t:'';
+}
 async function handle(message){
 const q=String(message||'').trim();if(!q||!ready)return;
 const command=normalizeYakutCommand(q);
@@ -1074,10 +1082,16 @@ if(navigateFromRecognition(command))return;
 if(isYakutStopCommand(command)){stopYakutAnswer();return}
  yakutAddressPending=false;
  try{sessionStorage.removeItem('yakutAddressPending')}catch(_){}
-const motionCommand=command.replace(/^yakut\s+/,'').replace(/\s+lütfen$/,'');
-const motionMap={'dans et':'dance_01','alkışla':'clap','gül':'laugh_02','üzül':'frustrated_01','selam ver':'greet_01','el salla':'greet_02','eğil':'bow','veda et':'wave_goodbye_02','onayla':'agree','beklemede kal':'wait','yüz hareketlerini göster':'Goz kirpma','utan':'bow','göz kırp':'Goz kirpma','tek göz kırp':'Sol goz'};
-if(model&&/^(?:yürü|sağa yürü|sola yürü|ortaya gel)$/.test(motionCommand)){moveTo(motionCommand==='ortaya gel'?centerAnswerX():motionCommand==='sola yürü'?leftGreetingX():motionCommand==='sağa yürü'?yakutRightX():posX>centerAnswerX()?leftGreetingX():yakutRightX());return;}
-if(model&&Object.hasOwn(motionMap,motionCommand)&&clips[motionMap[motionCommand]]){phase=motionMap[motionCommand]==='wait'?'idle':'reacting';play(motionMap[motionCommand],phase==='reacting');return;}
+const motionCommand=yakutMotionCommand(command);
+if(motionCommand){
+ if(!model){traceMic('Hareket için model yüklenemedi');return;}
+ if(Object.hasOwn(motionMap,motionCommand)){
+  const clip=motionMap[motionCommand];
+  if(play(clip,clip!=='wait')){phase=clip==='wait'?'idle':'reacting';model.rotation.y=0;}
+  else traceMic('Animasyon bulunamadı: '+clip);
+ }else moveTo(motionCommand==='ortaya gel'?centerAnswerX():motionCommand==='sola yürü'?leftGreetingX():motionCommand==='sağa yürü'?yakutRightX():posX>centerAnswerX()?leftGreetingX():yakutRightX());
+ return;
+}
 const spokenCommand=command.replace(/^(?:(?:merhaba|selam|hey|alo)\s+)?yakut(?:\s+|$)/,'').trim()||command;
 const knowledgeMatch=[["(?:dükkan|dükkân|iş yeri|işyeri).*(?:hibe|kredi|destek)|(?:hibe|kredi|destek).*(?:dükkan|dükkân|iş yeri|işyeri)","sss-isyeri"],["(?:kredi|borç).*(?:geri ödeme|vade|faiz|taksit|ödemesi)","sss-odeme"],["(?:gelir|kredi puanı|kredi notu).*(?:şart|gerek|aran)","sss-gelir"],["karot.*(?:alıyor|alır|yapıyor|hizmet)","sss-karot"],["6306|altı bin üç yüz altı|kentsel dönüşüm kanunu","sss-kanun"],["yarısı bizden.*(?:nereye|nasıl başvur)","sss-basvuru"],["(?:konut|daire).*(?:hibe|kredi|destek).*(?:ne kadar|kaç)|(?:hibe|kredi|destek).*(?:konut|daire)","bilgi-1"],["kira.*(?:kaç ay|ne kadar sürer)","bilgi-12"],["yarısı bizden.*(?:son tarih|ne zaman|başvuru)","bilgi-13"],["tuğla yapıştırıcı","malzeme-3"],["seramik yapıştırıcı","malzeme-12"],["dış cephe boya","malzeme-9"],["taşınma (?:yardımı|desteği)|tahliye desteği","bilgi-0"],["yarısı bizden.*(?:ne kadar|hibe|kredi|destek)|^yarısı bizden$","bilgi-1"],["kira (?:yardımı|desteği).*|.*kira (?:yardımı|desteği)","bilgi-2"],["(?:bina|imar) çapı|imar durumu belgesi","bilgi-3"],["(?:imar planı|taks|kaks|task|kask|emsal).*(?:nasıl|nereden|öğren|alınır)","bilgi-4"],["^(?:taks|task)(?: nedir| ne demek)?$","bilgi-5"],["^(?:kaks|kask|emsal)(?: nedir| ne demek)?$","bilgi-6"],["çekme mesafesi|bahçe mesafesi","bilgi-7"],["plan notu","bilgi-8"],["riskli yapı.*(?:tespit|nasıl)|karot","bilgi-9"],["iskan|yapı kullanım izin","bilgi-10"],["(?:inşaat|yapı) ruhsatı","bilgi-11"],["kira.*(?:kaç ay|ne kadar sürer)","bilgi-12"],["yarısı bizden.*(?:son tarih|ne zaman|başvuru)","bilgi-13"],["kumtaş.*(?:faaliyet|işleri|ne iş|hizmet|referans)","bilgi-14"],["^(?:sen kimsin|kendini tanıt|sen nesin)$","bilgi-15"],["inşaat demiri|hangi demir","malzeme-0"],["hazır beton|hangi beton","malzeme-1"],["(?:hangi|marka|kullan).{0,25}tuğla|tuğla markası","malzeme-2"],["tuğla yapıştırıcı","malzeme-3"],["mantolama|taş yünü","malzeme-4"],["saten alçı|kaba alçı","malzeme-5"],["iç cephe boya","malzeme-6"],["tavan boya","malzeme-7"],["dış cephe kompozit","malzeme-8"],["dış cephe boya","malzeme-9"],["pvc|pimapen|pencere markası","malzeme-10"],["seramik markası|hangi seramik","malzeme-11"],["seramik yapıştırıcı","malzeme-12"],["parke","malzeme-13"],["kombi","malzeme-14"],["yerden ısıtma","malzeme-15"],["klima|ankastre","malzeme-16"],["iç kapı","malzeme-17"],["armatür|lavabo|klozet","malzeme-18"],["elektrik malzeme","malzeme-19"],["sıhhi tesisat|sessiz boru","malzeme-20"],["diafon","malzeme-21"],["çelik kapı","malzeme-22"],["asansör","malzeme-23"],["merdiven|sahanlık","malzeme-24"],["cephe aydınlatma","malzeme-25"],["mutfak","malzeme-26"]].find(([pattern])=>new RegExp(pattern,'u').test(spokenCommand));
 if(knowledgeMatch&&siteSpeech[knowledgeMatch[1]]){react('agree',siteSpeech[knowledgeMatch[1]]);return;}
@@ -1303,7 +1317,10 @@ function startSpeech(){
   const normalized=normalizeYakutCommand(candidate);
   const wakeAcceptedUntil=yakutWakeUntil;
   const addressed=/^(?:hey )?yakut(?: |$)/.test(normalized);
-  if(!addressed&&Date.now()>yakutWakeUntil&&isYakutOwnVoice(candidate))return false;
+  const active=speaking||processingSpeech||yakutAudioPlaying||yakutVoice?.playing||yakutDeferredSpeech;
+  const paused=Boolean(yakutVoice?.paused);
+  const possibleEcho=active||(speechStartedAt>0&&speechStartedAt<=yakutSpeechEndedAt)||Date.now()-yakutSpeechEndedAt<500;
+  if(possibleEcho&&!addressed&&Date.now()>wakeAcceptedUntil&&isYakutOwnVoice(candidate))return false;
   // A pending spoken page offer permits its own exact answers without a wake word.
   if(!speaking&&!processingSpeech&&!yakutVoice?.playing&&!yakutVoice?.paused&&handleYakutOfferAnswer(candidate)){
    yakutWakeUntil=0;acceptedInput=true;return true;
@@ -1313,7 +1330,7 @@ function startSpeech(){
    return navigateFromRecognition(candidate);
   }
   if(addressed){
-   const rest=candidate.replace(/^\s*(?:hey\s+)?yakut[\s,.:!?-]*/i,'').trim();
+   const rest=normalized.replace(/^(?:hey )?yakut(?: |$)/,'');
    if(!rest||/^(?:dinle|konuş)$/.test(normalizeYakutCommand(rest))){
     stopYakutAnswer();yakutWakeUntil=Date.now()+12000;acceptedInput=true;
     talk.textContent='🟢 Dinliyorum';
@@ -1325,16 +1342,14 @@ function startSpeech(){
    if(speaking||processingSpeech||yakutVoice?.paused)stopYakutAnswer();
    candidate=rest;
   }else{
-   if(Date.now()>yakutWakeUntil)return false;
-   if(speaking||processingSpeech||yakutAudioPlaying||yakutVoice?.paused)stopYakutAnswer();
+   if((active||paused)&&Date.now()>wakeAcceptedUntil&&!yakutMotionCommand(normalized))return false;
+   if(active||paused)stopYakutAnswer();
    yakutWakeUntil=0;
   }
   if(dispatchYakutControl([[{transcript:candidate}]])){acceptedInput=true;emptyRecognitionCount=0;micRestartAt=0;return true;}
   if(navigateFromRecognition(candidate)){acceptedInput=true;traceMic('Sayfa komutu (öncelikli): '+candidate);return true;}
   if(yakutVoice?.paused){traceMic('Bekleme modu: diğer konuşma yok sayıldı');return false;}
   if(speaking||processingSpeech)return false;
-  const possibleEcho=speechStartedAt?speechStartedAt<=yakutSpeechEndedAt:Date.now()-yakutSpeechEndedAt<3500;
-  if(possibleEcho&&!addressed&&Date.now()>wakeAcceptedUntil&&isYakutOwnVoice(candidate))return false;
   acceptedInput=true;
   if(isYakutRepeatedUtterance(candidate,speechStartedAt))return false;
   if(yakutVoice?.paused){if(isYakutOwnVoice(candidate))return false;stopYakutAnswer();}
@@ -1404,10 +1419,10 @@ function startSpeech(){
     traceMic('Kurumsal: yeni kontrol için temiz dinleme');return;
    }
   }
-  // Only exact playback controls bypass the wake word. Other speech is gated at submit.
+  // During playback accept deliberate interruptions and suppress unrelated speech.
   if(!changed.length)return;
   const heard=normalizeYakutCommand(results.slice(nextResultIndex).map(r=>r[0]?.transcript||'').join(' '));
-  if((answerInProgress||wasPaused)&&Date.now()>yakutWakeUntil&&! /^(?:hey )?yakut(?: |$)/.test(heard)&&!isYakutHomeCommand(heard)&&!yakutPageCommand(heard)){
+  if((answerInProgress||wasPaused)&&Date.now()>yakutWakeUntil&&! /^(?:hey )?yakut(?: |$)/.test(heard)&&!isYakutHomeCommand(heard)&&!yakutPageCommand(heard)&&!yakutMotionCommand(heard)){
    if(changed.every(r=>r.isFinal))consumeResults();
    return;
   }
