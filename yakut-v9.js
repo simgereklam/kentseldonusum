@@ -87,9 +87,11 @@ const yakutModelData=fetch(url,{priority:'high'}).then(response=>{
  if(!response.ok)throw new Error('YAKUT_MODEL_HTTP_'+response.status);
  return response.arrayBuffer();
 }).catch(error=>error);
-const chestLogoUrl=new URL('yakut-mavi-amblem.jpg',url).href;
 const siteSpeech=window.yakutSiteVoice;
 const welcome=siteSpeech.welcome;
+const campaignOffer=siteSpeech['kampanya-teklif'];
+const campaignDetails=['kampanya-odeme','kampanya-sozlesme','kampanya-dahil'].map(key=>siteSpeech[key]);
+let campaignPending=false;
 // Discard the old assistant's stale greeting flag once after migrating to Gemini-only audio.
 try{
  if(sessionStorage.getItem('yakutGeminiOnlyMigration')!=='2'){
@@ -100,7 +102,7 @@ try{
 
 const yakutVoiceReady=new Promise(resolve=>{
  const script=document.createElement('script');
- script.src=new URL('yakut-gemini-voice.js?v=page-offer-20261201',document.currentScript.src).href;
+ script.src=new URL('yakut-gemini-voice.js?v=kampanya-20261207',document.currentScript.src).href;
  script.onload=()=>resolve(window.YakutGeminiVoice?new window.YakutGeminiVoice({
   endpoint:document.querySelector('meta[name="yakut-chat-endpoint"]')?.content||
   'https://kumtas-yakut-chat.simgereklam.workers.dev/chat',
@@ -226,7 +228,7 @@ function onYakutSoundReady(){
   speaking=false;yakutIsGreetingWalking=false;
   speak(...answer);return;
  }
- if(characterRendered&&getYakutCurrentPage()==='index.html'&&!yakutGreetingRequested&&!speaking&&!processingSpeech){
+ if(characterRendered&&!yakutAddressPending&&!yakutPendingPageSpeech&&!yakutGreetingRequested&&!speaking&&!processingSpeech){
   yakutGreetingRequested=true;
   if(model&&Math.abs(posX-yakutAutoPlace())>12)moveTo(yakutAutoPlace());
   yakutGreetingInProgress=true;
@@ -235,10 +237,11 @@ function onYakutSoundReady(){
   speak(welcome);return;
  }
  if(yakutAddressPending&&!speaking){
+  yakutGreetingRequested=true;
   yakutAddressPending=false;
   react('agree',yakutContact.address,'center');return;
  }
- if(yakutPendingPageSpeech&&!speaking){offerYakutPage();return;}
+ if(yakutPendingPageSpeech&&!speaking){yakutGreetingRequested=true;offerYakutPage();return;}
  if(!speaking&&!processingSpeech&&!yakutIsGreetingWalking)queueListen(0);
 }
 function beginYakutVisit(){
@@ -307,9 +310,13 @@ async function speak(text,{external=false}={}){
   }
   queueListen(0);
   playbackAttempted=true;
-  const ok=await voice.speak(parts,{recordedOnly:!external});
+  const offerCampaign=greeting&&Boolean(campaignOffer);
+  const recordingParts=offerCampaign?[...parts,campaignOffer]:parts;
+  if(offerCampaign)yakutCurrentPrompt=recordingParts.join(' ');
+  const ok=await voice.speak(recordingParts,{recordedOnly:!external,mp3Only:offerCampaign||parts[0]===campaignDetails[0]});
   if(turn!==yakutVoiceGeneration)return;
   if(ok&&greeting){
+   campaignPending=offerCampaign;
    try{sessionStorage.setItem('yakutGreeted','1')}catch(_){}
   }else if(!ok&&greeting){yakutGreetingRequested=false;}
  }catch(error){console.warn('Yakut Emel ses:',error);}
@@ -602,6 +609,7 @@ function prepareYakutPageOffer(){
 function offerYakutPage(){
  if(!ready||!yakutPageOfferPending||yakutOfferSpoken||speaking||yakutIsGreetingWalking||!audioUnlocked)return;
  yakutOfferSpoken=true;
+ campaignPending=false;
  const page=getYakutCurrentPage();
  if(yakutPendingPageSpeech){
   yakutPendingPageSpeech=false;
@@ -625,16 +633,17 @@ function offerYakutPage(){
  react('agree',offer,'left');
 }
 function handleYakutOfferAnswer(t){
- if(!yakutPageOfferPending||!yakutOfferSpoken)return false;
+ if(!campaignPending&&(!yakutPageOfferPending||!yakutOfferSpoken))return false;
  const normalized=normalizeYakutCommand(t).replace(/^(?:yakut|asistan)\s+/,'').replace(/\s+lütfen$/,'').trim();
- if(/^(?:isteriz|istiyoruz|evet isteriz|evet istiyoruz|evet isterim|isteriz ver|isterim ver|verin|anlatın|bilgi verin|bilgi almak isteriz|bilgi almak isterim|evet verin|evet anlatın|ver|tamam ver|evet ver|evet evet ver|olur ver|evet|peki|tamam|olur tabii|evet anlatır mısın|isterim|evet istiyorum|evet anlat|evet bilgi ver|istiyorum|istiyorum anlat|olur|olur anlat|olur isterim|tabii|tabii ki|tabii anlat|anlat|anlat bakalım|anlatsana|anlatır mısın|anlatabilir misin|anlatabilirsin|bilgi ver|bilgi verir misin|bilgileri anlat|bilgi almak istiyorum|dinliyorum|dinliyom|dinliyoruz|seni dinliyorum|sizi dinliyorum|dinliyorum anlat|ver ver|evet ver ver|ver istiyorum|bilgi istiyorum|bilgilendir beni|buyur|olabilir|tabii ki isterim|memnun olurum|bi anlatsana|bir anlatsana|burayı anlat|ne var bu sayfada|lütfen ver|lütfen anlat|evet lütfen|memnuniyetle|başlayabilirsin|başla|hadi anlat|buyur anlat|dinliyorum ver|dinliyom ver|dinliyorum bilgi ver|ver anlat|evet ver anlat|evet dinliyorum|evet dinliyom|evet dinliyorum ver|tamam anlat|tamam dinliyorum|tabii ver|peki ver|buyur ver|devam et|devam|anlat lütfen|ver bakalım|hadi ver|bilgi ver bakalım|anlatmanı istiyorum|bilgi vermeni istiyorum)$/.test(normalized)||/^(?:evet|olur|tabii|peki|tamam)\s+(?:anlat|anlatabilirsin|istiyorum|bilgi ver)(?:\s+bakalım)?$/.test(normalized)){
+ if(/^(?:evet|ver|anlat|istiyorum|isterim|dinliyorum)(?: (?:evet|ver|anlat|istiyorum|isterim|dinliyorum))*$/.test(normalized)||/^(?:isteriz|istiyoruz|evet isteriz|evet istiyoruz|evet isterim|isteriz ver|isterim ver|verin|anlatın|bilgi verin|bilgi almak isteriz|bilgi almak isterim|evet verin|evet anlatın|ver|tamam ver|evet ver|evet evet ver|olur ver|evet|peki|tamam|olur tabii|evet anlatır mısın|isterim|evet istiyorum|evet anlat|evet bilgi ver|istiyorum|istiyorum anlat|olur|olur anlat|olur isterim|tabii|tabii ki|tabii anlat|anlat|anlat bakalım|anlatsana|anlatır mısın|anlatabilir misin|anlatabilirsin|bilgi ver|bilgi verir misin|bilgileri anlat|bilgi almak istiyorum|dinliyorum|dinliyom|dinliyoruz|seni dinliyorum|sizi dinliyorum|dinliyorum anlat|ver ver|evet ver ver|ver istiyorum|bilgi istiyorum|bilgilendir beni|buyur|olabilir|tabii ki isterim|memnun olurum|bi anlatsana|bir anlatsana|burayı anlat|ne var bu sayfada|lütfen ver|lütfen anlat|evet lütfen|memnuniyetle|başlayabilirsin|başla|hadi anlat|buyur anlat|dinliyorum ver|dinliyom ver|dinliyorum bilgi ver|ver anlat|evet ver anlat|evet dinliyorum|evet dinliyom|evet dinliyorum ver|tamam anlat|tamam dinliyorum|tabii ver|peki ver|buyur ver|devam et|devam|anlat lütfen|ver bakalım|hadi ver|bilgi ver bakalım|anlatmanı istiyorum|bilgi vermeni istiyorum)$/.test(normalized)||/^(?:evet|olur|tabii|peki|tamam)\s+(?:anlat|anlatabilirsin|istiyorum|bilgi ver)(?:\s+bakalım)?$/.test(normalized)){
   yakutPageOfferPending=false;yakutOfferSpoken=false;
-  yakutSpeakCurrentPage();
+  if(campaignPending){campaignPending=false;react('agree',campaignDetails);}
+  else yakutSpeakCurrentPage();
   return true;
  }
  if(/^(?:olmaz|verme|hayır verme|hayır olmaz|hayır|hayır istemiyorum|hayır istemem|istemiyorum|istemiyorum teşekkürler|gerek yok|şimdilik hayır|sonra|daha sonra|şimdi değil|hayır teşekkürler|istemem|yok teşekkürler|hayır sağ ol|hayır gerek yok|yok istemiyorum|şimdilik gerek yok)$/.test(normalized)){
   yakutPageOfferPending=false;yakutOfferSpoken=false;
-  react('agree',siteSpeech['sayfa-ret'],'left');
+  campaignPending=false;react('agree',siteSpeech['sayfa-ret'],'left');
   return true;
  }
  return false;
@@ -930,6 +939,7 @@ async function startPersistentMobile(){
  const res=await fetch('https://kumtas-yakut-chat.simgereklam.workers.dev/stop-stt',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({audio:btoa(raw)}),signal:c.abort.signal});
  if(!res.ok){traceMic('Test STT HTTP '+res.status);return;}
  const t=String((await res.json()).text||'').trim();if(persistentMic!==c||!t)return;
+ if(!speaking&&!processingSpeech&&!yakutVoice?.paused&&handleYakutOfferAnswer(t))return;
  if((speaking||yakutAudioPlaying||Date.now()-yakutSpeechEndedAt<500)&&isYakutOwnVoice(t))return;
  traceMic('Test algılama: '+t);
  if(dispatchYakutControl([[{transcript:t}]]))return;
@@ -1082,6 +1092,9 @@ if(navigateFromRecognition(command))return;
 if(isYakutStopCommand(command)){stopYakutAnswer();return}
  yakutAddressPending=false;
  try{sessionStorage.removeItem('yakutAddressPending')}catch(_){}
+if(handleYakutOfferAnswer(command))return;
+campaignPending=false;
+if(/^(?:(?:yakut|bana|şirketinizin|kumtaş|kentsel dönüşüm) )*(?:kampanya|kampanyayı|kampanyanızı|kampanyanız|kampanyanızın şartları)(?: hakkında)?(?: bilgi ver| anlat| nedir| neler)?$/.test(command)){react('agree',campaignDetails);return;}
 const motionCommand=yakutMotionCommand(command);
 if(motionCommand){
  if(!model){traceMic('Hareket için model yüklenemedi');return;}
@@ -1320,11 +1333,12 @@ function startSpeech(){
   const active=speaking||processingSpeech||yakutAudioPlaying||yakutVoice?.playing||yakutDeferredSpeech;
   const paused=Boolean(yakutVoice?.paused);
   const possibleEcho=active||(speechStartedAt>0&&speechStartedAt<=yakutSpeechEndedAt)||Date.now()-yakutSpeechEndedAt<500;
-  if(possibleEcho&&!addressed&&Date.now()>wakeAcceptedUntil&&isYakutOwnVoice(candidate))return false;
+
   // A pending spoken page offer permits its own exact answers without a wake word.
   if(!speaking&&!processingSpeech&&!yakutVoice?.playing&&!yakutVoice?.paused&&handleYakutOfferAnswer(candidate)){
    yakutWakeUntil=0;acceptedInput=true;return true;
   }
+  if(possibleEcho&&!addressed&&Date.now()>wakeAcceptedUntil&&isYakutOwnVoice(candidate))return false;
   if(!addressed&&(isYakutHomeCommand(normalized)||yakutPageCommand(normalized))){
    yakutWakeUntil=0;acceptedInput=true;
    return navigateFromRecognition(candidate);
@@ -1515,7 +1529,7 @@ close.textContent=hidden?'Göster':'✕';talk.style.setProperty('display','none'
 };
 window.addEventListener('resize',()=>{posX=Math.max(-stage.offsetWidth,Math.min(posX,innerWidth-stage.offsetWidth));targetX=Math.max(0,Math.min(targetX,innerWidth-stage.offsetWidth));positionStage()});
 function addYakutChestLogo() {
- const chest = model.getObjectByName('mixamorigSpine2');
+ const chest = model.getObjectByName('Spine02') || model.getObjectByName('mixamorigSpine2');
  if (!chest) return;
  const artwork = document.createElement('canvas');
  artwork.width = 400;
@@ -1546,26 +1560,19 @@ function addYakutChestLogo() {
  logo.frustumCulled = false;
  model.add(logo);
  chest.attach(logo);
- const source = new Image();
- source.onload = () => {
-  paint.drawImage(source, 942, 86, 133, 183, 170, 5, 60, 82);
-  const pixels = paint.getImageData(0, 0, artwork.width, artwork.height);
-  for (let i = 0; i < pixels.data.length; i += 4) {
-   pixels.data[i + 3] *= 1 - pixels.data[i] / 255;
-   pixels.data[i] = 0;
-   pixels.data[i + 1] = 75;
-   pixels.data[i + 2] = 194;
-  }
-  paint.putImageData(pixels, 0, 0);
-  paint.fillStyle = '#003780';
-  paint.font = '800 112px Arial, sans-serif';
-  paint.textAlign = 'center';
-  paint.textBaseline = 'alphabetic';
-  paint.fillText('KUMTAŞ', 200, 213, 390);
-  paint.fillText('İNŞAAT', 200, 335, 390);
-  texture.needsUpdate = true;
- };
- source.src = chestLogoUrl;
+ // Use the same vector artwork as the site header, with a stacked wordmark for the chest.
+ const emblem = new Path2D('M0 68 29 49V175H0ZM37 27 75 0V99L84 92V42L124 68 75 109V140L105 175H37ZM92 124 123 99V161Z');
+ paint.fillStyle = '#0755a6';
+ paint.save();
+ paint.translate(144, 8);
+ paint.scale(.9, .9);
+ paint.fill(emblem);
+ paint.restore();
+ paint.font = 'bold 78px Arial, sans-serif';
+ paint.textAlign = 'center';
+ paint.fillText('KUMTAŞ', 200, 246, 376);
+ paint.fillText('İNŞAAT', 200, 326, 376);
+ texture.needsUpdate = true;
 }
 
 function startYakutSession(){
