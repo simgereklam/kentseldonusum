@@ -7,6 +7,7 @@ window.yakutSiteVoice = Object.freeze({
   "kampanya-odeme": "Kumtaş İnşaat olarak peşin ödediğiniz tutara yüzde yirmi indirim uyguluyoruz. Kalan ödemeyi on iki taksite bölüyoruz.",
   "kampanya-sozlesme": "İnşaata başlamadan önce avukatınız eşliğinde noterde sözleşme imzalıyor, net fiyatımızı belirliyor ve teminatımızı veriyoruz. Sözleşme sonrasında ek ödeme talep etmiyor, TEFE TÜFE farkı almıyoruz.",
   "kampanya-dahil": "Fore kazık uygulaması, mutfağınız için ankastre set, salonunuz için klima ve tüm dairelerde yerden ısıtma sistemini teklifimize dahil ediyoruz. Yerden ısıtmayla evinizin her odasında ısının dengeli dağılmasını sağlıyoruz.",
+  "sayfa-merhaba": "Merhaba.",
   "sayfa-teklif": "Size sayfa hakkında bilgi vermemi ister misiniz?",
   "sayfa-ret": "Tamam. Ne zaman isterseniz Yakut diye seslenin, yardımcı olurum.",
   "welcome": "Merhaba, hoş geldiniz. Ben Kumtaş İnşaat dijital asistanınız Yakut. Sizin için ne yapabilirim?",
