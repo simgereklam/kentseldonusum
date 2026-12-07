@@ -1640,8 +1640,8 @@ let lastCanvasWidth=0,lastCanvasHeight=0;
 let blinkTime=0,blinkAt=2.5,blinkPhase=0;
 const speakingArms=[];
 model.traverse(bone=>{
- if(bone.isBone&&/(?:Left|Right)(?:ForeArm|Hand)$/.test(bone.name))
-  speakingArms.push({bone,pose:bone.quaternion.clone(),side:bone.name.includes('Left')?1:-1});
+ if(bone.isBone&&/^(?:L_Upperarm|R_Upperarm|(?:Left|Right)Arm)$/.test(bone.name))
+  speakingArms.push({bone,pose:bone.quaternion.clone(),side:/^(?:L_|Left)/.test(bone.name)?1:-1});
 });
 const gestureAxis=new THREE.Vector3(0,0,1),gestureTurn=new THREE.Quaternion();
 let gestureTime=0,gestureLevel=0;
@@ -1659,13 +1659,26 @@ if(!hidden){
 mixer.update(dt);
 if(headBone){headPose.copy(headBone.quaternion);const tilt=current===clips.bow?35:5;headBone.quaternion.multiply(headTilt.setFromAxisAngle(headAxis,THREE.MathUtils.degToRad(tilt)));}
 gestureTime+=dt;
-gestureLevel=0;
+gestureLevel=THREE.MathUtils.damp(gestureLevel,yakutAudioPlaying&&phase==='idle'&&!yakutGreetingInProgress?1:0,5,dt);
 for(const {bone,pose,side} of speakingArms){
  pose.copy(bone.quaternion);
- const angle=side*gestureLevel*.11*Math.sin(gestureTime*3+side);
- bone.quaternion.multiply(gestureTurn.setFromAxisAngle(gestureAxis,angle));
+ if(gestureLevel<.001||!bone.parent)continue;
+ const child=bone.children.find(b=>b.isBone&&/Forearm|ForeArm/i.test(b.name));
+ if(!child)continue;
+ const from=child.getWorldPosition(new THREE.Vector3()).sub(bone.getWorldPosition(new THREE.Vector3())).normalize();
+ const right=new THREE.Vector3(1,0,0).applyQuaternion(model.getWorldQuaternion(new THREE.Quaternion()));
+ if(from.dot(right)*side<0)right.negate();
+ // Determine outward direction from shoulder position relative to model center.
+ const shoulder=bone.getWorldPosition(new THREE.Vector3()).sub(model.getWorldPosition(new THREE.Vector3()));
+ right.set(1,0,0).applyQuaternion(model.getWorldQuaternion(new THREE.Quaternion()));
+ if(shoulder.dot(right)<0)right.negate();
+ const amount=gestureLevel*(.32+.16*(.5+.5*Math.sin(gestureTime*2.1+side*.35)));
+ const to=from.clone().lerp(right,amount).normalize();
+ const parentInverse=bone.parent.getWorldQuaternion(new THREE.Quaternion()).invert();
+ from.applyQuaternion(parentInverse);to.applyQuaternion(parentInverse);
+ bone.quaternion.premultiply(gestureTurn.setFromUnitVectors(from,to));
 }
-// Keep the authored wait pose during speech; opening greeting remains explicit.
+// Preserve authored greeting and other explicit gestures.
 if(phase==='walking'){
 const step=(innerWidth<650?65:105)*dt;
 if(Math.abs(targetX-posX)<=step){posX=targetX;phase='idle';model.rotation.y=0;play('wait');walkTimer=0;
