@@ -147,7 +147,7 @@ document.addEventListener('DOMContentLoaded', function(){
   }
   try{
    if(!window.yakutSiteVoice)await loadScript('yakut-site-voice.js?v=kampanya-20261207');
-   if(!window.__yakutV9)await loadScript('yakut-v9.js?v=android-kampanya-20261207');
+   if(!window.__yakutV9)await loadScript('yakut-v9.js?v=android-kws-d27e1be0');
   }catch(error){console.warn('Android Yakut yüklenemedi.',error);}
  }
  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',loadAndroidYakut,{once:true});
