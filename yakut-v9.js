@@ -179,7 +179,7 @@ function onYakutSoundReady(){
   speaking=false;yakutIsGreetingWalking=false;
   speak(...answer);return;
  }
- if((characterRendered||androidVoiceOnly)&&!yakutAddressPending&&!yakutPendingPageSpeech&&!yakutGreetingRequested&&!speaking&&!processingSpeech){
+ if(getYakutCurrentPage()==='index.html'&&(characterRendered||androidVoiceOnly)&&!yakutAddressPending&&!yakutPendingPageSpeech&&!yakutGreetingRequested&&!speaking&&!processingSpeech){
   yakutGreetingRequested=true;
   if(model&&Math.abs(posX-yakutAutoPlace())>12)moveTo(yakutAutoPlace());
   yakutGreetingInProgress=true;
@@ -247,7 +247,7 @@ async function speak(text,{external=false}={}){
  stopYakutAudioOutput();
  yakutCurrentPrompt=prompt;speaking=true;yakutAudioPlaying=false;
  const turn=++yakutVoiceGeneration;
- const greeting=prompt===welcome;
+ const greeting=prompt===welcome&&getYakutCurrentPage()==='index.html';
  let playbackAttempted=false;
  try{
   const voice=await yakutVoiceReady;
@@ -342,7 +342,7 @@ function completeYakutOpening(){
  yakutOpeningBow=false;
  try{sessionStorage.setItem('yakutGreeted','1');sessionStorage.setItem('yakutVisited','1')}catch(_){}
  phase='idle';play('wait');
- speak(welcome);
+ onYakutSoundReady();
 }
 function moveTo(x){if(!model)return;targetX=Math.max(0,Math.min(x,innerWidth-stage.offsetWidth));if(!reduced&&Math.abs(targetX-posX)>1){phase='walking';turnRight=targetX>posX;model.rotation.y=turnRight?Math.PI/2:-Math.PI/2;const gait=Object.keys(clips).find(n=>/^(walk|walk_\d+|walking)$/i.test(n))||Object.keys(clips).find(n=>/walk|yürü/i.test(n));if(gait)play(gait,false,1);else{targetX=posX;phase='idle';play('wait')}}else{posX=targetX;positionStage();phase='idle';play('wait')}}
 let pendingSpeechGesture=null;
@@ -554,6 +554,7 @@ function collectYakutPageSpeech(){
  }
  return summary.join(' ');
 }
+function asksCurrentPage(command){return /(?:hangi sayfadayız|hangi sayfadasın|hangi sayfadayım|bu sayfanın adı|şu an neredeyiz)/.test(command);}
 function yakutPageIntro(path){
  return path==='index.html'?'Ana sayfadayız.':yakutPageName(path)+' sayfasındayız.';
 }
@@ -570,21 +571,7 @@ function offerYakutPage(){
  if(yakutPendingPageSpeech){
   yakutPendingPageSpeech=false;
  }
- const topics={
-  'index.html':'Size Kumtaş İnşaat hakkında bilgi vermemi ister misiniz?',
-  'kurumsal.html':'',
-  'kentsel-donusum.html':'Size kentsel dönüşüm hakkında bilgi vermemi ister misiniz?',
-  'hizmetlerimiz.html':'Size hizmetlerimiz hakkında bilgi vermemi ister misiniz?',
-  'projelerimiz.html':'Size projelerimiz hakkında bilgi vermemi ister misiniz?',
-  'bolgeler.html':'Size hizmet verdiğimiz bölgeler hakkında bilgi vermemi ister misiniz?',
-  'bolgelerimiz.html':'Size hizmet bölgelerimiz hakkında bilgi vermemi ister misiniz?',
-  'sss.html':'Size sık sorulan sorular hakkında bilgi vermemi ister misiniz?',
-  'imar-plani.html':'Size imar planları hakkında bilgi vermemi ister misiniz?',
-  'malzeme-listesi.html':'Size kullandığımız malzemeler hakkında bilgi vermemi ister misiniz?',
-  'iletisim.html':'Size iletişim bilgilerimizi vermemi ister misiniz?',
-  'basvuru.html':'Size başvuru süreci hakkında bilgi vermemi ister misiniz?'
- };
- const offer=[yakutPageIntro(page),topics[page]||('Size '+yakutPageName(page)+' hakkında bilgi vermemi ister misiniz?')];
+ const offer=[siteSpeech['sayfa-merhaba']||'Merhaba.',yakutPageIntro(page),siteSpeech['sayfa-teklif']];
  yakutLastOfferAt=Date.now();
  react('agree',offer,'left');
 }
@@ -726,8 +713,6 @@ function openYakutPage(path,narrate=false){
  if(current===path){if(narrate)yakutSpeakCurrentPage();queueListen(0);return true}
  try{
   sessionStorage.setItem('yakutVisited','1');
-  if(path!=='index.html')sessionStorage.setItem('yakutPageOffer','anlat:'+path);
-  else sessionStorage.removeItem('yakutPageOffer');
  }catch(e){console.warn('YAKUT sayfa geçişi:',e)}
  const freshPage=new URL(path,location.origin+'/');freshPage.searchParams.set('_fresh',Date.now().toString());location.assign(freshPage.href);
  return true;
@@ -912,7 +897,7 @@ async function startPersistentMobile(){
  traceMic('Test algılama: '+t);
  if(dispatchYakutControl([[{transcript:t}]]))return;
  if(navigateFromRecognition(t))return;
- if(yakutMotionCommand(normalizeYakutCommand(t))&&(speaking||processingSpeech||yakutVoice?.paused))stopYakutAnswer();
+ if((yakutMotionCommand(normalizeYakutCommand(t))||asksCurrentPage(normalizeYakutCommand(t)))&&(speaking||processingSpeech||yakutVoice?.paused))stopYakutAnswer();
  if(!speaking&&!processingSpeech&&!yakutVoice?.paused)await handle(t);
  }catch(e){traceMic('Test STT: '+e.name);}finally{busy=false;}
  };
@@ -976,6 +961,9 @@ function yakutReplyGesture(text){
  return null;
 }
 function beginYakutAudioPlayback(){
+ if(yakutCurrentPrompt===welcome&&getYakutCurrentPage()==='index.html'){
+  try{sessionStorage.setItem('yakutHomeWelcomePlayed','1')}catch(_){}
+ }
  if(model&&phase==='walking'&&!yakutIsGreetingWalking){targetX=posX;phase='idle';walkTimer=0;model.rotation.y=0;play('wait');}
  traceMic('Ses başladı; mikrofon: '+(recognition?'aktif veya açılıyor':'kapalı'));
  if(listenEnabled&&!recognition){micRestartAt=0;queueListen(0);}
@@ -1093,7 +1081,7 @@ if(!routeQuestion&&yakutIsAddressCommand(spokenCommand)){
 if(/^(?:yakut\s+)?(?:hayır|istemiyorum|bir şey istemiyorum|yardım istemiyorum|gerek yok|şimdilik gerek yok|sonra|şimdi değil)(?:\s+teşekkürler)?$/.test(command)){yakutScenario=null;cancelYakutSpeech();yakutPageOfferPending=false;return}
 if(/^(?:yakut|yakut dinle)$/.test(command)) {react('agree',siteSpeech.dinliyorum);return;}
 if(isYakutHomeCommand(command)||isYakutHomeCommand(spokenCommand))return openYakutPage('index.html');
-if(/(?:hangi sayfadayız|hangi sayfadasın|hangi sayfadayım|bu sayfanın adı|şu an neredeyiz)/.test(command)){
+if(asksCurrentPage(command)){
  react('agree',yakutPageIntro(getYakutCurrentPage()).trim());return;
 }
 if(yakutScenario?.waiting==='district'&&Object.hasOwn(yakutDistrictPages,command)){react('agree',yakutScenarioAnswer(q));return;}
@@ -1324,7 +1312,7 @@ function startSpeech(){
    if(speaking||processingSpeech||yakutVoice?.paused)stopYakutAnswer();
    candidate=rest;
   }else{
-   if((active||paused)&&Date.now()>wakeAcceptedUntil&&!yakutMotionCommand(normalized))return false;
+   if((active||paused)&&Date.now()>wakeAcceptedUntil&&!yakutMotionCommand(normalized)&&!asksCurrentPage(normalized))return false;
    if(active||paused)stopYakutAnswer();
    yakutWakeUntil=0;
   }
@@ -1415,7 +1403,7 @@ function startSpeech(){
     waitForSentenceEnd();return;
    }
   }
-  if((answerInProgress||wasPaused)&&Date.now()>yakutWakeUntil&&! /^(?:hey )?yakut(?: |$)/.test(heard)&&!isYakutHomeCommand(heard)&&!yakutPageCommand(heard)&&!yakutMotionCommand(heard)){
+  if((answerInProgress||wasPaused)&&Date.now()>yakutWakeUntil&&! /^(?:hey )?yakut(?: |$)/.test(heard)&&!isYakutHomeCommand(heard)&&!yakutPageCommand(heard)&&!yakutMotionCommand(heard)&&!asksCurrentPage(heard)){
    finalText='';interimText='';
    if(changed.every(r=>r.isFinal))consumeResults();
    return;
@@ -1566,19 +1554,14 @@ function startYakutSession(){
  ready=true;
  try{setupYakutHelp()}catch(error){console.warn("Yakut rehberi:",error)}
  listenEnabled=true;
- yakutPageOfferPending=false;
+ const page=getYakutCurrentPage();
  try{
-  if(!yakutFreshReload&&sessionStorage.getItem('yakutGreeted')==='1'){
-   openingSpoken=true;openingGreeted=true;yakutFirstGreetingDone=true;
-  }
-  const page=getYakutCurrentPage();
+  yakutGreetingRequested=page==='index.html'&&sessionStorage.getItem('yakutHomeWelcomePlayed')==='1';
   yakutAddressPending=page==='iletisim.html'&&sessionStorage.getItem('yakutAddressPending')==='1';
   sessionStorage.removeItem('yakutAddressPending');
-  const pageOffer=sessionStorage.getItem('yakutPageOffer');
-  sessionStorage.removeItem('yakutPageOffer');
-  yakutPendingPageSpeech=pageOffer==='anlat:'+page;
-  yakutPageOfferPending=yakutPendingPageSpeech;
- }catch(e){}
+ }catch(_){}
+ yakutPendingPageSpeech=page!=='index.html'&&!yakutAddressPending;
+ yakutPageOfferPending=yakutPendingPageSpeech;
  // Start Aoede as early as the browser allows, without pausing recognition.
  resumeYakutSound();
  if(audioUnlocked||restoreYakutActivation())queueListen(0);
@@ -1590,6 +1573,10 @@ window.addEventListener('pagehide',()=>{
 });
 window.addEventListener('pageshow',event=>{
  if(!event.persisted)return;
+ campaignPending=false;
+ yakutPendingPageSpeech=getYakutCurrentPage()!=='index.html';
+ yakutPageOfferPending=yakutPendingPageSpeech;yakutOfferSpoken=false;
+ if(!yakutPendingPageSpeech){try{yakutGreetingRequested=sessionStorage.getItem('yakutHomeWelcomePlayed')==='1'}catch(_){}}
  listenEnabled=true;
  if(yakutGreetingInProgress){
   yakutGreetingInProgress=false;yakutOpeningBow=false;moveTo(yakutAutoPlace());
