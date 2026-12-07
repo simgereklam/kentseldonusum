@@ -28,7 +28,7 @@ if(/iPhone|iPad|iPod/i.test(navigator.userAgent)||(navigator.platform==='MacInte
  return;
 }
 
-let persistentMobileTest=androidWeb&&!(window.SpeechRecognition||window.webkitSpeechRecognition);
+let persistentMobileTest=androidWeb&&Boolean(navigator.mediaDevices?.getUserMedia);
 
 const url=new URL('Yakut_Yuz.glb?v=5e574b84',document.currentScript.src).href;
 const yakutFreshReload=performance.getEntriesByType('navigation')?.[0]?.type==='reload';
@@ -880,7 +880,7 @@ async function startPersistentMobile(){
  if(persistentMic||!listenEnabled||hidden||document.hidden)return;
  const c={abort:new AbortController()};persistentMic=c;
  try{
- const stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:false,channelCount:1}});
+ const stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:androidWeb,channelCount:1}});
  if(persistentMic!==c){stream.getTracks().forEach(t=>t.stop());return;}c.stream=stream;
  const ctx=new (window.AudioContext||window.webkitAudioContext)();c.ctx=ctx;await ctx.resume();
  const source=ctx.createMediaStreamSource(stream),node=ctx.createScriptProcessor(2048,1,1),mute=ctx.createGain();mute.gain.value=0;source.connect(node);node.connect(mute);mute.connect(ctx.destination);
@@ -890,8 +890,8 @@ async function startPersistentMobile(){
  node.onaudioprocess=async e=>{
  if(persistentMic!==c||!listenEnabled||document.hidden||busy)return;
  const a=new Float32Array(e.inputBuffer.getChannelData(0));let sum=0;for(const x of a)sum+=x*x;
- const voice=Math.sqrt(sum/a.length)>0.018;
- if(!count&&!voice){lead.push(a);leadCount+=a.length;while(leadCount>ctx.sampleRate*.2&&lead.length>1)leadCount-=lead.shift().length;return;}
+ const voice=Math.sqrt(sum/a.length)>(androidWeb?0.009:0.018);
+ if(!count&&!voice){lead.push(a);leadCount+=a.length;while(leadCount>ctx.sampleRate*(androidWeb?.5:.2)&&lead.length>1)leadCount-=lead.shift().length;return;}
  if(!count){parts=lead;count=leadCount;lead=[];leadCount=0;}
  parts.push(a);count+=a.length;if(voice)voicedCount+=a.length;quiet=voice?0:quiet+a.length;
  if(quiet<ctx.sampleRate*.32&&count<ctx.sampleRate*3.5)return;
@@ -907,13 +907,14 @@ async function startPersistentMobile(){
  const res=await fetch('https://kumtas-yakut-chat.simgereklam.workers.dev/stop-stt',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({audio:btoa(raw)}),signal:c.abort.signal});
  if(!res.ok){traceMic('Test STT HTTP '+res.status);return;}
  const t=String((await res.json()).text||'').trim();if(persistentMic!==c||!t)return;
+ if(androidWeb&&dispatchYakutControl([[{transcript:t}]]))return;
  if(acceptSpokenOffer(t))return;
  if((speaking||yakutAudioPlaying||Date.now()-yakutSpeechEndedAt<500)&&isYakutOwnVoice(t))return;
  traceMic('Test algılama: '+t);
  if(dispatchYakutControl([[{transcript:t}]]))return;
  if(navigateFromRecognition(t))return;
  if(yakutMotionCommand(normalizeYakutCommand(t))&&(speaking||processingSpeech||yakutVoice?.paused))stopYakutAnswer();
- if(!speaking&&!processingSpeech&&!yakutVoice?.paused)await handle(t);
+ if(!speaking&&!processingSpeech&&!yakutVoice?.paused){if(androidWeb){Promise.resolve(handle(t)).catch(e=>{processingSpeech=false;traceMic('Android komut: '+e.name);});}else await handle(t);}
  }catch(e){traceMic('Test STT: '+e.name);}finally{busy=false;}
  };
  }catch(e){traceMic('Test mikrofon: '+e.name);if(persistentMic===c){stopListening();talk.textContent='🎤 Mikrofonu Aç';}}
