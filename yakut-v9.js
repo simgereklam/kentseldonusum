@@ -179,7 +179,7 @@ function onYakutSoundReady(){
   speaking=false;yakutIsGreetingWalking=false;
   speak(...answer);return;
  }
- if(getYakutCurrentPage()==='index.html'&&(characterRendered||androidVoiceOnly)&&!yakutAddressPending&&!yakutPendingPageSpeech&&!yakutGreetingRequested&&!speaking&&!processingSpeech){
+ if((characterRendered||androidVoiceOnly)&&!yakutAddressPending&&!yakutPendingPageSpeech&&!yakutGreetingRequested&&!speaking&&!processingSpeech){
   yakutGreetingRequested=true;
   if(model&&Math.abs(posX-yakutAutoPlace())>12)moveTo(yakutAutoPlace());
   yakutGreetingInProgress=true;
@@ -247,7 +247,7 @@ async function speak(text,{external=false}={}){
  stopYakutAudioOutput();
  yakutCurrentPrompt=prompt;speaking=true;yakutAudioPlaying=false;
  const turn=++yakutVoiceGeneration;
- const greeting=prompt===welcome&&getYakutCurrentPage()==='index.html';
+ const greeting=prompt===welcome;
  let playbackAttempted=false;
  try{
   const voice=await yakutVoiceReady;
@@ -342,11 +342,10 @@ function completeYakutOpening(){
  yakutOpeningBow=false;
  try{sessionStorage.setItem('yakutGreeted','1');sessionStorage.setItem('yakutVisited','1')}catch(_){}
  phase='idle';play('wait');
- onYakutSoundReady();
+ speak(welcome);
 }
 function moveTo(x){if(!model)return;targetX=Math.max(0,Math.min(x,innerWidth-stage.offsetWidth));if(!reduced&&Math.abs(targetX-posX)>1){phase='walking';turnRight=targetX>posX;model.rotation.y=turnRight?Math.PI/2:-Math.PI/2;const gait=Object.keys(clips).find(n=>/^(walk|walk_\d+|walking)$/i.test(n))||Object.keys(clips).find(n=>/walk|yürü/i.test(n));if(gait)play(gait,false,1);else{targetX=posX;phase='idle';play('wait')}}else{posX=targetX;positionStage();phase='idle';play('wait')}}
 let pendingSpeechGesture=null;
-let yakutMotionQuestion='',yakutMotionMood='explain',yakutMotionElapsed=0;
 function findYakutGesture(preferred){
  if(preferred==='bow')return Object.keys(clips).find(n=>/^(to[ _-]?bow|bow|bow_\d+|bowing|respect|selam_eğil)$/i.test(n))||Object.keys(clips).find(n=>/bow|eğil|saygı/i.test(n))||null;
  return clips[preferred]?preferred:(clips.agree?'agree':'wait');
@@ -555,7 +554,6 @@ function collectYakutPageSpeech(){
  }
  return summary.join(' ');
 }
-function asksCurrentPage(command){return /(?:hangi sayfadayız|hangi sayfadasın|hangi sayfadayım|bu sayfanın adı|şu an neredeyiz)/.test(command);}
 function yakutPageIntro(path){
  return path==='index.html'?'Ana sayfadayız.':yakutPageName(path)+' sayfasındayız.';
 }
@@ -572,7 +570,21 @@ function offerYakutPage(){
  if(yakutPendingPageSpeech){
   yakutPendingPageSpeech=false;
  }
- const offer=[siteSpeech['sayfa-merhaba']||'Merhaba.',yakutPageIntro(page),siteSpeech['sayfa-teklif']];
+ const topics={
+  'index.html':'Size Kumtaş İnşaat hakkında bilgi vermemi ister misiniz?',
+  'kurumsal.html':'',
+  'kentsel-donusum.html':'Size kentsel dönüşüm hakkında bilgi vermemi ister misiniz?',
+  'hizmetlerimiz.html':'Size hizmetlerimiz hakkında bilgi vermemi ister misiniz?',
+  'projelerimiz.html':'Size projelerimiz hakkında bilgi vermemi ister misiniz?',
+  'bolgeler.html':'Size hizmet verdiğimiz bölgeler hakkında bilgi vermemi ister misiniz?',
+  'bolgelerimiz.html':'Size hizmet bölgelerimiz hakkında bilgi vermemi ister misiniz?',
+  'sss.html':'Size sık sorulan sorular hakkında bilgi vermemi ister misiniz?',
+  'imar-plani.html':'Size imar planları hakkında bilgi vermemi ister misiniz?',
+  'malzeme-listesi.html':'Size kullandığımız malzemeler hakkında bilgi vermemi ister misiniz?',
+  'iletisim.html':'Size iletişim bilgilerimizi vermemi ister misiniz?',
+  'basvuru.html':'Size başvuru süreci hakkında bilgi vermemi ister misiniz?'
+ };
+ const offer=[yakutPageIntro(page),topics[page]||('Size '+yakutPageName(page)+' hakkında bilgi vermemi ister misiniz?')];
  yakutLastOfferAt=Date.now();
  react('agree',offer,'left');
 }
@@ -714,6 +726,8 @@ function openYakutPage(path,narrate=false){
  if(current===path){if(narrate)yakutSpeakCurrentPage();queueListen(0);return true}
  try{
   sessionStorage.setItem('yakutVisited','1');
+  if(path!=='index.html')sessionStorage.setItem('yakutPageOffer','anlat:'+path);
+  else sessionStorage.removeItem('yakutPageOffer');
  }catch(e){console.warn('YAKUT sayfa geçişi:',e)}
  const freshPage=new URL(path,location.origin+'/');freshPage.searchParams.set('_fresh',Date.now().toString());location.assign(freshPage.href);
  return true;
@@ -898,7 +912,7 @@ async function startPersistentMobile(){
  traceMic('Test algılama: '+t);
  if(dispatchYakutControl([[{transcript:t}]]))return;
  if(navigateFromRecognition(t))return;
- if((yakutMotionCommand(normalizeYakutCommand(t))||asksCurrentPage(normalizeYakutCommand(t)))&&(speaking||processingSpeech||yakutVoice?.paused))stopYakutAnswer();
+ if(yakutMotionCommand(normalizeYakutCommand(t))&&(speaking||processingSpeech||yakutVoice?.paused))stopYakutAnswer();
  if(!speaking&&!processingSpeech&&!yakutVoice?.paused)await handle(t);
  }catch(e){traceMic('Test STT: '+e.name);}finally{busy=false;}
  };
@@ -952,30 +966,21 @@ async function startStopCapture(){
 
 // Pick a single short gesture from the actual spoken reply; never animate in a loop.
 function yakutReplyGesture(text){
- const t=normalizeYakutCommand(text),q=yakutMotionQuestion;
- yakutMotionQuestion='';yakutMotionElapsed=0;
- const choose=(m,...names)=>{yakutMotionMood=m;return names.find(n=>clips[n])||null;};
- if(/(?:üzgünüm|maalesef|bulunamadı|doğrulanamadı|mümkün değil|hata oluştu)/.test(t)||/^(?:yakut )?(?:üzgünüm|moralim bozuk|kötüyüm)/.test(q))return choose('sad','frustrated_01');
- if(/(?:güzelsin|tatlısın|sevimlisin|seni seviyorum|harikasın|çok iyisin|aferin|bravo)/.test(q))return choose('shy','bow');
- if(/(?:görüşmek üzere|hoşça kal|kendinize iyi bakın)/.test(t))return choose('wave','wave_goodbye_02','greet_02');
- if(/^(?:merhaba|hoş geldiniz|günaydın|iyi akşamlar|selam)/.test(t))return choose('wave','greet_01');
- if(/(?:teşekkür|sağ ol)/.test(q)||/^(?:rica ederim|ne demek)/.test(t))return choose('thanks','bow','agree');
- if(/(?:komiksin|beni güldürdün)/.test(q))return choose('happy','laugh_02','agree');
- if(/^(?:hayır|ne yazık ki)/.test(t))return choose('no');
- if(/^(?:evet|elbette|tabii ki|memnuniyetle)/.test(t)&&t.length<100)return choose('yes','agree');
- if(/(?:hemen bakıp|araştırıyorum|kontrol ediyorum|sizi dinliyorum|efendim dinliyorum)/.test(t))return choose('listen');
- return choose('explain');
+ const t=normalizeYakutCommand(text);
+ if(!t)return null;
+ if(/(?:merhaba|hoş geldiniz|günaydın|iyi akşamlar|selam)/.test(t))return 'greet_01';
+ if(/(?:üzgünüm|maalesef|bulunamadı|doğrulanamadı|mümkün değil|hata oluştu)/.test(t))return 'frustrated_01';
+ if(/(?:teşekkür|rica ederim|memnuniyetle|elbette|tabii ki|harika|evet)/.test(t))return 'agree';
+ if(/(?:hemen bakıp cevap vereyim|araştırıyorum|kontrol ediyorum)/.test(t))return 'wait';
+ if(t.length>75)return 'agree';
+ return null;
 }
 function beginYakutAudioPlayback(){
- if(yakutCurrentPrompt===welcome&&getYakutCurrentPage()==='index.html'){
-  try{sessionStorage.setItem('yakutHomeWelcomePlayed','1')}catch(_){}
- }
  if(model&&phase==='walking'&&!yakutIsGreetingWalking){targetX=posX;phase='idle';walkTimer=0;model.rotation.y=0;play('wait');}
  traceMic('Ses başladı; mikrofon: '+(recognition?'aktif veya açılıyor':'kapalı'));
  if(listenEnabled&&!recognition){micRestartAt=0;queueListen(0);}
  yakutGestureClock=0;
- const replyGesture=yakutGreetingInProgress?null:yakutReplyGesture(yakutCurrentPrompt);
- const gesture=pendingSpeechGesture||replyGesture;
+ const gesture=pendingSpeechGesture||(!yakutGreetingInProgress?yakutReplyGesture(yakutCurrentPrompt):null);
  pendingSpeechGesture=null;
  if(gesture&&gesture!=='wait'&&phase!=='walking'&&clips[gesture]&&play(gesture,true))phase='reacting';
  yakutAudioPlaying=true;
@@ -1051,7 +1056,6 @@ function yakutMotionCommand(command){
 async function handle(message){
 const q=String(message||'').trim();if(!q||!ready)return;
 const command=normalizeYakutCommand(q);
-yakutMotionQuestion=command;
 if(navigateFromRecognition(command))return;
 if(isYakutStopCommand(command)){stopYakutAnswer();return}
  yakutAddressPending=false;
@@ -1089,7 +1093,7 @@ if(!routeQuestion&&yakutIsAddressCommand(spokenCommand)){
 if(/^(?:yakut\s+)?(?:hayır|istemiyorum|bir şey istemiyorum|yardım istemiyorum|gerek yok|şimdilik gerek yok|sonra|şimdi değil)(?:\s+teşekkürler)?$/.test(command)){yakutScenario=null;cancelYakutSpeech();yakutPageOfferPending=false;return}
 if(/^(?:yakut|yakut dinle)$/.test(command)) {react('agree',siteSpeech.dinliyorum);return;}
 if(isYakutHomeCommand(command)||isYakutHomeCommand(spokenCommand))return openYakutPage('index.html');
-if(asksCurrentPage(command)){
+if(/(?:hangi sayfadayız|hangi sayfadasın|hangi sayfadayım|bu sayfanın adı|şu an neredeyiz)/.test(command)){
  react('agree',yakutPageIntro(getYakutCurrentPage()).trim());return;
 }
 if(yakutScenario?.waiting==='district'&&Object.hasOwn(yakutDistrictPages,command)){react('agree',yakutScenarioAnswer(q));return;}
@@ -1320,7 +1324,7 @@ function startSpeech(){
    if(speaking||processingSpeech||yakutVoice?.paused)stopYakutAnswer();
    candidate=rest;
   }else{
-   if((active||paused)&&Date.now()>wakeAcceptedUntil&&!yakutMotionCommand(normalized)&&!asksCurrentPage(normalized))return false;
+   if((active||paused)&&Date.now()>wakeAcceptedUntil&&!yakutMotionCommand(normalized))return false;
    if(active||paused)stopYakutAnswer();
    yakutWakeUntil=0;
   }
@@ -1411,7 +1415,7 @@ function startSpeech(){
     waitForSentenceEnd();return;
    }
   }
-  if((answerInProgress||wasPaused)&&Date.now()>yakutWakeUntil&&! /^(?:hey )?yakut(?: |$)/.test(heard)&&!isYakutHomeCommand(heard)&&!yakutPageCommand(heard)&&!yakutMotionCommand(heard)&&!asksCurrentPage(heard)){
+  if((answerInProgress||wasPaused)&&Date.now()>yakutWakeUntil&&! /^(?:hey )?yakut(?: |$)/.test(heard)&&!isYakutHomeCommand(heard)&&!yakutPageCommand(heard)&&!yakutMotionCommand(heard)){
    finalText='';interimText='';
    if(changed.every(r=>r.isFinal))consumeResults();
    return;
@@ -1562,14 +1566,19 @@ function startYakutSession(){
  ready=true;
  try{setupYakutHelp()}catch(error){console.warn("Yakut rehberi:",error)}
  listenEnabled=true;
- const page=getYakutCurrentPage();
+ yakutPageOfferPending=false;
  try{
-  yakutGreetingRequested=page==='index.html'&&sessionStorage.getItem('yakutHomeWelcomePlayed')==='1';
+  if(!yakutFreshReload&&sessionStorage.getItem('yakutGreeted')==='1'){
+   openingSpoken=true;openingGreeted=true;yakutFirstGreetingDone=true;
+  }
+  const page=getYakutCurrentPage();
   yakutAddressPending=page==='iletisim.html'&&sessionStorage.getItem('yakutAddressPending')==='1';
   sessionStorage.removeItem('yakutAddressPending');
- }catch(_){}
- yakutPendingPageSpeech=page!=='index.html'&&!yakutAddressPending;
- yakutPageOfferPending=yakutPendingPageSpeech;
+  const pageOffer=sessionStorage.getItem('yakutPageOffer');
+  sessionStorage.removeItem('yakutPageOffer');
+  yakutPendingPageSpeech=pageOffer==='anlat:'+page;
+  yakutPageOfferPending=yakutPendingPageSpeech;
+ }catch(e){}
  // Start Aoede as early as the browser allows, without pausing recognition.
  resumeYakutSound();
  if(audioUnlocked||restoreYakutActivation())queueListen(0);
@@ -1581,10 +1590,6 @@ window.addEventListener('pagehide',()=>{
 });
 window.addEventListener('pageshow',event=>{
  if(!event.persisted)return;
- campaignPending=false;
- yakutPendingPageSpeech=getYakutCurrentPage()!=='index.html';
- yakutPageOfferPending=yakutPendingPageSpeech;yakutOfferSpoken=false;
- if(!yakutPendingPageSpeech){try{yakutGreetingRequested=sessionStorage.getItem('yakutHomeWelcomePlayed')==='1'}catch(_){}}
  listenEnabled=true;
  if(yakutGreetingInProgress){
   yakutGreetingInProgress=false;yakutOpeningBow=false;moveTo(yakutAutoPlace());
@@ -1635,8 +1640,8 @@ let lastCanvasWidth=0,lastCanvasHeight=0;
 let blinkTime=0,blinkAt=2.5,blinkPhase=0;
 const speakingArms=[];
 model.traverse(bone=>{
- if(bone.isBone&&/(?:Left|Right)(?:Arm|UpperArm|ForeArm|Hand)$/i.test(bone.name))
-  speakingArms.push({bone,pose:bone.quaternion.clone(),side:/Left/i.test(bone.name)?1:-1,upper:/(?:Left|Right)(?:Arm|UpperArm)$/i.test(bone.name)});
+ if(bone.isBone&&/(?:Left|Right)(?:ForeArm|Hand)$/.test(bone.name))
+  speakingArms.push({bone,pose:bone.quaternion.clone(),side:bone.name.includes('Left')?1:-1});
 });
 const gestureAxis=new THREE.Vector3(0,0,1),gestureTurn=new THREE.Quaternion();
 let gestureTime=0,gestureLevel=0;
@@ -1652,26 +1657,15 @@ if(canvasW!==lastCanvasWidth||canvasH!==lastCanvasHeight){
 }
 if(!hidden){
 mixer.update(dt);
-if(headBone){headPose.copy(headBone.quaternion);let tilt=current===clips.bow?35:5;const active=yakutAudioPlaying&&!yakutGreetingInProgress&&phase==='idle';if(active){if(yakutMotionMood==='shy')tilt+=14;else if(yakutMotionMood==='sad')tilt+=9;else if(yakutMotionMood==='thanks')tilt+=7;else if(yakutMotionMood==='yes')tilt+=5*Math.sin(yakutMotionElapsed*5);else if(yakutMotionMood==='explain')tilt+=2*Math.sin(yakutMotionElapsed*2);}headBone.quaternion.multiply(headTilt.setFromAxisAngle(headAxis,THREE.MathUtils.degToRad(tilt)));if(active&&yakutMotionMood==='no')headBone.quaternion.multiply(headTilt.setFromAxisAngle(new THREE.Vector3(0,1,0),.12*Math.sin(yakutMotionElapsed*6)));}
+if(headBone){headPose.copy(headBone.quaternion);const tilt=current===clips.bow?35:5;headBone.quaternion.multiply(headTilt.setFromAxisAngle(headAxis,THREE.MathUtils.degToRad(tilt)));}
 gestureTime+=dt;
-if(yakutAudioPlaying)yakutMotionElapsed+=dt;
-const explaining=yakutMotionMood==='explain';
-gestureLevel=THREE.MathUtils.damp(gestureLevel,yakutAudioPlaying&&phase==='idle'&&!yakutGreetingInProgress&&explaining?1:0,5,dt);
-for(const {bone,pose,side,upper} of speakingArms){
+gestureLevel=0;
+for(const {bone,pose,side} of speakingArms){
  pose.copy(bone.quaternion);
- if(upper){
-  // Rotate in model space so the arms open outward regardless of bone roll.
-  bone.parent.updateWorldMatrix(true,false);
-  model.updateWorldMatrix(true,false);
-  const axis=gestureAxis.clone().applyQuaternion(model.getWorldQuaternion(new THREE.Quaternion())).applyQuaternion(bone.parent.getWorldQuaternion(new THREE.Quaternion()).invert());
-  const angle=side*gestureLevel*(.20+.12*Math.sin(yakutMotionElapsed*1.7+side*.55));
-  bone.quaternion.premultiply(gestureTurn.setFromAxisAngle(axis,angle));
- }else{
-  const angle=side*gestureLevel*.08*Math.sin(gestureTime*2+side);
-  bone.quaternion.multiply(gestureTurn.setFromAxisAngle(gestureAxis,angle));
- }
+ const angle=side*gestureLevel*.11*Math.sin(gestureTime*3+side);
+ bone.quaternion.multiply(gestureTurn.setFromAxisAngle(gestureAxis,angle));
 }
-// Preserve authored greeting and reaction poses.
+// Keep the authored wait pose during speech; opening greeting remains explicit.
 if(phase==='walking'){
 const step=(innerWidth<650?65:105)*dt;
 if(Math.abs(targetX-posX)<=step){posX=targetX;phase='idle';model.rotation.y=0;play('wait');walkTimer=0;
