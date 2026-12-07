@@ -608,7 +608,7 @@ function offerYakutPage(){
  }
  const topics={
   'index.html':'Size Kumtaş İnşaat hakkında bilgi vermemi ister misiniz?',
-  'kurumsal.html':'Size kurumsal bilgilerimizi vermemi ister misiniz?',
+  'kurumsal.html':'',
   'kentsel-donusum.html':'Size kentsel dönüşüm hakkında bilgi vermemi ister misiniz?',
   'hizmetlerimiz.html':'Size hizmetlerimiz hakkında bilgi vermemi ister misiniz?',
   'projelerimiz.html':'Size projelerimiz hakkında bilgi vermemi ister misiniz?',
@@ -639,7 +639,7 @@ function handleYakutOfferAnswer(t){
  }
  return false;
 }
-const yakutApprovedPageSpeech=Object.freeze({"kurumsal":"2004 yılında kurulan Kumtaş İnşaat, 22 yıllık hizmet geçmişiyle Türkiye’nin farklı bölgelerinde inşaat, taahhüt, madencilik, hafriyat ve konut üretimi alanlarında faaliyet göstermektedir. Faaliyet alanlarımız: İnşaat taahhüt projeleri, madencilik ve hafriyat hizmetleri, konut ve ticari yapılar, sanayi yapıları, soğuk hava depoları ve antrepolar. Öne çıkan referanslarımız: Bursa Şişecam Fabrikası. 2004 yılından bu yana aralıksız iş ortaklığı. Kumtaş İnşaat, Bursa Şişecam tesislerinde sürekli taahhüt işleri yürütmekte olup, aynı sahada yerleşik şube ofisi ve makine parkuru bulundurmaktadır. Konut projeleri: 50 konut ve ticari alan projeleri başarıyla tamamlanmış ve sahiplerine teslim edilmiştir.","kentsel-donusum":"Binanızı yıkmadan önce haklarınızı netleştirin. Süreç sade, anlaşılır ve maliklerin karar verebileceği şekilde ilerler. Birinci aşama, ön görüşme. İlçe, mahalle, ada parsel, daire metrekare ve bina bilgileri alınır. İkinci aşama, imar ve fizibilite. Arsa alanı, mevcut ruhsat, kat adedi ve yapılabilir proje modeli incelenir. Üçüncü aşama, malik bilgilendirme. Kat karşılığı model, metrekare dengesi ve teslim şartları anlatılır. Dördüncü aşama, sözleşme ve teminat. Noter onaylı sözleşme, teminat ve malzeme standardı netleştirilir. Beşinci aşama, yıkım ve ruhsat. Yasal süreçler, ruhsat hazırlığı ve kontrollü yıkım planlanır. Altıncı aşama, yeni bina teslimi. Kaba inşaat, ince işler, dış cephe ve anahtar teslim süreci tamamlanır."});
+const yakutApprovedPageSpeech=Object.freeze({"kurumsal":"Sayfa güncellenmektedir.","kentsel-donusum":"Binanızı yıkmadan önce haklarınızı netleştirin. Süreç sade, anlaşılır ve maliklerin karar verebileceği şekilde ilerler. Birinci aşama, ön görüşme. İlçe, mahalle, ada parsel, daire metrekare ve bina bilgileri alınır. İkinci aşama, imar ve fizibilite. Arsa alanı, mevcut ruhsat, kat adedi ve yapılabilir proje modeli incelenir. Üçüncü aşama, malik bilgilendirme. Kat karşılığı model, metrekare dengesi ve teslim şartları anlatılır. Dördüncü aşama, sözleşme ve teminat. Noter onaylı sözleşme, teminat ve malzeme standardı netleştirilir. Beşinci aşama, yıkım ve ruhsat. Yasal süreçler, ruhsat hazırlığı ve kontrollü yıkım planlanır. Altıncı aşama, yeni bina teslimi. Kaba inşaat, ince işler, dış cephe ve anahtar teslim süreci tamamlanır."});
 function yakutPageSpeech(page){
  return yakutApprovedPageSpeech[page]||window.yakutSiteVoice?.[page]||'';
 }
