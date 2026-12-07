@@ -125,7 +125,7 @@ function setupYakutHelp(){
  panel.append(copy,download,micLog);document.body.append(panel);
  }
  function traceMic(message){if(micLog){micLog.textContent=(new Date().toLocaleTimeString()+' '+message+'\n'+micLog.textContent).slice(0,30000);}}
- if(androidWeb){
+ if(androidWeb&&window.__yakutKwsEnabled){
   window.__yakutKwsTrace=traceMic;
   window.__yakutKwsSpeaking=()=>Boolean(speaking||processingSpeech||yakutAudioPlaying||yakutVoice?.playing);
   window.__yakutKwsShouldListen=()=>Boolean(listenEnabled&&!hidden&&!document.hidden);
@@ -239,7 +239,7 @@ function handleYakutActivation(event){
  rememberYakutActivation();
  micFailureCount=0;emptyRecognitionCount=0;micRestartAt=0;
  listenEnabled=true;
- if(androidWeb)window.__yakutKwsStart?.();
+ if(androidWeb&&window.__yakutKwsEnabled)window.__yakutKwsStart?.();
  startSpeech();
  resumeYakutSound();
 }
@@ -1256,14 +1256,14 @@ function releaseYakutMicStream(){
 function prepareYakutMicStream(){
  // SpeechRecognition.start(track) is supported on desktop Chromium.
  const chromeVersion=Number(navigator.userAgent.match(/\bChrom(?:e|ium)\/(\d+)/)?.[1]);
- if(/Android|iPhone|iPad|iPod/i.test(navigator.userAgent))return false;
+ if(!androidWeb&&/Android|iPhone|iPad|iPod/i.test(navigator.userAgent))return false;
  if(yakutUseDefaultMic||!(chromeVersion>=135)||!navigator.mediaDevices?.getUserMedia)return false;
  if(yakutMicStream?.getAudioTracks()[0]?.readyState==='live')return false;
  if(yakutMicRequest)return true;
  const request=navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true}});
  yakutMicRequest=request;
  request.then(stream=>{
-  if(yakutMicRequest===request)yakutMicStream=stream;
+  if(yakutMicRequest===request){yakutMicStream=stream;if(androidWeb)traceMic('Android AEC: '+JSON.stringify(stream.getAudioTracks()[0]?.getSettings()));}
   else stream.getTracks().forEach(track=>track.stop());
  }).catch(()=>{
   if(yakutMicRequest===request)yakutUseDefaultMic=true;
