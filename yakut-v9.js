@@ -1,7 +1,7 @@
 (() => {
 'use strict';
-// Android browser only: no assistant, native APK and Apple unchanged.
-if(/Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1))return;
+const androidWeb=/Android/i.test(navigator.userAgent)&&!window.KumtasNativeBridge&&!new URLSearchParams(location.search).has('yakutapk')&&!/\bwv\b/i.test(navigator.userAgent);
+if(!androidWeb&&(/Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1)))return;
 
 if(location.protocol==='http:'&&/^(?:www\.)?xn--kentseldnm-lcb7ea99k\.com\.tr$/i.test(location.hostname)){
  const secureUrl=new URL(location.href);
@@ -28,58 +28,8 @@ if(/iPhone|iPad|iPod/i.test(navigator.userAgent)||(navigator.platform==='MacInte
  return;
 }
 
-const persistentMobileTest=/Android/i.test(navigator.userAgent)&&/\/kurumsal\.html$/i.test(location.pathname);
+const persistentMobileTest=androidWeb&&!(window.SpeechRecognition||window.webkitSpeechRecognition);
 
-if(/Android|iPhone|iPad|iPod/i.test(navigator.userAgent)&&!persistentMobileTest&&!window.KumtasNativeBridge&&!new URLSearchParams(location.search).has('yakutapk')){
-const yakutDistrictPages={'bağcılar':'bagcilar','bahçelievler':'bahcelievler','bakırköy':'bakirkoy','güngören':'gungoren','avcılar':'avcilar','esenler':'esenler','küçükçekmece':'kucukcekmece','zeytinburnu':'zeytinburnu','yenibosna':'yenibosna'};
-const yakutPages={
- 'imar-plani.html':['İmar Planı','imar planı soru cevap','imar planları','imar','imarı','imar planını'],
- 'malzeme-listesi.html':['Malzemeler','malzemeleri','malzemelerimiz','malzeme listesi','malzeme ve marka listesi','kullanılan malzemeler'],
-
- 'index.html':['Ana Sayfa','anasayfa','eve dön','başlangıç','başlangıca'],
- 'kurumsal.html':['Kurumsal','kurumsalı','hakkımızda','şirket bilgileri',...(/Android/i.test(navigator.userAgent)?['kurumsallar']:[])],
- 'kentsel-donusum.html':['Kentsel Dönüşüm','kentsel dönüşümü','dönüşüm','dönüşümü'],
- 'hizmetlerimiz.html':['Hizmetlerimiz','hizmetler','hizmetleri','hizmetlerinizi'],
- 'projelerimiz.html':['Projelerimiz','projeler','projeleri','projelerinizi','referanslar',...(/Android/i.test(navigator.userAgent)?['projeleri']:[])],
- 'bolgeler.html':['Bölgeler','bölgeleri'],
- 'bolgelerimiz.html':['Bölgelerimiz','hizmet bölgeleri'],
- 'sss.html':['Sık Sorulan Sorular','sss','s s s','sorular','sıkça sorulan sorular'],
- 'iletisim.html':['İletişim','iletişimi','ücretsiz keşif al','ücretsiz keşif','keşif almak istiyorum'],
- 'basvuru.html':['Başvuru','ücretsiz başvuru'],
- ...Object.fromEntries(Object.entries(yakutDistrictPages).map(([name,slug])=>[
-  slug+'-kentsel-donusum.html',[name+' Kentsel Dönüşüm',name]
- ]))
-};
-function yakutPageCommand(command){
- const raw=normalizeYakutCommand(command);
- const hasAction=/(?:^| )(?:aç|açar|açabilir|göster|gösterir|git|gidelim|dön|geç|götür|yönlendir|sayfa|sayfaya|sayfasına|sayfasını|sayfayı)(?: |$)/.test(raw);
- const removeWords=['sayfasını','sayfasına','sayfası','sayfayı','sayfaya','sayfa','sayfalarına','sayfalara','sayfalar','açar mısınız','açar mısın','açabilir misiniz','açabilir misin','açar','aç','gösterir misin','gösterir misiniz','göster','gidelim','dön','git','geç','götür','yönlendir','lütfen','istiyorum'];
- let words=' '+raw.replace(/^(?:(?:yakut|asistan|lütfen|hadi|hemen|beni|bizi|bana|bize) )+/,'')+' ';
- for(const phrase of removeWords)words=words.split(' '+phrase+' ').join(' ');
- words=words.replace(/\s+/g,' ').trim();
- if(!words)return null;
- // Exact page names also work, but incidental business questions never navigate.
- if(!hasAction&&!Object.values(yakutPages).some(names=>names.some(n=>normalizeYakutCommand(n)===words)))return null;
- const entries=Object.entries(yakutPages).sort((a,b)=>Math.max(...b[1].map(n=>n.length))-Math.max(...a[1].map(n=>n.length)));
- for(const [path,names] of entries){
-  for(const name of names){
-   const label=normalizeYakutCommand(name);
-   if(words===label||['a','e','ya','ye','ı','i','yı','yi'].some(suffix=>words===label+suffix||words===label+' '+suffix))return path;
-  }
- }
- return null;
-}
-function normalizeYakutCommand(message){
- return String(message||'').toLocaleLowerCase('tr-TR').replace(/[^a-zçğıöşü0-9\s]/gi,' ').replace(/\s+/g,' ').trim();
-}
-function isYakutHomeCommand(message){
- const t=normalizeYakutCommand(message);
- return /^(?:(?:yakut|asistan|lütfen|beni|bizi|hemen|hadi)\s+)*(?:ana\s*sayfa(?:ya|yı)?|anasayfa(?:ya|yı)?|ana\s*sayfayı\s*aç|ana\s*sayfaya\s*(?:git|dön|geç)|eve\s*dön)(?:\s+(?:aç|git|dön|geç|götür|lütfen|istiyorum))?$/.test(t);
-}
-
- // Mobile voice-navigation button removed; normal menus remain available.
- return;
-}
 const url=new URL('Yakut_Yuz.glb?v=5e574b84',document.currentScript.src).href;
 const yakutFreshReload=performance.getEntriesByType('navigation')?.[0]?.type==='reload';
 // Start downloading the model while Three.js loads.
@@ -175,8 +125,9 @@ function setupYakutHelp(){
  panel.append(copy,download,micLog);document.body.append(panel);
  }
  function traceMic(message){if(micLog){micLog.textContent=(new Date().toLocaleTimeString()+' '+message+'\n'+micLog.textContent).slice(0,30000);}}
- talk.style.setProperty('display','none','important');
+ if(!androidWeb)talk.style.setProperty('display','none','important');
 let THREE,model,mixer,face,clips={},current=null,ready=false,hidden=false,speaking=false,recognition=null,listenEnabled=true,micStarting=false,listenRetry=null;
+let androidVoiceOnly=false;
 let openingGreeted=false,openingSpoken=false,characterRendered=false;
 let micFailureCount=0,micLastError='',micRestartAt=0;
 let emptyRecognitionCount=0;
@@ -228,7 +179,7 @@ function onYakutSoundReady(){
   speaking=false;yakutIsGreetingWalking=false;
   speak(...answer);return;
  }
- if(characterRendered&&!yakutAddressPending&&!yakutPendingPageSpeech&&!yakutGreetingRequested&&!speaking&&!processingSpeech){
+ if((characterRendered||androidVoiceOnly)&&!yakutAddressPending&&!yakutPendingPageSpeech&&!yakutGreetingRequested&&!speaking&&!processingSpeech){
   yakutGreetingRequested=true;
   if(model&&Math.abs(posX-yakutAutoPlace())>12)moveTo(yakutAutoPlace());
   yakutGreetingInProgress=true;
@@ -1399,7 +1350,7 @@ function startSpeech(){
  const recognitionWatchdog=setInterval(()=>{
   if(recognition!==rec){clearInterval(recognitionWatchdog);return;}
   if(!listenEnabled||hidden||document.hidden||micStarting)return;
-  if(/Android/i.test(navigator.userAgent)&&/\/kurumsal\.html$/i.test(location.pathname))return;
+  if(persistentMobileTest)return;
   if(Date.now()-lastRecognitionActivity<30000)return;
   if(finalText.trim()||interimText.trim())traceMic('Sağlık kontrolü: eski algılama metni temizleniyor');
   finalText='';interimText='';
@@ -1525,7 +1476,9 @@ talk.onclick=()=>{
 close.onclick=()=>{
 hidden=!hidden;stage.style.display=hidden?'none':'block';
 if(hidden){stopListening();cancelYakutSpeech()}
-close.textContent=hidden?'Göster':'✕';talk.style.setProperty('display','none','important');if(!hidden){positionStage();resumeYakutSound()}
+close.textContent=hidden?'Göster':'✕';
+if(androidWeb)talk.hidden=hidden;else talk.style.setProperty('display','none','important');
+if(!hidden){if(androidWeb)listenEnabled=true;positionStage();resumeYakutSound()}
 };
 window.addEventListener('resize',()=>{posX=Math.max(-stage.offsetWidth,Math.min(posX,innerWidth-stage.offsetWidth));targetX=Math.max(0,Math.min(targetX,innerWidth-stage.offsetWidth));positionStage()});
 function addYakutChestLogo() {
@@ -1619,7 +1572,7 @@ import('https://esm.sh/three@0.164.1'),
 import('https://esm.sh/three@0.164.1/examples/jsm/loaders/GLTFLoader.js')
 ]);THREE=three;
 const renderer=new THREE.WebGLRenderer({canvas:stage.querySelector('canvas'),alpha:true,antialias:true});
-renderer.setPixelRatio(Math.min(devicePixelRatio||1,2));
+renderer.setPixelRatio(Math.min(devicePixelRatio||1,androidWeb?1.5:2));
 renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.3;
 const scene=new THREE.Scene(),camera=new THREE.PerspectiveCamera(36,1,.1,50);
 camera.position.set(0,0,3.3);camera.lookAt(0,0,0);
@@ -1715,6 +1668,8 @@ if(!hidden){if(headBone)headBone.quaternion.copy(headPose);for(const {bone,pose}
 }catch(err){
 console.error('YAKUT V9 modeli yüklenemedi:',err);stage.remove();
 model=null;
+androidVoiceOnly=androidWeb;
+if(androidVoiceOnly&&audioUnlocked)onYakutSoundReady();
 if(yakutIsGreetingWalking)finishYakutGreetingWalk();
 else if(yakutOpeningBow)completeYakutOpening();
 startYakutSession();
