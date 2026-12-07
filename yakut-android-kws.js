@@ -5,7 +5,7 @@ if(!android||window.__yakutKwsStart)return;
 const modelUrl=new URL('kws_tr_commands%281%29.tflite?v=45348eaf',document.currentScript.src).href;
 const names=['diger','dur','sus','devam_et','yakut'];
 const sr=16000,N=512,W=400,H=160,F=98,M=64;
-let runner=null,loadPromise=null,ctx=null,stream=null,node=null,source=null,mute=null;
+let retryAfter=0,runner=null,loadPromise=null,ctx=null,stream=null,node=null,source=null,mute=null;
 let running=false,loading=false,ring=new Float32Array(sr),write=0,total=0,resamplePhase=0,lastEval=0,lastTrigger=0,pending='',pendingAt=0,lastReport=0,inferenceBusy=false;
 const trace=t=>window.__yakutKwsTrace?.('KWS: '+t);
 function loadScript(url){
@@ -20,11 +20,12 @@ async function loadModel(){
  if(loadPromise)return loadPromise;
  loadPromise=(async()=>{
   trace('Türkçe komut modeli hazırlanıyor');
-  if(!window.tf)await loadScript('https://cdn.jsdelivr.net/npm/@tensorflow/tfjs@4.22.0/dist/tf.min.js');
+  if(!window.tf?.tensor4d)await loadScript('https://cdn.jsdelivr.net/npm/@tensorflow/tfjs@4.22.0/dist/tf.min.js');
   if(!window.tflite)await loadScript('https://cdn.jsdelivr.net/npm/@tensorflow/tfjs-tflite@0.0.1-alpha.10/dist/tf-tflite.min.js');
   window.tflite.setWasmPath('https://cdn.jsdelivr.net/npm/@tensorflow/tfjs-tflite@0.0.1-alpha.10/dist/');
   await window.tf.ready();
-  runner=await window.tflite.loadTFLiteModel(modelUrl,{numThreads:1});
+  if(typeof window.tflite?.loadTFLiteModel!=='function')throw new Error('TFLite runtime eksik');
+  runner=await window.tflite.loadTFLiteModel(modelUrl,{numThreads:0});
   trace('Model hazır: dur / sus / devam et / Yakut');
   return runner;
  })().catch(e=>{loadPromise=null;trace('model yüklenemedi: '+(e.message||e));throw e});
@@ -122,7 +123,7 @@ function evaluate(){
  }
 }
 async function start(){
- if(running||loading||document.hidden)return;
+ if(running||loading||document.hidden||Date.now()<retryAfter)return;
  if(!navigator.mediaDevices?.getUserMedia||!window.AudioContext&&!window.webkitAudioContext){trace('mikrofon desteklenmiyor');return;}
  loading=true;
  try{
@@ -147,7 +148,7 @@ async function start(){
    evaluate();
   };
   trace('yerel mikrofon ve komut algılama açık');
- }catch(e){trace('başlatma hatası: '+(e.message||e));stop();}
+ }catch(e){retryAfter=Date.now()+15000;trace('başlatma hatası: '+(e.message||e));stop();}
  finally{loading=false;}
 }
 function stop(){
