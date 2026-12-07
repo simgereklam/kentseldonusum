@@ -137,6 +137,22 @@ document.addEventListener('DOMContentLoaded', function(){
 (function(){
  if(!/Android/i.test(navigator.userAgent)||window.KumtasNativeBridge||new URLSearchParams(location.search).has('yakutapk')||/; wv\)/i.test(navigator.userAgent))return;
  document.documentElement.classList.add('kumtas-android-web');
+ // Some pages omit the assistant scripts on Android. Reuse the shared engine after deferred scripts finish.
+ async function loadAndroidYakut(){
+  if(window.__yakutV9)return;
+  function loadScript(file){
+   return new Promise((resolve,reject)=>{
+    const el=document.createElement('script');el.src=new URL(file,location.origin+'/');el.onload=resolve;el.onerror=reject;document.head.appendChild(el);
+   });
+  }
+  try{
+   if(!window.yakutSiteVoice)await loadScript('yakut-site-voice.js?v=kampanya-20261207');
+   if(!window.__yakutV9)await loadScript('yakut-v9.js?v=android-kampanya-20261207');
+  }catch(error){console.warn('Android Yakut yüklenemedi.',error);}
+ }
+ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',loadAndroidYakut,{once:true});
+ else if(document.readyState==='complete')loadAndroidYakut();
+ else window.addEventListener('load',loadAndroidYakut,{once:true});
  const style=document.createElement('style');
  style.textContent=`
  @media(max-width:980px){
@@ -152,7 +168,11 @@ document.addEventListener('DOMContentLoaded', function(){
  html.kumtas-android-web body .header-preview-videos{display:none!important}
  html.kumtas-android-web body .float-wa{right:12px!important;bottom:12px!important;font-size:14px!important;padding:10px 14px!important}
  }
- html.kumtas-android-web #yakut-v9,html.kumtas-android-web [id^="yakut-"],html.kumtas-android-web [class^="yakut-"]{display:none!important}
+ html.kumtas-android-web body #yakut-v9{width:clamp(105px,31vw,185px)!important;height:min(35dvh,265px)!important;bottom:calc(58px + env(safe-area-inset-bottom))!important}
+ html.kumtas-android-web #yakut-v9-ui{bottom:calc(8px + env(safe-area-inset-bottom));max-width:calc(100vw - 12px);gap:4px}
+ html.kumtas-android-web #yakut-v9-ui button{min-height:40px}
+ html.kumtas-android-web #yakut-talk{max-width:40vw}
+ html.kumtas-android-web body .float-wa{bottom:calc(55px + env(safe-area-inset-bottom))!important}
  `;
  document.head.appendChild(style);
 })();
