@@ -1640,8 +1640,8 @@ let lastCanvasWidth=0,lastCanvasHeight=0;
 let blinkTime=0,blinkAt=2.5,blinkPhase=0;
 const speakingArms=[];
 model.traverse(bone=>{
- if(bone.isBone&&/^(?:L_Upperarm|R_Upperarm|(?:Left|Right)Arm)$/.test(bone.name))
-  speakingArms.push({bone,pose:bone.quaternion.clone(),side:/^(?:L_|Left)/.test(bone.name)?1:-1});
+ if(bone.isBone&&/^(?:L_Upperarm|R_Upperarm|(?:mixamorig:?)?(?:Left|Right)Arm)$/.test(bone.name))
+  speakingArms.push({bone,pose:bone.quaternion.clone(),side:/^(?:L_|(?:mixamorig:?)?Left)/.test(bone.name)?1:-1});
 });
 const gestureAxis=new THREE.Vector3(0,0,1),gestureTurn=new THREE.Quaternion();
 let gestureTime=0,gestureLevel=0;
@@ -1659,21 +1659,22 @@ if(!hidden){
 mixer.update(dt);
 if(headBone){headPose.copy(headBone.quaternion);const tilt=current===clips.bow?35:5;headBone.quaternion.multiply(headTilt.setFromAxisAngle(headAxis,THREE.MathUtils.degToRad(tilt)));}
 gestureTime+=dt;
-gestureLevel=THREE.MathUtils.damp(gestureLevel,yakutAudioPlaying&&phase==='idle'&&!yakutGreetingInProgress?1:0,5,dt);
+gestureLevel=THREE.MathUtils.damp(gestureLevel,yakutAudioPlaying&&(phase==='idle'||phase==='reacting')&&!yakutGreetingInProgress?1:0,5,dt);
 for(const {bone,pose,side} of speakingArms){
  pose.copy(bone.quaternion);
  if(gestureLevel<.001||!bone.parent)continue;
- const child=bone.children.find(b=>b.isBone&&/Forearm|ForeArm/i.test(b.name));
+ const left=side===1;
+ const child=model.getObjectByName(left?'L_Forearm':'R_Forearm')||model.getObjectByName(left?'mixamorig:LeftForeArm':'mixamorig:RightForeArm')||model.getObjectByName(left?'LeftForeArm':'RightForeArm');
  if(!child)continue;
  const from=child.getWorldPosition(new THREE.Vector3()).sub(bone.getWorldPosition(new THREE.Vector3())).normalize();
- const right=new THREE.Vector3(1,0,0).applyQuaternion(model.getWorldQuaternion(new THREE.Quaternion()));
- if(from.dot(right)*side<0)right.negate();
- // Determine outward direction from shoulder position relative to model center.
- const shoulder=bone.getWorldPosition(new THREE.Vector3()).sub(model.getWorldPosition(new THREE.Vector3()));
- right.set(1,0,0).applyQuaternion(model.getWorldQuaternion(new THREE.Quaternion()));
- if(shoulder.dot(right)<0)right.negate();
- const amount=gestureLevel*(.32+.16*(.5+.5*Math.sin(gestureTime*2.1+side*.35)));
- const to=from.clone().lerp(right,amount).normalize();
+ const mq=model.getWorldQuaternion(new THREE.Quaternion());
+ const right=new THREE.Vector3(1,0,0).applyQuaternion(mq);
+ const other=model.getObjectByName(left?'R_Upperarm':'L_Upperarm')||model.getObjectByName(left?'mixamorig:RightArm':'mixamorig:LeftArm');
+ if(other&&bone.getWorldPosition(new THREE.Vector3()).sub(other.getWorldPosition(new THREE.Vector3())).dot(right)<0)right.negate();
+ const down=new THREE.Vector3(0,-1,0).applyQuaternion(mq);
+ const target=right.multiplyScalar(.82).addScaledVector(down,.57).normalize();
+ const amount=gestureLevel*(.85+.15*Math.sin(gestureTime*1.8));
+ const to=from.clone().lerp(target,amount).normalize();
  const parentInverse=bone.parent.getWorldQuaternion(new THREE.Quaternion()).invert();
  from.applyQuaternion(parentInverse);to.applyQuaternion(parentInverse);
  bone.quaternion.premultiply(gestureTurn.setFromUnitVectors(from,to));
