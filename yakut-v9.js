@@ -346,6 +346,7 @@ function completeYakutOpening(){
 }
 function moveTo(x){if(!model)return;targetX=Math.max(0,Math.min(x,innerWidth-stage.offsetWidth));if(!reduced&&Math.abs(targetX-posX)>1){phase='walking';turnRight=targetX>posX;model.rotation.y=turnRight?Math.PI/2:-Math.PI/2;const gait=Object.keys(clips).find(n=>/^(walk|walk_\d+|walking)$/i.test(n))||Object.keys(clips).find(n=>/walk|yürü/i.test(n));if(gait)play(gait,false,1);else{targetX=posX;phase='idle';play('wait')}}else{posX=targetX;positionStage();phase='idle';play('wait')}}
 let pendingSpeechGesture=null;
+let yakutMotionQuestion='',yakutMotionMood='explain',yakutMotionElapsed=0;
 function findYakutGesture(preferred){
  if(preferred==='bow')return Object.keys(clips).find(n=>/^(to[ _-]?bow|bow|bow_\d+|bowing|respect|selam_eğil)$/i.test(n))||Object.keys(clips).find(n=>/bow|eğil|saygı/i.test(n))||null;
  return clips[preferred]?preferred:(clips.agree?'agree':'wait');
@@ -951,14 +952,19 @@ async function startStopCapture(){
 
 // Pick a single short gesture from the actual spoken reply; never animate in a loop.
 function yakutReplyGesture(text){
- const t=normalizeYakutCommand(text);
- if(!t)return null;
- if(/(?:merhaba|hoş geldiniz|günaydın|iyi akşamlar|selam)/.test(t))return 'greet_01';
- if(/(?:üzgünüm|maalesef|bulunamadı|doğrulanamadı|mümkün değil|hata oluştu)/.test(t))return 'frustrated_01';
- if(/(?:teşekkür|rica ederim|memnuniyetle|elbette|tabii ki|harika|evet)/.test(t))return 'agree';
- if(/(?:hemen bakıp cevap vereyim|araştırıyorum|kontrol ediyorum)/.test(t))return 'wait';
- if(t.length>75)return 'agree';
- return null;
+ const t=normalizeYakutCommand(text),q=yakutMotionQuestion;
+ yakutMotionQuestion='';yakutMotionElapsed=0;
+ const choose=(m,...names)=>{yakutMotionMood=m;return names.find(n=>clips[n])||null;};
+ if(/(?:üzgünüm|maalesef|bulunamadı|doğrulanamadı|mümkün değil|hata oluştu)/.test(t)||/^(?:yakut )?(?:üzgünüm|moralim bozuk|kötüyüm)/.test(q))return choose('sad','frustrated_01');
+ if(/(?:güzelsin|tatlısın|sevimlisin|seni seviyorum|harikasın|çok iyisin|aferin|bravo)/.test(q))return choose('shy','bow');
+ if(/(?:görüşmek üzere|hoşça kal|kendinize iyi bakın)/.test(t))return choose('wave','wave_goodbye_02','greet_02');
+ if(/^(?:merhaba|hoş geldiniz|günaydın|iyi akşamlar|selam)/.test(t))return choose('wave','greet_01');
+ if(/(?:teşekkür|sağ ol)/.test(q)||/^(?:rica ederim|ne demek)/.test(t))return choose('thanks','bow','agree');
+ if(/(?:komiksin|beni güldürdün)/.test(q))return choose('happy','laugh_02','agree');
+ if(/^(?:hayır|ne yazık ki)/.test(t))return choose('no');
+ if(/^(?:evet|elbette|tabii ki|memnuniyetle)/.test(t)&&t.length<100)return choose('yes','agree');
+ if(/(?:hemen bakıp|araştırıyorum|kontrol ediyorum|sizi dinliyorum|efendim dinliyorum)/.test(t))return choose('listen');
+ return choose('explain');
 }
 function beginYakutAudioPlayback(){
  if(yakutCurrentPrompt===welcome&&getYakutCurrentPage()==='index.html'){
@@ -968,7 +974,8 @@ function beginYakutAudioPlayback(){
  traceMic('Ses başladı; mikrofon: '+(recognition?'aktif veya açılıyor':'kapalı'));
  if(listenEnabled&&!recognition){micRestartAt=0;queueListen(0);}
  yakutGestureClock=0;
- const gesture=pendingSpeechGesture||(!yakutGreetingInProgress?yakutReplyGesture(yakutCurrentPrompt):null);
+ const replyGesture=yakutGreetingInProgress?null:yakutReplyGesture(yakutCurrentPrompt);
+ const gesture=pendingSpeechGesture||replyGesture;
  pendingSpeechGesture=null;
  if(gesture&&gesture!=='wait'&&phase!=='walking'&&clips[gesture]&&play(gesture,true))phase='reacting';
  yakutAudioPlaying=true;
@@ -1044,6 +1051,7 @@ function yakutMotionCommand(command){
 async function handle(message){
 const q=String(message||'').trim();if(!q||!ready)return;
 const command=normalizeYakutCommand(q);
+yakutMotionQuestion=command;
 if(navigateFromRecognition(command))return;
 if(isYakutStopCommand(command)){stopYakutAnswer();return}
  yakutAddressPending=false;
@@ -1644,9 +1652,11 @@ if(canvasW!==lastCanvasWidth||canvasH!==lastCanvasHeight){
 }
 if(!hidden){
 mixer.update(dt);
-if(headBone){headPose.copy(headBone.quaternion);const tilt=current===clips.bow?35:5;headBone.quaternion.multiply(headTilt.setFromAxisAngle(headAxis,THREE.MathUtils.degToRad(tilt)));}
+if(headBone){headPose.copy(headBone.quaternion);let tilt=current===clips.bow?35:5;const active=yakutAudioPlaying&&!yakutGreetingInProgress&&phase==='idle';if(active){if(yakutMotionMood==='shy')tilt+=14;else if(yakutMotionMood==='sad')tilt+=9;else if(yakutMotionMood==='thanks')tilt+=7;else if(yakutMotionMood==='yes')tilt+=5*Math.sin(yakutMotionElapsed*5);else if(yakutMotionMood==='explain')tilt+=2*Math.sin(yakutMotionElapsed*2);}headBone.quaternion.multiply(headTilt.setFromAxisAngle(headAxis,THREE.MathUtils.degToRad(tilt)));if(active&&yakutMotionMood==='no')headBone.quaternion.multiply(headTilt.setFromAxisAngle(new THREE.Vector3(0,1,0),.12*Math.sin(yakutMotionElapsed*6)));}
 gestureTime+=dt;
-gestureLevel=THREE.MathUtils.damp(gestureLevel,yakutAudioPlaying&&phase==='idle'&&!yakutGreetingInProgress?1:0,5,dt);
+if(yakutAudioPlaying)yakutMotionElapsed+=dt;
+const explaining=yakutMotionMood==='explain';
+gestureLevel=THREE.MathUtils.damp(gestureLevel,yakutAudioPlaying&&phase==='idle'&&!yakutGreetingInProgress&&explaining?1:0,5,dt);
 for(const {bone,pose,side,upper} of speakingArms){
  pose.copy(bone.quaternion);
  if(upper){
@@ -1654,7 +1664,7 @@ for(const {bone,pose,side,upper} of speakingArms){
   bone.parent.updateWorldMatrix(true,false);
   model.updateWorldMatrix(true,false);
   const axis=gestureAxis.clone().applyQuaternion(model.getWorldQuaternion(new THREE.Quaternion())).applyQuaternion(bone.parent.getWorldQuaternion(new THREE.Quaternion()).invert());
-  const angle=side*gestureLevel*(.24+.09*Math.sin(gestureTime*1.8));
+  const angle=side*gestureLevel*(.20+.12*Math.sin(yakutMotionElapsed*1.7+side*.55));
   bone.quaternion.premultiply(gestureTurn.setFromAxisAngle(axis,angle));
  }else{
   const angle=side*gestureLevel*.08*Math.sin(gestureTime*2+side);
