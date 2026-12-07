@@ -894,8 +894,8 @@ async function startPersistentMobile(){
  if(!count&&!voice){lead.push(a);leadCount+=a.length;while(leadCount>ctx.sampleRate*(androidWeb?.5:.2)&&lead.length>1)leadCount-=lead.shift().length;return;}
  if(!count){parts=lead;count=leadCount;lead=[];leadCount=0;}
  parts.push(a);count+=a.length;if(voice)voicedCount+=a.length;quiet=voice?0:quiet+a.length;
- if(quiet<ctx.sampleRate*.32&&count<ctx.sampleRate*3.5)return;
- const n0=count,list=parts,valid=voicedCount>ctx.sampleRate*.12;parts=[];count=quiet=voicedCount=0;if(!valid)return;
+ if(quiet<ctx.sampleRate*(androidWeb&&yakutAudioPlaying?.18:.32)&&count<ctx.sampleRate*(androidWeb&&yakutAudioPlaying?1.2:3.5))return;
+ const n0=count,list=parts,valid=voicedCount>ctx.sampleRate*(androidWeb?.065:.12);parts=[];count=quiet=voicedCount=0;if(!valid)return;
  busy=true;
  try{
  const all=new Float32Array(n0);let offset=0;for(const b of list){all.set(b,offset);offset+=b.length;}
@@ -907,7 +907,12 @@ async function startPersistentMobile(){
  const res=await fetch('https://kumtas-yakut-chat.simgereklam.workers.dev/stop-stt',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({audio:btoa(raw)}),signal:c.abort.signal});
  if(!res.ok){traceMic('Test STT HTTP '+res.status);return;}
  const t=String((await res.json()).text||'').trim();if(persistentMic!==c||!t)return;
- if(androidWeb&&dispatchYakutControl([[{transcript:t}]]))return;
+ if(androidWeb){
+ const cmd=normalizeYakutCommand(t).replace(/[.!?,;:]/g,'').trim().replace(/^(?:yakut |lütfen )+/,'').replace(/ lütfen$/,'');
+ traceMic('Android duydu: '+cmd);
+ if((yakutAudioPlaying||speaking||yakutVoice?.playing)&&/^(?:dur|sus|süs|su|rus|dur dur|sus sus)$/.test(cmd)){pauseYakutAnswer();return;}
+ if(dispatchYakutControl([[{transcript:t}]]))return;
+ }
  if(acceptSpokenOffer(t))return;
  if((speaking||yakutAudioPlaying||Date.now()-yakutSpeechEndedAt<500)&&isYakutOwnVoice(t))return;
  traceMic('Test algılama: '+t);
