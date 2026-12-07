@@ -168,7 +168,7 @@ document.addEventListener('DOMContentLoaded', function(){
  html.kumtas-android-web body .header-preview-videos{display:none!important}
  html.kumtas-android-web body .float-wa{right:12px!important;bottom:12px!important;font-size:14px!important;padding:10px 14px!important}
  }
- html.kumtas-android-web body #yakut-v9{width:clamp(105px,31vw,185px)!important;height:min(35dvh,265px)!important;bottom:calc(58px + env(safe-area-inset-bottom))!important}
+ html.kumtas-android-web body #yakut-v9{width:clamp(150px,44vw,250px)!important;height:min(46dvh,365px)!important;bottom:calc(58px + env(safe-area-inset-bottom))!important}
  html.kumtas-android-web #yakut-v9-ui{bottom:calc(8px + env(safe-area-inset-bottom));max-width:calc(100vw - 12px);gap:4px}
  html.kumtas-android-web #yakut-v9-ui button{min-height:40px}
  html.kumtas-android-web #yakut-talk{max-width:40vw}
