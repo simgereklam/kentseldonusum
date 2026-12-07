@@ -125,6 +125,32 @@ function setupYakutHelp(){
  panel.append(copy,download,micLog);document.body.append(panel);
  }
  function traceMic(message){if(micLog){micLog.textContent=(new Date().toLocaleTimeString()+' '+message+'\n'+micLog.textContent).slice(0,30000);}}
+ if(androidWeb){
+  window.__yakutKwsTrace=traceMic;
+  window.__yakutKwsSpeaking=()=>Boolean(speaking||processingSpeech||yakutAudioPlaying||yakutVoice?.playing);
+  window.__yakutKwsShouldListen=()=>Boolean(listenEnabled&&!hidden&&!document.hidden);
+  window.__yakutKwsCommand=(command,confidence)=>{
+   if(!listenEnabled||hidden||document.hidden)return;
+   traceMic('Android yerel komut: '+command+' '+confidence.toFixed(2));
+   if(command==='dur'||command==='sus'){
+    if(yakutVoice?.paused)return;
+    if(speaking||processingSpeech||yakutAudioPlaying||yakutVoice?.playing)pauseYakutAnswer();
+    else if(phase==='walking'||phase==='greeting'||phase==='reacting')stopYakutAnswer();
+   }else if(command==='devam_et'){
+    if(yakutVoice?.paused)resumeYakutAnswer();
+   }else if(command==='yakut'){
+    if(speaking||processingSpeech||yakutVoice?.paused)stopYakutAnswer();
+    yakutWakeUntil=Date.now()+12000;
+    talk.textContent='🟢 Dinliyorum';
+   }
+  };
+  const kwsScript=document.createElement('script');
+  kwsScript.src=new URL('yakut-android-kws.js?v=31ec96bd',document.currentScript.src).href;
+  kwsScript.async=true;
+  kwsScript.onload=()=>{if(listenEnabled&&!hidden)window.__yakutKwsStart?.();};
+  kwsScript.onerror=()=>traceMic('Android KWS dosyası yüklenemedi');
+  document.head.appendChild(kwsScript);
+ }
  if(!androidWeb)talk.style.setProperty('display','none','important');
 let THREE,model,mixer,face,clips={},current=null,ready=false,hidden=false,speaking=false,recognition=null,listenEnabled=true,micStarting=false,listenRetry=null;
 let androidVoiceOnly=false;
@@ -213,6 +239,7 @@ function handleYakutActivation(event){
  rememberYakutActivation();
  micFailureCount=0;emptyRecognitionCount=0;micRestartAt=0;
  listenEnabled=true;
+ if(androidWeb)window.__yakutKwsStart?.();
  startSpeech();
  resumeYakutSound();
 }
@@ -1213,6 +1240,7 @@ function releaseYakutMic(){
  try{rec?.abort()}catch(_){}
 }
 function stopListening(){
+ if(androidWeb)window.__yakutKwsStop?.();
  if(persistentMobileTest)closePersistentMobile();
  endStopCapture();
  listenEnabled=false;clearTimeout(listenRetry);releaseYakutMic();
@@ -1273,6 +1301,7 @@ function speechProblem(err){
 }
 let yakutWakeUntil=0;
 function startSpeech(){
+ if(androidWeb)window.__yakutKwsStart?.();
  if(persistentMobileTest){if(ready&&listenEnabled&&!hidden&&!document.hidden)startPersistentMobile();return;}
  if(!ready||!listenEnabled||hidden||recognition||document.hidden||stopCapture)return;
  // Mobile must keep listening even during the greeting so 'sus' can interrupt it.
