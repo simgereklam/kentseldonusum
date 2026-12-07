@@ -28,7 +28,7 @@ if(/iPhone|iPad|iPod/i.test(navigator.userAgent)||(navigator.platform==='MacInte
  return;
 }
 
-let persistentMobileTest=androidWeb&&Boolean(navigator.mediaDevices?.getUserMedia);
+let persistentMobileTest=androidWeb&&!(window.SpeechRecognition||window.webkitSpeechRecognition);
 
 const url=new URL('Yakut_Yuz.glb?v=5e574b84',document.currentScript.src).href;
 const yakutFreshReload=performance.getEntriesByType('navigation')?.[0]?.type==='reload';
@@ -907,6 +907,7 @@ async function startPersistentMobile(){
  const res=await fetch('https://kumtas-yakut-chat.simgereklam.workers.dev/stop-stt',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({audio:btoa(raw)}),signal:c.abort.signal});
  if(!res.ok){traceMic('Test STT HTTP '+res.status);return;}
  const t=String((await res.json()).text||'').trim();if(persistentMic!==c||!t)return;
+ if(androidWeb&&/^(?:altyazı|izlediğiniz için teşekkür|teşekkürler[.!]?$)/i.test(t)){traceMic('Android: hatalı STT metni elendi');return;}
  if(androidWeb){
  const cmd=normalizeYakutCommand(t).replace(/[.!?,;:]/g,'').trim().replace(/^(?:yakut |lütfen )+/,'').replace(/ lütfen$/,'');
  traceMic('Android duydu: '+cmd);
@@ -1395,6 +1396,7 @@ function startSpeech(){
   const changed=results.slice(e.resultIndex).filter((result,i)=>!handledControlSlots.has(e.resultIndex+i)||Boolean(yakutPageCommand(normalizeYakutCommand(result[0]?.transcript||''))));
   const markControlSlots=()=>{for(let i=e.resultIndex;i<results.length;i++)if(changed.includes(results[i]))handledControlSlots.add(i);};
   const wasPaused=Boolean(yakutVoice?.paused);
+  if(androidWeb&&dispatchYakutAndroidBargeIn(results.slice(e.resultIndex))){acceptedInput=true;markControlSlots();consumeResults();return;}
   // Kurumsal-only low latency test: exact primary interim command, before slot dedup.
   {
    const result=results.slice(e.resultIndex).at(-1);
