@@ -1627,8 +1627,8 @@ let lastCanvasWidth=0,lastCanvasHeight=0;
 let blinkTime=0,blinkAt=2.5,blinkPhase=0;
 const speakingArms=[];
 model.traverse(bone=>{
- if(bone.isBone&&/(?:Left|Right)(?:ForeArm|Hand)$/.test(bone.name))
-  speakingArms.push({bone,pose:bone.quaternion.clone(),side:bone.name.includes('Left')?1:-1});
+ if(bone.isBone&&/(?:Left|Right)(?:Arm|UpperArm|ForeArm|Hand)$/i.test(bone.name))
+  speakingArms.push({bone,pose:bone.quaternion.clone(),side:/Left/i.test(bone.name)?1:-1,upper:/(?:Left|Right)(?:Arm|UpperArm)$/i.test(bone.name)});
 });
 const gestureAxis=new THREE.Vector3(0,0,1),gestureTurn=new THREE.Quaternion();
 let gestureTime=0,gestureLevel=0;
@@ -1646,13 +1646,22 @@ if(!hidden){
 mixer.update(dt);
 if(headBone){headPose.copy(headBone.quaternion);const tilt=current===clips.bow?35:5;headBone.quaternion.multiply(headTilt.setFromAxisAngle(headAxis,THREE.MathUtils.degToRad(tilt)));}
 gestureTime+=dt;
-gestureLevel=0;
-for(const {bone,pose,side} of speakingArms){
+gestureLevel=THREE.MathUtils.damp(gestureLevel,yakutAudioPlaying&&phase==='idle'&&!yakutGreetingInProgress?1:0,5,dt);
+for(const {bone,pose,side,upper} of speakingArms){
  pose.copy(bone.quaternion);
- const angle=side*gestureLevel*.11*Math.sin(gestureTime*3+side);
- bone.quaternion.multiply(gestureTurn.setFromAxisAngle(gestureAxis,angle));
+ if(upper){
+  // Rotate in model space so the arms open outward regardless of bone roll.
+  bone.parent.updateWorldMatrix(true,false);
+  model.updateWorldMatrix(true,false);
+  const axis=gestureAxis.clone().applyQuaternion(model.getWorldQuaternion(new THREE.Quaternion())).applyQuaternion(bone.parent.getWorldQuaternion(new THREE.Quaternion()).invert());
+  const angle=side*gestureLevel*(.24+.09*Math.sin(gestureTime*1.8));
+  bone.quaternion.premultiply(gestureTurn.setFromAxisAngle(axis,angle));
+ }else{
+  const angle=side*gestureLevel*.08*Math.sin(gestureTime*2+side);
+  bone.quaternion.multiply(gestureTurn.setFromAxisAngle(gestureAxis,angle));
+ }
 }
-// Keep the authored wait pose during speech; opening greeting remains explicit.
+// Preserve authored greeting and reaction poses.
 if(phase==='walking'){
 const step=(innerWidth<650?65:105)*dt;
 if(Math.abs(targetX-posX)<=step){posX=targetX;phase='idle';model.rotation.y=0;play('wait');walkTimer=0;
