@@ -80,7 +80,7 @@ function isYakutHomeCommand(message){
  // Mobile voice-navigation button removed; normal menus remain available.
  return;
 }
-const url=new URL('yakut_v10.glb?v=39b508a',document.currentScript.src).href;
+const url=new URL('Yakut_Yuz.glb?v=5e574b84',document.currentScript.src).href;
 const yakutFreshReload=performance.getEntriesByType('navigation')?.[0]?.type==='reload';
 // Start downloading the model while Three.js loads.
 const yakutModelData=fetch(url,{priority:'high'}).then(response=>{
@@ -1075,7 +1075,7 @@ if(isYakutStopCommand(command)){stopYakutAnswer();return}
  yakutAddressPending=false;
  try{sessionStorage.removeItem('yakutAddressPending')}catch(_){}
 const motionCommand=command.replace(/^yakut\s+/,'').replace(/\s+lütfen$/,'');
-const motionMap={'dans et':'dance_01','alkışla':'clap','gül':'laugh_02','üzül':'frustrated_01','selam ver':'greet_01','el salla':'greet_02','eğil':'bow','veda et':'wave_goodbye_02','onayla':'agree','beklemede kal':'wait','tüm hareketleri göster':'YAKUT_Tam_Canli_Akis','yüz hareketlerini göster':'YAKUT_Yuz_Goz_Dudak'};
+const motionMap={'dans et':'dance_01','alkışla':'clap','gül':'laugh_02','üzül':'frustrated_01','selam ver':'greet_01','el salla':'greet_02','eğil':'bow','veda et':'wave_goodbye_02','onayla':'agree','beklemede kal':'wait','yüz hareketlerini göster':'Goz kirpma','utan':'bow','göz kırp':'Goz kirpma','tek göz kırp':'Sol goz'};
 if(model&&/^(?:yürü|sağa yürü|sola yürü|ortaya gel)$/.test(motionCommand)){moveTo(motionCommand==='ortaya gel'?centerAnswerX():motionCommand==='sola yürü'?leftGreetingX():motionCommand==='sağa yürü'?yakutRightX():posX>centerAnswerX()?leftGreetingX():yakutRightX());return;}
 if(model&&Object.hasOwn(motionMap,motionCommand)&&clips[motionMap[motionCommand]]){phase=motionMap[motionCommand]==='wait'?'idle':'reacting';play(motionMap[motionCommand],phase==='reacting');return;}
 const spokenCommand=command.replace(/^(?:(?:merhaba|selam|hey|alo)\s+)?yakut(?:\s+|$)/,'').trim()||command;
@@ -1638,6 +1638,7 @@ model.traverse(bone=>{
 });
 const gestureAxis=new THREE.Vector3(0,0,1),gestureTurn=new THREE.Quaternion();
 let gestureTime=0,gestureLevel=0;
+const headBone=model.getObjectByName('Head'),headPose=new THREE.Quaternion(),headTilt=new THREE.Quaternion(),headAxis=new THREE.Vector3(1,0,0);
 function frame(){
 if(!stage.isConnected)return;requestAnimationFrame(frame);
 const dt=Math.min(clock.getDelta(),.06),rect=stage.getBoundingClientRect();
@@ -1649,6 +1650,7 @@ if(canvasW!==lastCanvasWidth||canvasH!==lastCanvasHeight){
 }
 if(!hidden){
 mixer.update(dt);
+if(headBone){headPose.copy(headBone.quaternion);const tilt=current===clips.bow?35:5;headBone.quaternion.multiply(headTilt.setFromAxisAngle(headAxis,THREE.MathUtils.degToRad(tilt)));}
 gestureTime+=dt;
 gestureLevel=0;
 for(const {bone,pose,side} of speakingArms){
@@ -1677,7 +1679,7 @@ const isMouth=/jawOpen|viseme_/i.test(name);
 const isBlink=/eyeBlink|blinkLeft|blinkRight|eyesClosed|blink/i.test(name);
 if(!isMouth&&!isBlink)continue; // Keep authored facial expressions intact.
 const vowel=['A','O','U','E','MBP'][Math.floor(gestureTime*9)%5];
- const influence=isBlink?blink:/jawOpen/i.test(name)?amp*.65:name.toUpperCase()===('VISEME_'+vowel)?amp*.48:0;
+ const influence=isBlink?blink:/jawOpen/i.test(name)?Math.min(1,amp*.845):name.toUpperCase()===('VISEME_'+vowel)?Math.min(1,amp*.624):0;
 face.morphTargetInfluences[i]=THREE.MathUtils.damp(face.morphTargetInfluences[i],influence,48,dt)}
 }
 }
@@ -1686,7 +1688,7 @@ if(!characterRendered&&!hidden){
  characterRendered=true;
  requestAnimationFrame(()=>{if(audioUnlocked)onYakutSoundReady();});
 }
-if(!hidden)for(const {bone,pose} of speakingArms)bone.quaternion.copy(pose);
+if(!hidden){if(headBone)headBone.quaternion.copy(headPose);for(const {bone,pose} of speakingArms)bone.quaternion.copy(pose);}
 }frame();
 }catch(err){
 console.error('YAKUT V9 modeli yüklenemedi:',err);stage.remove();
