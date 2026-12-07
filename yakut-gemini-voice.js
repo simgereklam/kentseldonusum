@@ -8,7 +8,7 @@ class YakutGeminiVoice{
   this.onStart=onStart;this.onEnd=onEnd;this.onError=onError;
   this.context=null;this.analyser=null;this.output=null;this.samples=null;
   this.cache=new Map();this.recordingLoads=new Map();
-  this.manifest=fetch(new URL('yakut-sesler/manifest.json?v=page-offer-20261201',location.origin+'/'),{
+  this.manifest=fetch(new URL('yakut-sesler/manifest.json?v=kampanya-20261207',location.origin+'/'),{
    signal:AbortSignal.timeout(8000)
   }).then(response=>response.ok?response.json():{}).catch(()=>({}));
   this.generation=0;this.controller=null;this.sources=new Set();this.playing=false;this.paused=false;this.resumeWaiter=null;
@@ -93,7 +93,7 @@ class YakutGeminiVoice{
   for(let c=0;c<channels.length;c++){let from=0,to=0;const dest=out.getChannelData(c);for(const [a,b] of cuts){dest.set(channels[c].subarray(from,a),to);to+=a-from;from=b;}dest.set(channels[c].subarray(from),to);}
   return out;
  }
- async speak(parts,{recordedOnly=false}={}){
+ async speak(parts,{recordedOnly=false,mp3Only=false}={}){
   this.stop();
   const token=this.generation;
   if(!parts.length)return false;
@@ -102,6 +102,7 @@ class YakutGeminiVoice{
   let started=false,success=false;
   try{
    const load=async phrase=>{
+    if(mp3Only)return this.preloadRecording(phrase,8000);
     const local=await Promise.race([this.preloadRecording(phrase,1200),new Promise(resolve=>setTimeout(()=>resolve(null),1500))]);
     if(token!==this.generation||controller.signal.aborted)return null;
     if(local)return local;
