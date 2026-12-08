@@ -261,3 +261,6 @@ document.addEventListener('DOMContentLoaded', function(){
  document.addEventListener('touchcancel',()=>start=null,{passive:true});
  document.addEventListener('touchend',e=>{if(!start)return;const p=start;start=null;const t=e.changedTouches[0],dx=t.clientX-p.x,dy=t.clientY-p.y;if(Date.now()-p.time>1000||Math.abs(dx)<85||Math.abs(dx)<Math.abs(dy)*1.8)return;const next=pages[i+(dx<0?1:-1)];if(next)location.assign(next==='index.html'?'./':next)},{passive:true});
 })();
+
+// Mobile navigation order, independent of cached markup.
+document.addEventListener('DOMContentLoaded',function(){if(!/Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent)&&!(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1))return;document.querySelectorAll('.header .menu').forEach(function(menu){var k=menu.querySelector('a[href="kurumsal.html"]'),m=menu.querySelector('a[href="malzeme-listesi.html"]');if(k&&m)m.after(k);});});
