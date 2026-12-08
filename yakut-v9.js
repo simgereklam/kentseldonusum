@@ -1,5 +1,7 @@
 (() => {
 'use strict';
+// Disable Yakut on mobile browsers only; native APK is unchanged.
+if(!window.KumtasNativeBridge&&!new URLSearchParams(location.search).has('yakutapk')&&(/Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1)))return;
 const androidWeb=/Android/i.test(navigator.userAgent)&&!window.KumtasNativeBridge&&!new URLSearchParams(location.search).has('yakutapk')&&!/\bwv\b/i.test(navigator.userAgent);
 if(!androidWeb&&(/Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1)))return;
 
