@@ -14,7 +14,7 @@ document.addEventListener('DOMContentLoaded', function(){
       var data = new FormData(form);
       var lines = ['Merhaba, kentsel dönüşüm ön değerlendirme istiyorum.'];
       data.forEach(function(v,k){ if(String(v).trim()) lines.push(k + ': ' + v); });
-      window.open('https://wa.me/905431813485?text=' + encodeURIComponent(lines.join('\n')), '_blank');
+      window.open('https://wa.me/905332805374?text=' + encodeURIComponent(lines.join('\n')), '_blank');
     });
   });
 
