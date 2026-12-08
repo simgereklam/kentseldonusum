@@ -641,6 +641,7 @@ stopButton.addEventListener('click',()=>{stopYakutVad()});aecToggle.addEventList
         // STEP 1: Create Web Audio API source from our audio buffer
         audioSource = audioContext.createBufferSource();
         audioSource.buffer = audioBuffer;
+        audioSource.loop = true;
 
         // Add gain control for volume management
         const gainNode = audioContext.createGain();
