@@ -231,7 +231,7 @@ html body .kumtas-corporate-video .kicker{font-size:12px;margin-bottom:16px}
     </div>
 </header>
 
-<section class="page-hero kumtas-corporate-video"><video class="kumtas-corporate-bg" src="WhatsApp%2520Video%25202026-11-15%2520at%252014.58.55%20(1).mp4" autoplay muted loop playsinline preload="metadata" aria-hidden="true"></video>
+<section class="page-hero kumtas-corporate-video"><video class="kumtas-corporate-bg" data-original-src="WhatsApp%2520Video%25202026-11-15%2520at%252014.58.55%20(1).mp4" muted loop playsinline preload="none" aria-hidden="true"></video>
 <div class="container"><h1>Sayfa güncellenmektedir.</h1></div>
 </section>
 <footer class="footer">
@@ -287,7 +287,7 @@ html body .kumtas-corporate-video h1{font-size:clamp(28px,3vw,46px);color:white}
 html body .kumtas-corporate-video p{font-size:clamp(16px,1.4vw,22px);color:white}
 }
 </style>
-<script>(()=>{if(/Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1)||window.KumtasNativeBridge)return;const mq=matchMedia('(min-width:981px) and (hover:hover) and (pointer:fine)');const v=document.querySelector('.kumtas-corporate-bg');if(!v)return;const original=v.getAttribute('src');function sync(){const src=mq.matches?'gemini_generated_video_73b490f5.mp4':original;if(v.getAttribute('src')!==src){v.src=src;v.load();v.play().catch(()=>{})}}mq.addEventListener('change',sync);sync()})();</script>
-<script id="android-corporate-current-video">(()=>{if(!/Android/i.test(navigator.userAgent)||window.KumtasNativeBridge||/; wv\)/i.test(navigator.userAgent)||new URLSearchParams(location.search).has('yakutapk'))return;const v=document.querySelector('.kumtas-corporate-bg');if(!v)return;v.muted=true;v.defaultMuted=true;v.playsInline=true;v.autoplay=true;v.loop=true;v.src='gemini_generated_video_73b490f5.mp4';v.load();v.play().catch(()=>{});})();</script>
+<script id="corporate-video-efficient">(()=>{const v=document.querySelector('.kumtas-corporate-bg');if(!v)return;const mq=matchMedia('(min-width:981px) and (hover:hover) and (pointer:fine)');const mobile=/Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1)||window.KumtasNativeBridge;const android=/Android/i.test(navigator.userAgent)&&!window.KumtasNativeBridge&&!/; wv\)/i.test(navigator.userAgent)&&!new URLSearchParams(location.search).has('yakutapk');let visible=false;function sync(){if(!visible||document.hidden){v.pause();return}const src=android||(!mobile&&mq.matches)?'gemini_generated_video_73b490f5.mp4':v.dataset.originalSrc;if(v.getAttribute('src')!==src)v.src=src;v.play().catch(()=>{})}function begin(){if('IntersectionObserver'in window)new IntersectionObserver(es=>{visible=es[0].isIntersecting;sync()}).observe(v);else{visible=true;sync()}document.addEventListener('visibilitychange',sync);mq.addEventListener('change',sync)}if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',begin,{once:true});else begin()})();</script>
+
 </body>
 </html>
