@@ -207,7 +207,12 @@ function onYakutSoundReady(){
   speaking=false;yakutIsGreetingWalking=false;
   speak(...answer);return;
  }
- if((characterRendered||androidVoiceOnly)&&!yakutAddressPending&&!yakutPendingPageSpeech&&!yakutGreetingRequested&&!speaking&&!processingSpeech){
+ if((characterRendered||androidVoiceOnly)&&getYakutCurrentPage()!=='index.html'&&!yakutAddressPending&&!yakutGreetingRequested&&!speaking&&!processingSpeech){
+  yakutGreetingRequested=true;
+  yakutPageOfferPending=true;
+  offerYakutPage();return;
+ }
+ if((characterRendered||androidVoiceOnly)&&getYakutCurrentPage()==='index.html'&&!yakutAddressPending&&!yakutPendingPageSpeech&&!yakutGreetingRequested&&!speaking&&!processingSpeech){
   yakutGreetingRequested=true;
   if(model&&Math.abs(posX-yakutAutoPlace())>12)moveTo(yakutAutoPlace());
   yakutGreetingInProgress=true;
