@@ -140,7 +140,7 @@ html body .header .navwrap .menu .nav-cta{position:static!important;transform:no
     </div>
 </header>
 
-    <section class="page-hero kumtas-image-hero"><video class="kumtas-hd-banner" src="kentsel-banner-hd-24.mp4" autoplay muted loop playsinline controls preload="metadata" aria-label="Kentsel dönüşüm tanıtım videosu"></video>
+    <section class="page-hero kumtas-image-hero"><video class="kumtas-hd-banner" src="kentsel-banner-hd-24.mp4" muted loop playsinline controls preload="none" aria-label="Kentsel dönüşüm tanıtım videosu"></video>
         <section class="donusum-kampanya" aria-labelledby="kampanya-baslik">
             <div class="kampanya-icerik">
                 <h2 id="kampanya-baslik">Kumtaş İnşaat Kentsel Dönüşüm Kampanyası</h2>
@@ -341,5 +341,22 @@ html body .header .navwrap .menu .nav-cta{position:static!important;transform:no
     <script src="script.js?v=20261201-fast4-stable"></script>
 <script defer src="yakut-site-voice.js?v=20261201-page-offer"></script><script defer src="yakut-v9.js?v=20261201-page-offer"></script>
 
-<script>(function(){const v=document.querySelector('.kumtas-hd-banner');if(!v)return;function fit(){const top=v.getBoundingClientRect().top+window.scrollY;v.style.setProperty('--kumtas-header-bottom',Math.max(0,top)+'px');}fit();window.addEventListener('load',fit);window.addEventListener('resize',fit);const h=document.querySelector('.header');if(h&&window.ResizeObserver)new ResizeObserver(fit).observe(h);})();</script></body>
+<script>(function(){const v=document.querySelector('.kumtas-hd-banner');if(!v)return;function fit(){const top=v.getBoundingClientRect().top+window.scrollY;v.style.setProperty('--kumtas-header-bottom',Math.max(0,top)+'px');}fit();window.addEventListener('load',fit);window.addEventListener('resize',fit);const h=document.querySelector('.header');if(h&&window.ResizeObserver)new ResizeObserver(fit).observe(h);})();</script><script>
+(function(){
+ const v=document.querySelector('.kumtas-hd-banner');if(!v)return;
+ let visible=false,ready=false,started=false,autoPaused=false;
+ function sync(){
+  if(!ready)return;
+  if(visible&&!document.hidden){
+   if(!started||autoPaused){started=true;autoPaused=false;v.play().catch(()=>{started=false;});}
+  }else if(!v.paused){autoPaused=true;v.pause();}
+ }
+ if('IntersectionObserver' in window)new IntersectionObserver(entries=>{visible=entries[0].isIntersecting;sync();},{threshold:0.1}).observe(v);
+ else visible=true;
+ document.addEventListener('visibilitychange',sync);
+ function begin(){ready=true;sync();}
+ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',begin,{once:true});else begin();
+})();
+</script>
+</body>
 </html>
