@@ -130,7 +130,7 @@ html body .header .navwrap .menu .nav-cta{position:static!important;transform:no
     </div>
 </header>
 
-    <section class="kumtas-service-logo" aria-label="Kumtaş İnşaat kentsel dönüşüm tanıtım videosu"><style>html body .kumtas-service-logo{display:grid;grid-template-columns:minmax(0,72fr) minmax(0,28fr);align-items:center;background:#fff;overflow:hidden;min-height:clamp(230px,calc(100dvh - 340px),580px);height:auto}html body .kumtas-service-logo video{display:block;width:100%;height:clamp(230px,calc(100dvh - 340px),580px);object-fit:contain;background:#fff}html body .kumtas-service-intro{padding:20px clamp(16px,2vw,36px);min-width:0;color:#162235}html body .kumtas-service-intro h1{font-size:clamp(20px,2vw,34px);line-height:1.2;margin:12px 0}html body .kumtas-service-intro p{font-size:clamp(14px,1.15vw,19px);line-height:1.55;margin:0}@media(max-width:980px){html body .kumtas-service-logo{display:block;height:auto;min-height:0;padding:0}html body .kumtas-service-logo video{height:auto;aspect-ratio:16/9}html body .kumtas-service-intro{padding:20px 16px}}</style><video autoplay muted playsinline loop controls preload="metadata" src="hizmetlerimiz.mp4" aria-label="Kumtaş İnşaat tanıtım videosu"></video><div class="kumtas-service-intro">
+    <section class="kumtas-service-logo" aria-label="Kumtaş İnşaat kentsel dönüşüm tanıtım videosu"><style>html body .kumtas-service-logo{display:grid;grid-template-columns:minmax(0,72fr) minmax(0,28fr);align-items:center;background:#fff;overflow:hidden;min-height:clamp(230px,calc(100dvh - 340px),580px);height:auto}html body .kumtas-service-logo video{display:block;width:100%;height:clamp(230px,calc(100dvh - 340px),580px);object-fit:contain;background:#fff}html body .kumtas-service-intro{padding:20px clamp(16px,2vw,36px);min-width:0;color:#162235}html body .kumtas-service-intro h1{font-size:clamp(20px,2vw,34px);line-height:1.2;margin:12px 0}html body .kumtas-service-intro p{font-size:clamp(14px,1.15vw,19px);line-height:1.55;margin:0}@media(max-width:980px){html body .kumtas-service-logo{display:block;height:auto;min-height:0;padding:0}html body .kumtas-service-logo video{height:auto;aspect-ratio:16/9}html body .kumtas-service-intro{padding:20px 16px}}</style><video muted playsinline loop controls preload="none" src="hizmetlerimiz.mp4" aria-label="Kumtaş İnşaat tanıtım videosu"></video><div class="kumtas-service-intro">
             <div class="kicker">Tek elden dönüşüm yönetimi</div>
             <h1>Binanız İçin Güvenli Kentsel Dönüşüm Yol Haritası</h1>
             <p>Maliklerin hakkını, mevcut metrekare dengesini ve teslim şartlarını baştan netleştiriyoruz. Ön değerlendirme, imar fizibilitesi, noter onaylı sözleşme, teminatlı inşaat ve anahtar teslim bina yenileme sürecini tek elden yönetiyoruz.</p>
@@ -283,5 +283,24 @@ html body .header .navwrap .menu .nav-cta{position:static!important;transform:no
     <a class="float-wa" href="https://wa.me/905332805374?text=Merhaba,%20kentsel%20dönüşüm%20hakkında%20bilgi%20almak%20istiyorum.">WhatsApp</a>
     <script src="script.js?v=20261201-fast4-stable"></script>
 <script defer src="yakut-site-voice.js?v=20261201-page-offer"></script><script defer src="yakut-v9.js?v=20261201-page-offer"></script>
+<script>
+(function(){
+  const video=document.querySelector('.kumtas-service-logo video');
+  if(!video)return;
+  let visible=false, ready=false, autoPaused=false, started=false;
+  function sync(){
+    if(!ready)return;
+    if(visible&&!document.hidden){
+      if(!started||autoPaused){started=true;autoPaused=false;video.play().catch(()=>{});}
+    }else if(!video.paused){autoPaused=true;video.pause();}
+  }
+  if('IntersectionObserver' in window){
+    new IntersectionObserver(entries=>{visible=entries[0].isIntersecting;sync();},{threshold:0.1}).observe(video);
+  }else{visible=true;}
+  document.addEventListener('visibilitychange',sync);
+  function begin(){ready=true;sync();}
+  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',begin,{once:true});else begin();
+})();
+</script>
 </body>
 </html>
