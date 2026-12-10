@@ -23,6 +23,7 @@
     <meta property="og:image" content="https://xn--kentseldnm-lcb7ea99k.com.tr/tamam.1.jpg">
     <meta name="theme-color" content="#06182c">
     
+    <link rel="preload" as="image" href="tamam.4.jpg" fetchpriority="high">
     <link rel="stylesheet" href="style.css">
     
     <style>
@@ -239,9 +240,9 @@ html body .header .navwrap .menu .nav-cta{position:static!important;transform:no
                 <p style="color:var(--muted)">İlçe, mahalle, ada/parsel ve daire metrekare bilgilerini yazın; dönüşüm modeli için ön değerlendirme yapalım.</p>
             </div>
             <form class="form" data-whatsapp-form>
-                <input name="Ad Soyad" placeholder="Ad Soyad" required>
-                <input name="Telefon" placeholder="Telefon" required>
-                <select name="İlçe">
+                <input name="Ad Soyad" aria-label="Ad Soyad" autocomplete="name" placeholder="Ad Soyad" required>
+                <input name="Telefon" aria-label="Telefon" inputmode="tel" autocomplete="tel" placeholder="Telefon" required>
+                <select name="İlçe" aria-label="İlçe">
                     <option value="">İlçe seçin</option>
                     <option>Yenibosna</option>
                     <option>Bahçelievler</option>
@@ -254,10 +255,10 @@ html body .header .navwrap .menu .nav-cta{position:static!important;transform:no
                     <option>Zeytinburnu</option>
                     <option>Diğer</option>
                 </select>
-                <input name="Mahalle" placeholder="Mahalle">
-                <input name="Ada Parsel" placeholder="Ada / Parsel">
-                <input name="Daire m²" placeholder="Daire m²">
-                <textarea name="Mesaj" placeholder="Bina yaşı, kat sayısı, daire sayısı veya merak ettiğiniz konu"></textarea>
+                <input name="Mahalle" aria-label="Mahalle" placeholder="Mahalle">
+                <input name="Ada Parsel" aria-label="Ada Parsel" placeholder="Ada / Parsel">
+                <input name="Daire m²" aria-label="Daire m²" placeholder="Daire m²">
+                <textarea name="Mesaj" aria-label="Mesaj" placeholder="Bina yaşı, kat sayısı, daire sayısı veya merak ettiğiniz konu"></textarea>
                 <button type="submit">WhatsApp ile Ön Değerlendirme Gönder</button>
             </form>
         </div>
