@@ -198,7 +198,7 @@ html body .header .navwrap .menu .nav-cta{position:static!important;transform:no
 
     <!-- Video Arka Planlı Page Hero Alanı -->
     <section class="page-hero">
-        <video class="page-hero-video" autoplay loop muted playsinline poster="kentsel.1.png">
+        <video class="page-hero-video" loop muted playsinline preload="none" poster="kentsel.1.png">
             <source src="kentsel-donusum.mp4" type="video/mp4">
             Tarayıcınız video etiketini desteklemiyor.
         </video>
@@ -337,5 +337,6 @@ html body .header .navwrap .menu .nav-cta{position:static!important;transform:no
     <a class="float-wa" href="https://wa.me/905332805374?text=Merhaba,%20kentsel%20dönüşüm%20hakkında%20bilgi%20almak%20istiyorum.">WhatsApp</a>
     <script src="script.js?v=20261201-fast4-stable"></script>
 <script defer src="yakut-site-voice.js?v=20261201-page-offer"></script><script defer src="yakut-v9.js?v=20261201-page-offer"></script>
+<script>(()=>{const v=document.querySelector('.page-hero-video');if(!v)return;let visible=false;function sync(){if(visible&&!document.hidden)v.play().catch(()=>{});else v.pause()}function begin(){if('IntersectionObserver'in window)new IntersectionObserver(es=>{visible=es[0].isIntersecting;sync()}).observe(v);else{visible=true;sync()}document.addEventListener('visibilitychange',sync)}if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',begin,{once:true});else begin()})();</script>
 </body>
 </html>
