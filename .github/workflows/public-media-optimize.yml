@@ -1,0 +1,80 @@
+name: Optimize public media and remove duplicate analytics
+on:
+  push:
+    paths:
+      - '.github/workflows/public-media-optimize.yml'
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  optimize:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: python -m pip install Pillow
+      - name: Optimize public media only
+        run: |
+          python - <<'PY'
+          from pathlib import Path
+          from PIL import Image, ImageOps
+          from urllib.parse import unquote
+          import re
+          dest=Path('region-webp')
+          dest.mkdir(exist_ok=True)
+          for page in ['bolgeler.html','bolgelerimiz.html']:
+              p=Path(page)
+              s=p.read_text()
+              def convert(m):
+                  src=Path(unquote(m.group(1)))
+                  num=re.search(r'-(\d)\.png$',src.name).group(1)
+                  out=dest / ('mahalle-'+num+'.webp')
+                  with Image.open(src) as im:
+                      im=ImageOps.exif_transpose(im).convert('RGB')
+                      im.thumbnail((1000,650))
+                      im.save(out,'WEBP',quality=80,method=6)
+                  return 'src="'+out.as_posix()+'"'
+              s,n=re.subn(r'src="(\./[^"]+-[1-6]\.png)"',convert,s)
+              assert n==6, (page,n)
+              p.write_text(s)
+          p=Path('projelerimiz.html')
+          s=p.read_text()
+          def mobile(m):
+              src=Path(m.group(1))
+              out=Path('desktop-webp')/(src.name+'.webp')
+              if not out.exists():
+                  out.parent.mkdir(exist_ok=True)
+                  with Image.open(src) as im:
+                      im=ImageOps.exif_transpose(im).convert('RGB')
+                      im.thumbnail((1600,1600))
+                      im.save(out,'WEBP',quality=85,method=6)
+              return '<img src="'+out.as_posix()+'"'
+          s,n=re.subn(r'<img src="((?:tamam|kaba|proje)\.[^"]+)"',mobile,s)
+          assert n==58,n
+          p.write_text(s)
+          for p in Path('.').glob('*.html'):
+              s=p.read_text()
+              if 'static.cloudflareinsights.com/beacon.min.js' not in s:
+                  continue
+              n=re.sub(r'<script\b[^>]*src=["\']/kumtas-analytics\.js["\'][^>]*>\s*</script>','',s)
+              if n!=s: p.write_text(n)
+          PY
+          ffmpeg -hide_banner -loglevel error -y -i gemini_generated_video_1bd0ba6e.mp4 -vf "scale='min(1280,iw)':-2" -an -c:v libx264 -preset slow -crf 26 -movflags +faststart homepage-optimized.mp4
+          python - <<'PY'
+          from pathlib import Path
+          p=Path('index.html')
+          s=p.read_text()
+          assert "v.src='gemini_generated_video_1bd0ba6e.mp4'" in s
+          if Path('homepage-optimized.mp4').stat().st_size < Path('gemini_generated_video_1bd0ba6e.mp4').stat().st_size:
+              p.write_text(s.replace("v.src='gemini_generated_video_1bd0ba6e.mp4'","v.src='homepage-optimized.mp4'"))
+          else:
+              Path('homepage-optimized.mp4').unlink()
+          PY
+      - name: Commit public media changes
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -- '*.html' region-webp desktop-webp
+          if test -f homepage-optimized.mp4; then git add homepage-optimized.mp4; fi
+          git diff --cached --stat
+          git diff --cached --quiet || git commit -m "Optimize public images and homepage video; retain Cloudflare analytics"
+          git push
