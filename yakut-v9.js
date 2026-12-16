@@ -207,7 +207,7 @@ function onYakutSoundReady(){
   speaking=false;yakutIsGreetingWalking=false;
   speak(...answer);return;
  }
- if((characterRendered||androidVoiceOnly)&&!yakutAddressPending&&!yakutPendingPageSpeech&&!yakutGreetingRequested&&!speaking&&!processingSpeech){
+ if(getYakutCurrentPage()==='index.html'&&(characterRendered||androidVoiceOnly)&&!yakutAddressPending&&!yakutPendingPageSpeech&&!yakutGreetingRequested&&!speaking&&!processingSpeech){
   yakutGreetingRequested=true;
   if(model&&Math.abs(posX-yakutAutoPlace())>12)moveTo(yakutAutoPlace());
   yakutGreetingInProgress=true;
@@ -613,7 +613,7 @@ function offerYakutPage(){
   'iletisim.html':'Size iletişim bilgilerimizi vermemi ister misiniz?',
   'basvuru.html':'Size başvuru süreci hakkında bilgi vermemi ister misiniz?'
  };
- const offer=[yakutPageIntro(page),topics[page]||('Size '+yakutPageName(page)+' hakkında bilgi vermemi ister misiniz?')];
+ const offer=page==='index.html'?[yakutPageIntro(page),topics[page]]:['Size sayfa hakkında bilgi vermemi ister misiniz?'];
  yakutLastOfferAt=Date.now();
  react('agree',offer,'left');
 }
@@ -1615,7 +1615,7 @@ function startYakutSession(){
   sessionStorage.removeItem('yakutAddressPending');
   const pageOffer=sessionStorage.getItem('yakutPageOffer');
   sessionStorage.removeItem('yakutPageOffer');
-  yakutPendingPageSpeech=pageOffer==='anlat:'+page;
+  yakutPendingPageSpeech=page!=='index.html'||pageOffer==='anlat:'+page;
   yakutPageOfferPending=yakutPendingPageSpeech;
  }catch(e){}
  // Start Aoede as early as the browser allows, without pausing recognition.
