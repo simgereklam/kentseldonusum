@@ -596,6 +596,9 @@ function offerYakutPage(){
  yakutOfferSpoken=true;
  campaignPending=false;
  const page=getYakutCurrentPage();
+ // Prepare only this page's existing recording while the offer is being spoken.
+ const pageAnswer=yakutPageSpeech(page.replace(/\.html$/,''));
+ if(pageAnswer)yakutVoice?.preloadRecording(pageAnswer,8000);
  if(yakutPendingPageSpeech){
   yakutPendingPageSpeech=false;
  }
@@ -617,6 +620,16 @@ function offerYakutPage(){
  yakutLastOfferAt=Date.now();
  react('agree',offer,'left');
 }
+function yakutOfferWaiting(){
+ return campaignPending||Boolean(yakutPageOfferPending&&yakutOfferSpoken);
+}
+function normalizeYakutOfferReply(text){
+ return normalizeYakutCommand(text).replace(/^(?:(?:yakut|asistan|lütfen)\s+)+/,'').replace(/\s+lütfen$/,'').trim();
+}
+function isYakutQuickOfferReply(text){
+ // Only short, deliberate confirmations in an outstanding offer. Never fuzzy negatives.
+ return /^(?:ver|isterim|anlat|dinliyorum|dinliyom|devam et|devam|evet|isteriz|istiyorum|verin|anlatın|bilgi ver|bilgi verin|evet ver|evet anlat|evet isterim|tamam ver|tamam anlat|olur|tabii|peki|tamam|evet evet|ver ver|dinliyoruz)$/.test(normalizeYakutOfferReply(text));
+}
 function acceptSpokenOffer(text){
  if(yakutVoice?.paused)return false;
  let heard=normalizeYakutCommand(text);
@@ -629,8 +642,8 @@ function acceptSpokenOffer(text){
  return handleYakutOfferAnswer(heard);
 }
 function handleYakutOfferAnswer(t){
- if(!campaignPending&&(!yakutPageOfferPending||!yakutOfferSpoken))return false;
- const normalized=normalizeYakutCommand(t).replace(/^(?:yakut|asistan)\s+/,'').replace(/\s+lütfen$/,'').trim();
+ if(!yakutOfferWaiting())return false;
+ const normalized=normalizeYakutOfferReply(t);
  if(/^(?:evet|ver|anlat|istiyorum|isterim|dinliyorum)(?: (?:evet|ver|anlat|istiyorum|isterim|dinliyorum))*$/.test(normalized)||/^(?:isteriz|istiyoruz|evet isteriz|evet istiyoruz|evet isterim|isteriz ver|isterim ver|verin|anlatın|bilgi verin|bilgi almak isteriz|bilgi almak isterim|evet verin|evet anlatın|ver|tamam ver|evet ver|evet evet ver|olur ver|evet|peki|tamam|olur tabii|evet anlatır mısın|isterim|evet istiyorum|evet anlat|evet bilgi ver|istiyorum|istiyorum anlat|olur|olur anlat|olur isterim|tabii|tabii ki|tabii anlat|anlat|anlat bakalım|anlatsana|anlatır mısın|anlatabilir misin|anlatabilirsin|bilgi ver|bilgi verir misin|bilgileri anlat|bilgi almak istiyorum|dinliyorum|dinliyom|dinliyoruz|seni dinliyorum|sizi dinliyorum|dinliyorum anlat|ver ver|evet ver ver|ver istiyorum|bilgi istiyorum|bilgilendir beni|buyur|olabilir|tabii ki isterim|memnun olurum|bi anlatsana|bir anlatsana|burayı anlat|ne var bu sayfada|lütfen ver|lütfen anlat|evet lütfen|memnuniyetle|başlayabilirsin|başla|hadi anlat|buyur anlat|dinliyorum ver|dinliyom ver|dinliyorum bilgi ver|ver anlat|evet ver anlat|evet dinliyorum|evet dinliyom|evet dinliyorum ver|tamam anlat|tamam dinliyorum|tabii ver|peki ver|buyur ver|devam et|devam|anlat lütfen|ver bakalım|hadi ver|bilgi ver bakalım|anlatmanı istiyorum|bilgi vermeni istiyorum)$/.test(normalized)||/^(?:evet|olur|tabii|peki|tamam)\s+(?:anlat|anlatabilirsin|istiyorum|bilgi ver)(?:\s+bakalım)?$/.test(normalized)){
   yakutPageOfferPending=false;yakutOfferSpoken=false;
   if(campaignPending){campaignPending=false;react('agree',campaignDetails);}
@@ -941,6 +954,9 @@ async function startPersistentMobile(){
  const cmd=normalizeYakutCommand(t).replace(/[.!?,;:]/g,'').trim().replace(/^(?:yakut |lütfen )+/,'').replace(/ lütfen$/,'');
  traceMic('Android duydu: '+cmd);
  if((yakutAudioPlaying||speaking||yakutVoice?.playing)&&/^(?:dur|sus|süs|su|rus|dur dur|sus sus)$/.test(cmd)){pauseYakutAnswer();return;}
+ // A non-paused "devam et" can answer a pending information offer.
+ // A genuinely paused answer still resumes through the existing control path.
+ if(!yakutVoice?.paused&&yakutOfferWaiting()&&isYakutQuickOfferReply(t)&&acceptSpokenOffer(t))return;
  if(dispatchYakutControl([[{transcript:t}]]))return;
  }
  if(acceptSpokenOffer(t))return;
@@ -1383,6 +1399,22 @@ function startSpeech(){
  };
  const waitForSentenceEnd=()=>{
   clearTimeout(timer);
+  // Short replies need not wait indefinitely for the browser's speech-end event.
+  // Only act on a stable interim after the offer has finished playing.
+  const offerIdle=()=>yakutOfferWaiting()&&!yakutVoice?.paused&&!speaking&&!processingSpeech&&!yakutAudioPlaying&&!yakutVoice?.playing&&!yakutDeferredSpeech;
+  if(!finalText&&interimText&&offerIdle()&&isYakutQuickOfferReply(interimText)){
+   const phrase=interimText, prompt=yakutCurrentPrompt, slot=recognizedResults.length-1;
+   timer=setTimeout(()=>{
+    if(recognition!==rec||!listenEnabled||hidden||document.hidden||!offerIdle()||yakutCurrentPrompt!==prompt||interimText!==phrase)return;
+    if(acceptSpokenOffer(phrase)){
+     yakutWakeUntil=0;acceptedInput=true;
+     if(slot>=0)handledControlSlots.add(slot);
+     consumeResults();
+     traceMic('Yakut hızlı bilgi onayı: '+normalizeYakutOfferReply(phrase));
+    }
+   },utteranceEnded?150:350);
+   return;
+  }
   if(finalText&&!interimText)timer=setTimeout(submit,utteranceEnded?0:250);
   else if(utteranceEnded&&interimText)timer=setTimeout(submit,180);
  };
@@ -1427,7 +1459,8 @@ function startSpeech(){
   const changed=results.slice(e.resultIndex).filter((result,i)=>!handledControlSlots.has(e.resultIndex+i)||Boolean(yakutPageCommand(normalizeYakutCommand(result[0]?.transcript||''))));
   const markControlSlots=()=>{for(let i=e.resultIndex;i<results.length;i++)if(changed.includes(results[i]))handledControlSlots.add(i);};
   const wasPaused=Boolean(yakutVoice?.paused);
-  if(androidWeb&&dispatchYakutAndroidBargeIn(results.slice(e.resultIndex))){acceptedInput=true;markControlSlots();consumeResults();return;}
+  const offerContinuation=!wasPaused&&yakutOfferWaiting()&&/^(?:devam et|devam)$/.test(normalizeYakutOfferReply(results.slice(nextResultIndex).at(-1)?.[0]?.transcript));
+  if(androidWeb&&!offerContinuation&&dispatchYakutAndroidBargeIn(results.slice(e.resultIndex))){acceptedInput=true;markControlSlots();consumeResults();return;}
   // Kurumsal-only low latency test: exact primary interim command, before slot dedup.
   {
    const result=results.slice(e.resultIndex).at(-1);
@@ -1443,13 +1476,13 @@ function startSpeech(){
   // During playback accept deliberate interruptions and suppress unrelated speech.
   if(!changed.length)return;
   const heard=normalizeYakutCommand(results.slice(nextResultIndex).map(r=>r[0]?.transcript||'').join(' '));
-  if(!wasPaused&&(campaignPending||(yakutPageOfferPending&&yakutOfferSpoken))){
+  if(!wasPaused&&yakutOfferWaiting()){
    const fresh=results.slice(nextResultIndex);
    const last=fresh.at(-1);
    if(last?.isFinal&&acceptSpokenOffer(last[0]?.transcript)){
     acceptedInput=true;markControlSlots();consumeResults();return;
    }
-   if(last&&!last.isFinal&&/^(?:ver|evet|anlat|istiyorum|isterim)$/u.test(normalizeYakutCommand(last[0]?.transcript))){
+   if(last&&!last.isFinal&&isYakutQuickOfferReply(last[0]?.transcript)){
     finalText='';interimText=last[0].transcript;
     waitForSentenceEnd();return;
    }
