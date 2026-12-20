@@ -89,6 +89,10 @@ css.textContent=`
 @media(max-width:650px){#yakut-v9{width:clamp(225px,65vw,325px);height:min(62dvh,clamp(355px,101vw,500px));bottom:45px;left:0}#yakut-v9-ui{bottom:8px;left:3px;gap:4px}#yakut-v9-ui button{padding:8px;font-size:12px}#yakut-v9-ui input{width:min(180px,41vw)}}
 @media(prefers-reduced-motion:reduce){#yakut-v9{transition:none!important}}
 `;
+// APK ana ekranında Yakut'u alt kenara indir; "Yakut · Dinliyor" etiketi üstte ve görünür kalsın.
+if(new URLSearchParams(location.search).has('yakutapk')){
+ css.textContent+='\n@media(max-width:650px){#yakut-v9{bottom:0!important}#yakut-v9-ui{bottom:8px!important;left:14px!important;z-index:140!important}}';
+}
 document.head.appendChild(css);
 const stage=document.createElement('div');stage.id='yakut-v9';stage.setAttribute('aria-label','Hareketli 3D YAKUT asistanı');
 stage.appendChild(document.createElement('canvas'));
