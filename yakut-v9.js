@@ -1334,6 +1334,8 @@ function speechProblem(err){
 }
 let yakutWakeUntil=0;
 function yakutRecognitionText(result){
+ // Keep mobile recognition behavior unchanged; this enhancement is desktop-web only.
+ if(/Android|iPhone|iPad|iPod/i.test(navigator.userAgent))return String(result?.[0]?.transcript||'').trim();
  const alternatives=Array.from(result||[]).map((item,index)=>({
   text:String(item?.transcript||'').trim(),
   normalized:normalizeYakutCommand(item?.transcript||''),
