@@ -467,7 +467,7 @@ function isYakutStopResult(result,answerInProgress){
  });
 }
 // Android and desktop: recognize short commands at the end of an echo transcript.
-const yakutAndroidBargeIn=/Android/i.test(navigator.userAgent)||!/Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
+const yakutAndroidBargeIn=/Android/i.test(navigator.userAgent);
 let yakutAndroidLastControl='',yakutAndroidLastControlAt=0;
 function dispatchYakutAndroidBargeIn(results){
  if(!yakutAndroidBargeIn||!yakutVoice||!results.length)return false;
