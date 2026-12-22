@@ -20,10 +20,13 @@ jobs:
           ref: perf/homepage-load-cache-20261222
           fetch-depth: 0
 
-      - name: Install FFmpeg
+      - name: Ensure FFmpeg is available
         run: |
-          sudo apt-get update
-          sudo apt-get install -y ffmpeg
+          if ! command -v ffmpeg >/dev/null 2>&1; then
+            sudo apt-get update -qq
+            sudo apt-get install -y ffmpeg
+          fi
+          ffmpeg -version
 
       - name: Encode a smaller WebM and compare sizes
         shell: bash
