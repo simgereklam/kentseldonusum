@@ -449,22 +449,11 @@ function isYakutOwnVoice(text){
  const own=normalizeYakutCommand(yakutCurrentPrompt);
  if(!heard||!own)return false;
  if(/^(?:dur|sus|devam|devam et)$/.test(heard))return own.split(/\s+/).join(' ').includes(' '+heard+' ')||own===heard||own.startsWith(heard+' ')||own.endsWith(' '+heard);
- const heardWords=heard.split(' ');
- const ownWords=own.split(' ');
- // Compare short replies as whole words: "ver" must not match the start of "verm…".
- const containsPhrase=(haystack,needle)=>{
-  if(needle.length>haystack.length)return false;
-  for(let i=0;i<=haystack.length-needle.length;i++){
-   if(needle.every((word,j)=>haystack[i+j]===word))return true;
-  }
-  return false;
- };
- if(heardWords.length<=2)return containsPhrase(ownWords,heardWords);
- if(containsPhrase(ownWords,heardWords)||containsPhrase(heardWords,ownWords))return true;
- const words=heardWords.filter(word=>word.length>2);
+ if(own.includes(heard)||heard.includes(own))return true;
+ const words=heard.split(' ').filter(word=>word.length>2);
  if(words.length<3)return false;
- const ownWordSet=new Set(ownWords);
- return words.filter(word=>ownWordSet.has(word)).length/words.length>=0.75;
+ const ownWords=new Set(own.split(' '));
+ return words.filter(word=>ownWords.has(word)).length/words.length>=0.75;
 }
 function isYakutStopCommand(command){
  return /^(?:(?:yakut|asistan|lütfen|hey|ya) )*(?:dur(?:un|sana)?|sus(?:un|sana)?|konuşma|konuşmayı (?:kes|durdur)|kes|yeter|bu kadar yeter|bekle|bir dakika(?: bekle)?|bi dakika|bir saniye(?: bekle)?|bi saniye|beni dinle|sessiz ol)(?: (?:lütfen|yakut|artık|ya))*$/.test(command);
