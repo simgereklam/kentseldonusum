@@ -8,17 +8,15 @@ self.addEventListener('fetch',e=>{
  if(r.method!=='GET'||u.origin!==self.location.origin)return;
  // Range requests are left to the browser/server so video seeking remains reliable.
  if(MEDIA_PATH.test(u.pathname)&&!r.headers.has('range')){
-  e.respondWith((async()=>{
-   const cache=await caches.open(MEDIA_CACHE);
-   const cached=await cache.match(r);
-   const refresh=fetch(r).then(async response=>{
-    const size=Number(response.headers.get('content-length')||0);
-    if(response.ok&&response.status===200&&(!size||size<=25000000))await cache.put(r,response.clone());
-    return response;
-   });
-   if(cached){e.waitUntil(refresh.catch(()=>{}));return cached;}
-   return refresh;
-  })());
+  const cachePromise=caches.open(MEDIA_CACHE);
+  const refreshPromise=cachePromise.then(cache=>fetch(r).then(async response=>{
+   const size=Number(response.headers.get('content-length')||0);
+   if(response.ok&&response.status===200&&(!size||size<=25000000))await cache.put(r,response.clone());
+   return response;
+  }));
+  // Register background refresh while the fetch event is still active.
+  e.waitUntil(refreshPromise.then(()=>{}).catch(()=>{}));
+  e.respondWith(cachePromise.then(cache=>cache.match(r)).then(cached=>cached||refreshPromise));
   return;
  }
  if(r.mode!=='navigate'&&!/\.(?:html|js|css)$/i.test(u.pathname))return;
