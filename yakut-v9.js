@@ -1312,8 +1312,11 @@ function speechProblem(err){
   }
  micFailureCount++;
  if(err==='network'){
-    if(micFailureCount>=4){if(/Android|iPhone|iPad|iPod/i.test(navigator.userAgent)){micFailureCount=1;}else{stopListening();talk.textContent='🎤 Tekrar dene';return;}}
-    micRestartAt=Date.now()+Math.min(15000,1500*micFailureCount);
+  // Temporary browser speech-service/network failures must not permanently
+  // disable listening. Keep Yakut armed and retry with bounded backoff.
+  const retryStep=Math.min(Math.max(micFailureCount-1,0),4);
+  micRestartAt=Date.now()+Math.min(30000,2000*Math.pow(2,retryStep));
+  talk.textContent='🎤 Ses bağlantısı yenileniyor';
  }else if(err==='language-not-supported'||err==='language-unavailable'){
   stopListening();return;
  }else{
@@ -1673,6 +1676,16 @@ window.addEventListener('pageshow',event=>{
  resumeYakutSound();
  queueListen(120);
 });
+// Browsers may suspend SpeechRecognition while the tab is in the background.
+// Recreate the session when the user returns, without changing voice playback.
+function resumeYakutListening(){
+ if(document.hidden||hidden||!listenEnabled)return;
+ clearTimeout(listenRetry);
+ if(recognition&&!micStarting)releaseYakutMic();
+ queueListen(250);
+}
+document.addEventListener('visibilitychange',resumeYakutListening);
+window.addEventListener('focus',resumeYakutListening);
 async function init(){
 try{
 const [three,{GLTFLoader}]=await Promise.all([
