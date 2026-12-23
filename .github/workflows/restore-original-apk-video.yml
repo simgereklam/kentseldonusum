@@ -1,7 +1,7 @@
 name: Restore original APK homepage video
 on:
   push:
-    branches: [fix/restore-original-apk-video]
+    branches: [main]
 permissions:
   contents: write
 jobs:
