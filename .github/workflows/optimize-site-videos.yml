@@ -1,0 +1,59 @@
+name: Temporary site video optimization
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/optimize-site-videos.yml']
+permissions:
+  contents: write
+jobs:
+  transcode:
+    if: github.event.deleted == false
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: video-optimize-20261223
+          fetch-depth: 0
+      - name: Install FFmpeg
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ffmpeg
+      - name: Optimize root site MP4 files
+        shell: bash
+        run: |
+          set -euo pipefail
+          shopt -s nullglob
+          total_before=0
+          total_after=0
+          for src in ./*.mp4; do
+            tmp="${src%.mp4}.optimized.tmp.mp4"
+            before=$(stat -c%s "$src")
+            ffmpeg -hide_banner -loglevel error -y -i "$src" -map 0:v:0 -map '0:a?' -c:v libx264 -preset slow -crf 25 -pix_fmt yuv420p -c:a aac -b:a 96k -movflags +faststart "$tmp"
+            after=$(stat -c%s "$tmp")
+            if (( after < before )); then
+              mv "$tmp" "$src"
+              echo "OPTIMIZED $src: $before -> $after bytes"
+              total_before=$((total_before+before))
+              total_after=$((total_after+after))
+            else
+              rm -f "$tmp"
+              echo "KEPT $src: $before -> $after bytes"
+              total_before=$((total_before+before))
+              total_after=$((total_after+before))
+            fi
+          done
+          awk -v b="$total_before" -v a="$total_after" 'BEGIN { printf "TOTAL_SAVING=%.1f%% (%d -> %d bytes)\n", (b-a)*100/b, b, a }'
+      - name: Commit optimized videos to working branch
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -- '*.mp4'
+          if git diff --cached --quiet; then
+            echo "No videos became smaller."
+          else
+            git commit -m "Optimize website MP4 video assets"
+            git push origin HEAD:video-optimize-20261223
+          fi
