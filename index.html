@@ -452,85 +452,40 @@ html.kumtas-android-web body .hero-bottom-area h1{font-size:clamp(22px,6vw,30px)
 })();
 </script>
 
-<style id="homepage-video-logo-final">
+<style id="homepage-mobile-same-as-desktop">
+/* Mobile uses the exact same video-behind-logo composition as desktop. */
 @media(max-width:980px){
- html body main#kumtas-main>section.hero{margin:0!important;padding:0!important;width:100%!important;overflow:visible!important}
+ html,body{overflow-x:hidden!important}
+ html body main#kumtas-main>section.hero{
+  display:block!important;width:100%!important;max-width:none!important;
+  margin:0!important;padding:0!important;overflow:visible!important;
+ }
  html body main#kumtas-main>section.hero>.hero-banner{
-  display:block!important;position:relative!important;isolation:isolate!important;
+  display:flex!important;position:relative!important;isolation:isolate!important;
+  align-items:center!important;justify-content:center!important;
   box-sizing:border-box!important;width:100vw!important;max-width:100vw!important;
-  margin-left:calc(50% - 50vw)!important;margin-right:0!important;
-  height:calc(100svh - 215px)!important;min-height:480px!important;
-  padding:0!important;overflow:hidden!important;background:#182b3b!important;
+  margin:0 0 0 calc(50% - 50vw)!important;padding:0!important;border:0!important;
+  height:clamp(230px,calc(100dvh - 340px),580px)!important;
+  min-height:230px!important;overflow:hidden!important;background:#182b3b!important;
  }
- html body .hero-banner>video.kumtas-demolition-video{
-  display:block!important;visibility:visible!important;opacity:1!important;
-  position:absolute!important;inset:0!important;width:100%!important;height:100%!important;
-  object-fit:cover!important;object-position:center center!important;z-index:0!important;
- }
- html body .hero-banner>svg.hero-company-logo{
-  display:block!important;visibility:visible!important;opacity:1!important;
-  position:absolute!important;left:50%!important;top:50%!important;right:auto!important;bottom:auto!important;
-  width:100%!important;height:100%!important;max-width:none!important;max-height:none!important;
-  transform:translate(-50%,-50%)!important;object-fit:contain!important;
-  background:transparent!important;z-index:2!important;
- }
- html body .hero-banner>svg.hero-company-logo g{fill:#0755a6!important;opacity:1!important;visibility:visible!important}
-}
-</style>
-<style id="homepage-mobile-banner-render-fix">
-@media(max-width:980px){
- html body main#kumtas-main>section.hero{display:block!important;width:100%!important;max-width:none!important;margin:0!important;padding:0!important;overflow:visible!important;background:#fff!important}
- html body main#kumtas-main>section.hero>.hero-banner{
-  display:block!important;position:relative!important;box-sizing:border-box!important;
-  width:100vw!important;max-width:100vw!important;margin:0 0 0 calc(50% - 50vw)!important;
-  padding:0!important;border:0!important;overflow:hidden!important;
-  height:clamp(420px,110vw,700px)!important;min-height:420px!important;
-  background:#dceaf4!important;isolation:isolate!important;
- }
- html body .hero-banner>video.kumtas-demolition-video{
+ html body main#kumtas-main>section.hero>.hero-banner>video.kumtas-demolition-video{
   display:block!important;visibility:visible!important;opacity:1!important;
   position:absolute!important;z-index:0!important;inset:0!important;
-  width:100%!important;height:100%!important;object-fit:cover!important;object-position:center!important;
+  width:100%!important;height:100%!important;max-width:none!important;
+  object-fit:cover!important;object-position:center!important;pointer-events:none!important;
  }
- html body .hero-banner>svg.hero-company-logo{
+ html body main#kumtas-main>section.hero>.hero-banner>svg.hero-company-logo{
   display:block!important;visibility:visible!important;opacity:1!important;
-  position:absolute!important;z-index:2!important;inset:0 auto auto 50%!important;
-  width:165%!important;height:100%!important;max-width:none!important;max-height:none!important;
-  transform:translateX(-50%)!important;object-fit:contain!important;
-  overflow:visible!important;background:transparent!important;
+  position:relative!important;z-index:1!important;inset:auto!important;
+  flex:none!important;width:110%!important;height:100%!important;
+  max-width:none!important;max-height:100%!important;
+  margin:0!important;transform:none!important;object-fit:contain!important;
+  object-position:center!important;background:transparent!important;
  }
- html body .hero-banner>svg.hero-company-logo g{opacity:1!important;visibility:visible!important;fill:#0755a6!important}
- html body .hero-bottom-area{padding:8px 12px 18px!important;margin:0 auto!important}
-}
-</style>
-<style id="homepage-mobile-full-bleed">
-@media (max-width:980px){
-  html,body{overflow-x:hidden}
-  html body .hero{width:100%;margin:0!important;padding:0!important;border:0!important;overflow:hidden}
-  html body .hero-banner{
-    position:relative!important;display:block!important;
-    width:100vw!important;max-width:none!important;
-    margin-left:calc(50% - 50vw)!important;margin-right:calc(50% - 50vw)!important;
-    padding:0!important;border:0!important;overflow:hidden!important;
-    height:clamp(420px,105vw,720px)!important;min-height:0!important;
-    background:#fff!important;
-  }
-  html body .hero-banner>.kumtas-demolition-video{
-    position:absolute!important;inset:0!important;display:block!important;
-    width:100%!important;height:100%!important;max-width:none!important;
-    object-fit:cover!important;object-position:center!important;
-  }
-  html body .hero-banner>.hero-company-logo{
-    position:absolute!important;top:0!important;left:50%!important;
-    width:165%!important;height:100%!important;max-width:none!important;
-    max-height:none!important;transform:translateX(-50%)!important;
-    object-fit:contain!important;object-position:center!important;
-    background:transparent!important;
-  }
-  html body .hero-bottom-area{margin:0!important}
-}
-@supports(height:100svh){
-@media(max-width:980px){html body .hero-banner{height:min(105vw,calc(100svh - 250px))!important;min-height:420px!important}}
+ html body main#kumtas-main>section.hero>.hero-banner>svg.hero-company-logo g{
+  opacity:1!important;visibility:visible!important;fill:#0755a6!important;
+ }
+ html body .hero-bottom-area{margin:0 auto!important;padding:8px 12px 18px!important}
 }
 </style>
 <script id="homepage-single-video">(()=>{const banner=document.querySelector('.hero-banner');if(!banner)return;let v=banner.querySelector('video.kumtas-demolition-video');if(!v){v=document.createElement('video');v.className='kumtas-demolition-video';v.muted=true;v.defaultMuted=true;v.loop=true;v.autoplay=true;v.playsInline=true;v.setAttribute('playsinline','');v.setAttribute('webkit-playsinline','');v.setAttribute('muted','');v.preload='auto';v.setAttribute('aria-hidden','true');v.src='gemini_generated_video_1bd0ba6e.mp4';banner.prepend(v)}document.documentElement.classList.add('kumtas-desktop-video');const play=()=>{if(document.hidden)return;const p=v.play();if(p&&p.catch)p.catch(()=>{})};v.addEventListener('canplay',play,{once:true});document.addEventListener('visibilitychange',play);play()})();</script>
