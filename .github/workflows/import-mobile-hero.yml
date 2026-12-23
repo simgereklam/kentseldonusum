@@ -1,0 +1,40 @@
+name: Import APK mobile hero video
+on:
+  push:
+    branches:
+      - fix/mobile-apk-hero-video
+    paths:
+      - .github/workflows/import-mobile-hero.yml
+permissions:
+  contents: write
+jobs:
+  import:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: fix/mobile-apk-hero-video
+          token: ${{ secrets.GITHUB_TOKEN }}
+      - name: Download and install mobile video
+        env:
+          VIDEO_URL: https://v3b.fal.media/files/b/0ab78e96/vsW90wDAUdyCo24ANq_YC_hero-video-mobile.mp4
+        run: |
+          set -euo pipefail
+          curl --fail --location --retry 2 "$VIDEO_URL" -o hero-video-mobile.mp4
+          test "$(stat -c%s hero-video-mobile.mp4)" -gt 1000000
+          python3 - <<'PY'
+          from pathlib import Path
+          p = Path("index.html")
+          s = p.read_text(encoding="utf-8")
+          start = s.index('<script id="homepage-single-video">')
+          end = s.index('</script>', start) + len('</script>')
+          replacement = """<script id="homepage-single-video">(()=>{const banner=document.querySelector('.hero-banner');if(!banner)return;let v=banner.querySelector('video.kumtas-demolition-video');if(!v){v=document.createElement('video');v.className='kumtas-demolition-video';v.muted=true;v.defaultMuted=true;v.loop=true;v.autoplay=true;v.playsInline=true;v.setAttribute('playsinline','');v.setAttribute('webkit-playsinline','');v.setAttribute('muted','');v.preload='auto';v.setAttribute('aria-hidden','true');banner.prepend(v)}const desktopSrc='gemini_generated_video_1bd0ba6e.mp4';const mobileSrc='hero-video-mobile.mp4';const media=window.matchMedia('(max-width: 980px)');const play=()=>{if(document.hidden)return;const p=v.play();if(p&&p.catch)p.catch(()=>{})};const setSource=()=>{const src=media.matches?mobileSrc:desktopSrc;if(v.dataset.kumtasSource!==src){v.dataset.kumtasSource=src;v.src=src;v.load()}};setSource();if(media.addEventListener)media.addEventListener('change',()=>{setSource();play()});else media.addListener(()=>{setSource();play()});v.addEventListener('canplay',play);document.addEventListener('visibilitychange',play);document.documentElement.classList.add('kumtas-desktop-video');play()})();</script>"""
+          p.write_text(s[:start] + replacement + s[end:], encoding="utf-8")
+          # Remove this one-time importer so the expiring source URL is not retained.
+          Path(".github/workflows/import-mobile-hero.yml").unlink()
+          PY
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add index.html hero-video-mobile.mp4 .github/workflows/import-mobile-hero.yml
+          git commit -m "Use APK hero video on mobile homepage"
+          git push origin HEAD:fix/mobile-apk-hero-video
