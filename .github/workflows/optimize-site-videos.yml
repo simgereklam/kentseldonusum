@@ -57,3 +57,5 @@ jobs:
             git commit -m "Optimize website MP4 video assets"
             git push origin HEAD:video-optimize-20261223
           fi
+
+# Temporary one-time site video optimization run.
