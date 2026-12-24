@@ -159,9 +159,9 @@ function setupYakutHelp(){
   kwsScript.onerror=()=>traceMic('Android KWS dosyası yüklenemedi');
   document.head.appendChild(kwsScript);
  }
- if(!androidWeb)talk.style.setProperty('display','none','important');
+ if(!androidWeb&&!isDesktopWeb)talk.style.setProperty('display','none','important');
  function showDesktopTalk(label){if(!isDesktopWeb||hidden)return;talk.style.removeProperty('display');talk.hidden=false;if(label)talk.textContent=label;}
- function hideDesktopTalk(){if(!isDesktopWeb)return;talk.style.setProperty('display','none','important');}
+ function hideDesktopTalk(){if(!isDesktopWeb)return;talk.hidden=hidden;}
 let THREE,model,mixer,face,clips={},current=null,ready=false,hidden=false,speaking=false,recognition=null,listenEnabled=true,micStarting=false,listenRetry=null;
 let androidVoiceOnly=false;
 let openingGreeted=false,openingSpoken=false,characterRendered=false;
@@ -291,6 +291,11 @@ async function speak(text,{external=false}={}){
   const voice=await yakutVoiceReady;
   if(turn!==yakutVoiceGeneration||hidden)return;
   if(!voice){console.warn('Yakut: Emel ses motoru yüklenemedi.');return;}
+  if(!voice.ready&&isDesktopWeb){
+   const unlocked=await voice.unlock().catch(()=>false);
+   if(turn!==yakutVoiceGeneration||hidden)return;
+   if(unlocked)audioUnlocked=true;
+  }
   if(!voice.ready){
    yakutDeferredSpeech=[text,{external}];
    showDesktopTalk('🔊 Sesi Aç');
@@ -1295,6 +1300,8 @@ function releaseYakutMicStream(){
  yakutMicStream=null;
 }
 function prepareYakutMicStream(){
+ // Desktop web uses standard SpeechRecognition.start() for reliable restarts across pages.
+ if(isDesktopWeb)return false;
  // SpeechRecognition.start(track) is supported on desktop Chromium.
  const chromeVersion=Number(navigator.userAgent.match(/\bChrom(?:e|ium)\/(\d+)/)?.[1]);
  if(/Android|iPhone|iPad|iPod/i.test(navigator.userAgent))return false;
@@ -1570,8 +1577,8 @@ function startSpeech(){
   if(finalText.trim()||interimText.trim())submit();
   if(recognition===rec){clearTimeout(micStartTimer);micStarting=false;recognition=null}
   if(listenEnabled&&!hidden){
-    if(speaking||processingSpeech){micRestartAt=0;queueListen(0);return;}
-    if(yakutAndroidBargeIn&&(yakutAudioPlaying||yakutVoice?.paused)){
+    if(speaking||processingSpeech){micRestartAt=0;queueListen(isDesktopWeb?220:0);return;}
+    if(!isDesktopWeb&&yakutAndroidBargeIn&&(yakutAudioPlaying||yakutVoice?.paused)){
      // Android recognition ends naturally between short utterances. During
      // playback, reopen promptly instead of applying idle/no-speech backoff.
      emptyRecognitionCount=0;micRestartAt=0;
@@ -1579,7 +1586,7 @@ function startSpeech(){
      queueListen(30);
      return;
     }
-    if(yakutAndroidBargeIn&&document.visibilityState==='visible'){
+    if(!isDesktopWeb&&yakutAndroidBargeIn&&document.visibilityState==='visible'){
      // Android only: keep the next short recognition session ready during
      // an active chat; never change voice, command handling or desktop.
      emptyRecognitionCount=0;micRestartAt=0;
@@ -1589,9 +1596,9 @@ function startSpeech(){
     if(acceptedInput){emptyRecognitionCount=0;micRestartAt=0;}
     if(!acceptedInput){
      emptyRecognitionCount++;
-     micRestartAt=Date.now()+Math.min(850,180*emptyRecognitionCount);
+     micRestartAt=Date.now()+Math.min(isDesktopWeb?1200:850,180*emptyRecognitionCount);
     }
-    talk.textContent='🎤 Yeniden dinliyorum';queueListen(/Android/i.test(navigator.userAgent)?90:180);
+    talk.textContent='🎤 Yeniden dinliyorum';queueListen(/Android/i.test(navigator.userAgent)?90:240);
    }
   else if(!listenEnabled)talk.textContent='🎤 YAKUT';
  };
@@ -1613,6 +1620,7 @@ talk.onclick=()=>{
  rememberYakutActivation();
  // A real click is required by some browsers to unlock Web Audio playback.
  listenEnabled=true;micFailureCount=0;emptyRecognitionCount=0;micRestartAt=0;
+ if(isDesktopWeb){releaseYakutMic();releaseYakutMicStream();}
  startSpeech();
  resumeYakutSound();
 };
@@ -1620,8 +1628,8 @@ close.onclick=()=>{
 hidden=!hidden;stage.style.display=hidden?'none':'block';
 if(hidden){stopListening();cancelYakutSpeech()}
 close.textContent=hidden?'Göster':'✕';
-if(androidWeb)talk.hidden=hidden;else talk.style.setProperty('display','none','important');
-if(!hidden){if(androidWeb)listenEnabled=true;positionStage();resumeYakutSound()}
+if(androidWeb||isDesktopWeb){talk.hidden=hidden;if(!hidden)talk.style.removeProperty('display');}else talk.style.setProperty('display','none','important');
+if(!hidden){if(androidWeb||isDesktopWeb)listenEnabled=true;positionStage();resumeYakutSound();if(isDesktopWeb)queueListen(120);}
 };
 window.addEventListener('resize',()=>{posX=Math.max(-stage.offsetWidth,Math.min(posX,innerWidth-stage.offsetWidth));targetX=Math.max(0,Math.min(targetX,innerWidth-stage.offsetWidth));positionStage()});
 function addYakutChestLogo() {
@@ -1692,7 +1700,8 @@ function startYakutSession(){
  }catch(e){}
  // Start Aoede as early as the browser allows, without pausing recognition.
  resumeYakutSound();
- if(audioUnlocked||restoreYakutActivation())queueListen(0);
+ if(isDesktopWeb)queueListen(120);
+ else if(audioUnlocked||restoreYakutActivation())queueListen(0);
 }
 window.addEventListener('pagehide',()=>{
  stopListening();
