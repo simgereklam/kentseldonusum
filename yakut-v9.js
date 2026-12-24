@@ -189,18 +189,26 @@ let yakutDeferredSpeech=null;
 let yakutAddressPending=false;
 let yakutVoiceRetryAt=0;
 let yakutStartTimer;
+function unlockYakutVoice(engine,timeout=350){
+ if(!engine)return Promise.resolve(false);
+ if(engine.ready)return Promise.resolve(true);
+ let p;
+ try{p=Promise.resolve(engine.unlock()).catch(()=>false);}catch(_){p=Promise.resolve(false);}
+ if(!isDesktopWeb)return p;
+ return Promise.race([p,new Promise(resolve=>setTimeout(()=>resolve(Boolean(engine.ready)),timeout))]);
+}
 function resumeYakutSound(){
  // Unlock in the original trusted click whenever the engine has loaded.
  const engine=yakutVoice;
  if(!engine){
   yakutVoiceReady.then(v=>{
    if(v&&!hidden){
-    v.unlock().then(ok=>{if(ok)onYakutSoundReady();else{showDesktopTalk('🔊 Sesi Aç');talk.hidden=false;talk.textContent='🔊 Sesi Aç';}});
+    unlockYakutVoice(v).then(ok=>{if(ok)onYakutSoundReady();else{showDesktopTalk('🔊 Sesi Aç');talk.hidden=false;talk.textContent='🔊 Sesi Aç';}});
    }
   });
   return;
  }
- engine.unlock().then(ok=>{
+ unlockYakutVoice(engine).then(ok=>{
   if(ok)onYakutSoundReady();
   else{showDesktopTalk('🔊 Sesi Aç');talk.hidden=false;talk.textContent='🔊 Sesi Aç';}
  });
@@ -301,7 +309,7 @@ async function speak(text,{external=false}={}){
   if(turn!==yakutVoiceGeneration||hidden)return;
   if(!voice){console.warn('Yakut: Emel ses motoru yüklenemedi.');return;}
   if(!voice.ready&&isDesktopWeb){
-   const unlocked=await voice.unlock().catch(()=>false);
+   const unlocked=await unlockYakutVoice(voice,300);
    if(turn!==yakutVoiceGeneration||hidden)return;
    if(unlocked)audioUnlocked=true;
   }
@@ -808,6 +816,7 @@ function openYakutPage(path,narrate=false){
   if(path!=='index.html')sessionStorage.setItem('yakutPageOffer','anlat:'+path);
   else sessionStorage.removeItem('yakutPageOffer');
  }catch(e){console.warn('YAKUT sayfa geçişi:',e)}
+ if(isDesktopWeb){releaseYakutMic();releaseYakutMicStream();}
  const freshPage=new URL(path,location.origin+'/');freshPage.searchParams.set('_fresh',Date.now().toString());location.assign(freshPage.href);
  return true;
 }
@@ -1326,7 +1335,15 @@ function prepareYakutMicStream(){
  if(yakutMicRequest)return true;
  const request=navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true}});
  yakutMicRequest=request;
+ const micReqTimer=setTimeout(()=>{
+  if(yakutMicRequest!==request)return;
+  yakutMicRequest=null;
+  yakutUseDefaultMic=true;
+  traceMic('Masaüstü AEC zaman aşımı; standart mikrofon açılıyor');
+  startSpeech();
+ },2500);
  request.then(stream=>{
+  clearTimeout(micReqTimer);
   if(yakutMicRequest===request){
    yakutMicStream=stream;
    const tr=stream.getAudioTracks()[0];
@@ -1334,8 +1351,10 @@ function prepareYakutMicStream(){
    traceMic('Masaüstü AEC yankı önleyici mikrofon hazır');
   }else stream.getTracks().forEach(track=>track.stop());
  }).catch(()=>{
+  clearTimeout(micReqTimer);
   if(yakutMicRequest===request)yakutUseDefaultMic=true;
  }).finally(()=>{
+  clearTimeout(micReqTimer);
   if(yakutMicRequest!==request)return;
   yakutMicRequest=null;
   startSpeech();
