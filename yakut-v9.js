@@ -460,17 +460,47 @@ const yakutPages={
 function yakutPageName(path){
  return yakutPages[path]?.[0]||document.querySelector('h1')?.textContent.trim()||'açık';
 }
+const yakutDesktopPageAliases={
+ 'imar-plani.html':['imar plan','imar durumu','imar planları sayfası','imar soru cevap'],
+ 'malzeme-listesi.html':['malzeme','markalar','marka listesi','markalarımız','malzemeler sayfası'],
+ 'index.html':['ana menü','giriş','başa dön','başa','ilk sayfa','ana sayfaya'],
+ 'kurumsal.html':['hakkınızda','biz kimiz','şirketimiz','şirket','firma','kumtaş','kumtaş inşaat'],
+ 'kentsel-donusum.html':['kentsel','bina yenileme','dönüşüm süreci','süreç','aşamalar'],
+ 'hizmetlerimiz.html':['hizmet','hizmetleriniz','servisler'],
+ 'projelerimiz.html':['proje','referanslarımız','örnek projeler','çalışmalar','çalışmalarınız','yaptığınız binalar'],
+ 'bolgeler.html':['bölge','ilçeler','ilçelerimiz','hizmet bölgelerimiz'],
+ 'bolgelerimiz.html':['hizmet bölgelerimiz','bölgelerimizi'],
+ 'sss.html':['soru cevap','merak edilenler','se se se','sık sorular'],
+ 'iletisim.html':['iletişime','irtibat','bize ulaşın','ulaşım','keşif','adres sayfası','telefon sayfası'],
+ 'basvuru.html':['başvur','başvuru formu','form','ön değerlendirme','teklif al','keşif formu'],
+ 'bagcilar-kentsel-donusum.html':['bagcilar'],
+ 'bahcelievler-kentsel-donusum.html':['bahcelievler','bahçeli evler'],
+ 'bakirkoy-kentsel-donusum.html':['bakirkoy','bakır köy'],
+ 'gungoren-kentsel-donusum.html':['gungoren','gün gören'],
+ 'avcilar-kentsel-donusum.html':['avcilar'],
+ 'kucukcekmece-kentsel-donusum.html':['kucukcekmece','küçük çekmece'],
+ 'zeytinburnu-kentsel-donusum.html':['zeytin burnu'],
+ 'yenibosna-kentsel-donusum.html':['yeni bosna']
+};
 function yakutPageCommand(command){
  const raw=normalizeYakutCommand(command);
- const hasAction=/(?:^| )(?:aç|açar|açabilir|göster|gösterir|git|gidelim|dön|geç|götür|yönlendir|sayfa|sayfaya|sayfasına|sayfasını|sayfayı)(?: |$)/.test(raw);
- const removeWords=['sayfasını','sayfasına','sayfası','sayfayı','sayfaya','sayfa','sayfalarına','sayfalara','sayfalar','açar mısınız','açar mısın','açabilir misiniz','açabilir misin','açar','aç','gösterir misin','gösterir misiniz','göster','gidelim','dön','git','geç','götür','yönlendir','lütfen','istiyorum'];
+ const hasAction=isDesktopWeb
+  ?/(?:^| )(?:aç|açar|açabilir|açsana|göster|gösterir|göstersene|git|gidelim|dön|geç|geçelim|götür|gir|girelim|bak|bakalım|getir|yönlendir|sayfa|sayfaya|sayfasına|sayfasını|sayfayı|kısmına|kısmını|bölümüne|bölümünü|menüsüne|menüsünü)(?: |$)/.test(raw)
+  :/(?:^| )(?:aç|açar|açabilir|göster|gösterir|git|gidelim|dön|geç|götür|yönlendir|sayfa|sayfaya|sayfasına|sayfasını|sayfayı)(?: |$)/.test(raw);
+ if(isDesktopWeb&&/(?:^| )(?:nedir|ne demek|nasıl|ne kadar|kaç|hangi|neden|niye|kim|kimdir|hakkında|anlat|anlatır|bilgi ver|özetle|ücretli|ücretsiz mi|paralı|var mı|kuruldu|marka|markası|fiyat|taksit|hibe|kredi|kira)(?: |$)/.test(raw)&&!/(?:sayfasını|sayfasına|sayfayı|sayfaya)\s+(?:aç|git|göster|geç|götür)/.test(raw))return null;
+ const removeWords=isDesktopWeb
+  ?['sayfasını','sayfasına','sayfası','sayfayı','sayfaya','sayfa','sayfalarına','sayfalara','sayfalar','kısmına','kısmını','bölümüne','bölümünü','menüsüne','menüsünü','açar mısınız','açar mısın','açabilir misiniz','açabilir misin','açsana','açar','aç','gösterir misin','gösterir misiniz','göstersene','göster','görmek istiyorum','gidelim','geçelim','girelim','bakalım','getir','dön','git','geç','gir','bak','götür','yönlendir','lütfen','istiyorum']
+  :['sayfasını','sayfasına','sayfası','sayfayı','sayfaya','sayfa','sayfalarına','sayfalara','sayfalar','açar mısınız','açar mısın','açabilir misiniz','açabilir misin','açar','aç','gösterir misin','gösterir misiniz','göster','gidelim','dön','git','geç','götür','yönlendir','lütfen','istiyorum'];
  let words=' '+raw.replace(/^(?:(?:yakut|asistan|lütfen|hadi|hemen|beni|bizi|bana|bize) )+/,'')+' ';
  for(const phrase of removeWords)words=words.split(' '+phrase+' ').join(' ');
  words=words.replace(/\s+/g,' ').trim();
  if(!words)return null;
+ const pageMap=isDesktopWeb
+  ?Object.fromEntries(Object.entries(yakutPages).map(([path,names])=>[path,[...names,...(yakutDesktopPageAliases[path]||[])]]))
+  :yakutPages;
  // Exact page names also work, but incidental business questions never navigate.
- if(!hasAction&&!Object.values(yakutPages).some(names=>names.some(n=>normalizeYakutCommand(n)===words)))return null;
- const entries=Object.entries(yakutPages).sort((a,b)=>Math.max(...b[1].map(n=>n.length))-Math.max(...a[1].map(n=>n.length)));
+ if(!hasAction&&!Object.values(pageMap).some(names=>names.some(n=>normalizeYakutCommand(n)===words)))return null;
+ const entries=Object.entries(pageMap).sort((a,b)=>Math.max(...b[1].map(n=>n.length))-Math.max(...a[1].map(n=>n.length)));
  for(const [path,names] of entries){
   for(const name of names){
    const label=normalizeYakutCommand(name);
@@ -1191,6 +1221,127 @@ function yakutSocialReply(command){
  }
  return '';
 }
+function yakutDesktopKnowledgeMatch(spokenCommand){
+ if(!isDesktopWeb||!spokenCommand)return null;
+ if(/(?:hava durumu|döviz|dolar|euro|altın|borsa|maç|skor|haber|yol tarifi|otobüs|metrobüs|internette|webde ara)/.test(spokenCommand))return null;
+ const rules=[
+  ["tuğla yapıştırıcı|duvar yapıştırıcı","malzeme-3"],
+  ["seramik yapıştırıcı|fayans yapıştırıcı","malzeme-12"],
+  ["dış cephe boya|dış boya","malzeme-9"],
+  ["tavan boya","malzeme-7"],
+  ["çelik kapı|dış kapı|giriş kapı","malzeme-22"],
+  ["(?:dükkan|dükkân|iş yeri|işyeri|mağaza|ticari).*(?:hibe|kredi|destek|yardım|ne kadar)|(?:hibe|kredi|destek|yardım).*(?:dükkan|dükkân|iş yeri|işyeri|mağaza)","sss-isyeri"],
+  ["(?:kredi|borç).*(?:geri ödeme|vade|faiz|taksit|ödemesi|ne zaman başlar|kaç yıl)|(?:faiz|vade).*(?:ne kadar|kaç|nasıl|var mı)","sss-odeme"],
+  ["(?:gelir|kredi puanı|kredi notu|maaş|bordro|findeks|sicil).*(?:şart|gerek|aran|bakıl|önemli)","sss-gelir"],
+  ["(?:karot|karat).*(?:alıyor|alır|yapıyor|hizmet|çekiyor|bakıyor|var mı|alımı)","sss-karot"],
+  ["6306|altı bin üç yüz altı|kentsel dönüşüm kanun|dönüşüm yasa","sss-kanun"],
+  ["yarısı bizden.*(?:nereye|nasıl başvur|başvuru nasıl|kim başvur|nereye gidil)","sss-basvuru"],
+  ["yarısı bizden.*(?:son tarih|ne zaman bit|ne zamana kadar|uzatıldı|tarih)","bilgi-13"],
+  ["kira.*(?:kaç ay|ne kadar sürer|süresi|kaç yıl)","bilgi-12"],
+  ["taşınma (?:yardımı|desteği|parası|ücreti)|tahliye (?:desteği|yardımı|parası)","bilgi-0"],
+  ["(?:konut|daire|ev).*(?:hibe|kredi|destek|yardım)|(?:hibe|kredi|destek|yardım).*(?:konut|daire|ev)|yarısı bizden","bilgi-1"],
+  ["kira (?:yardımı|desteği|parası)|(?:devlet|bakanlık|ibb|belediye).*kira","bilgi-2"],
+  ["(?:imar planı|imar durumu|taks|task|tax|kaks|kask|kax|emsal|e imar).*(?:nasıl|nereden|öğren|bakılır|sorgula|alınır|bulurum)","bilgi-4"],
+  ["(?:bina|imar) çapı|imar durumu(?: belgesi)?|çap belgesi|çap nasıl","bilgi-3"],
+  ["(?:^| )(?:taks|task|tax)(?:$| )|taban alanı kat ?sayı|taksi (?:nedir|ne demek|oranı|imar)","bilgi-5"],
+  ["(?:^| )(?:kaks|kask|kax|caks|emsal)(?:$| )|kat alanı kat ?sayı","bilgi-6"],
+  ["çekme mesafe|bahçe mesafe|ön bahçe|yan bahçe|arka bahçe|komşu mesafe|çekme payı","bilgi-7"],
+  ["plan notu|plan notları|imar plan not","bilgi-8"],
+  ["riskli yapı.*(?:tespit|nasıl|kim yapar|nereye)|deprem testi|bina testi|sağlamlık testi|(?:^| )(?:karot|karat)(?:$| )","bilgi-9"],
+  ["iskan|yapı kullanma|yapı kullanım izin|oturma izni","bilgi-10"],
+  ["(?:inşaat|yapı) ruhsat|ruhsat (?:nedir|nasıl|ne demek|alın)","bilgi-11"],
+  ["kumtaş.*(?:faaliyet|işleri|ne iş|hizmet|referans|neler yap|kimdir)","bilgi-14"],
+  ["^(?:sen kimsin|kendini tanıt|sen nesin|nesin sen|yakut kim|kimsin sen)$","bilgi-15"],
+  ["inşaat demir|demir markası|hangi demir|nervürlü demir|demir ne|demiri","malzeme-0"],
+  ["hazır beton|beton markası|hangi beton|beton kalite|beton ne|betonu","malzeme-1"],
+  ["tuğla","malzeme-2"],
+  ["mantolama|taş ?yünü|ısı yalıtım|yalıtım","malzeme-4"],
+  ["alçı|perlitli","malzeme-5"],
+  ["iç cephe boya|duvar boyası|ev boyası|iç boya|boya markası|hangi boya|boyası","malzeme-6"],
+  ["kompozit|dış cephe kaplama|dış cephe malzeme","malzeme-8"],
+  ["pvc|pimapen|pencere|doğrama|üç cam|çift cam","malzeme-10"],
+  ["seramik|fayans|kalebodur","malzeme-11"],
+  ["parke|laminat|yer döşeme|zemin kaplama","malzeme-13"],
+  ["kombi|yoğuşmalı","malzeme-14"],
+  ["yerden ısıtma|ısıtma sistemi|kalorifer|petek|nasıl ısını","malzeme-15"],
+  ["klima|ankastre|ocak|fırın|davlumbaz","malzeme-16"],
+  ["iç kapı|oda kapı|daire kapı|kapı markası|hangi kapı","malzeme-17"],
+  ["armatür|lavabo|klozet|musluk|batarya|vitrifiye|banyo malzeme","malzeme-18"],
+  ["elektrik malzeme|elektrik tesisat|priz|kablo","malzeme-19"],
+  ["sıhhi tesisat|su tesisat|sessiz boru|pis su|tesisat","malzeme-20"],
+  ["diafon|diyafon|interkom|görüntülü zil","malzeme-21"],
+  ["asansör","malzeme-23"],
+  ["merdiven|sahanlık|basamak|mermer","malzeme-24"],
+  ["cephe aydınlatma|dış aydınlatma|aydınlatma","malzeme-25"],
+  ["mutfak|dolap kapağı","malzeme-26"],
+  ["hangi malzeme|malzeme listesi|malzemeleriniz|hangi markalar|markalarınız|kullanılan malzeme","malzeme-listesi"]
+ ];
+ const hit=rules.find(([pattern])=>new RegExp(pattern,'u').test(spokenCommand));
+ return hit&&siteSpeech[hit[1]]?siteSpeech[hit[1]]:null;
+}
+function yakutDesktopLocalTopic(command){
+ if(!isDesktopWeb||!command)return null;
+ const t=command.replace(/^(?:(?:yakut|asistan|lütfen|bana|bize|peki) )+/,'').replace(/ lütfen$/,'').trim();
+ if(!t||/(?:hava durumu|döviz|dolar|euro|altın|borsa|maç|skor|haber|yol tarifi|otobüs|metrobüs|internette|webde ara)/.test(t))return null;
+ const rules=[
+  [/riskli yapı|riskli bina|çürük bina|binam riskli mi/,'riskli-yapi'],
+  [/malik hak|ev sahibi hak|daire sahibi hak|haklarımız|haklarım neler|kentsel dönüşümde hak/,'malik-haklari'],
+  [/(?:bütün|tüm|herkes|komşu|daire|malik).*(?:onay|rıza|imza)|salt çoğunluk|yüzde elli bir|çoğunluk (?:ne kadar|şart|gerek|kaç)/,'malik-onay'],
+  [/metrekare nasıl (?:değerlendir|belirlen|hesaplan)|kat karşılığı.*metrekare|daire metrekaresi nasıl/,'metrekare-degeri'],
+  [/(?:daire|ev|metrekare).*(?:korunur|küçülür|düşer|azalır|kaybı|aynı kalır)/,'metrekare-koruma'],
+  [/(?:ilk görüşme|görüşme|ön değerlendirme|değerlendirme|keşif).*(?:ücret|paralı|bedava)|ücret alıyor musunuz|paralı mı|keşif ücretsiz mi/,'ucretsiz'],
+  [/(?:kentsel dönüşüm|dönüşüm|süreç|inşaat|bina|teslim).*(?:ne kadar sürer|kaç ay|kaç yıl|ne zaman biter|süresi)/,'sure'],
+  [/teminat|güvence|teminatlı inşaat/,'teminat'],
+  [/ada ?parsel|ada ve parsel/,'ada-parsel'],
+  [/ön değerlendirme|ön görüşme/,'on-degerlendirme'],
+  [/imar.*inceleme|imar araştırma/,'imar-inceleme'],
+  [/kat karşılığı/,'kat-karsiligi'],
+  [/noter.*sözleşme|sözleşme.*(?:noter|nedir|nasıl|şart)/,'sozlesme'],
+  [/anahtar teslim/,'anahtar-teslim'],
+  [/(?:hangi (?:ilçe|bölge|semt|yer)|nerelerde|nerelere).*(?:hizmet|çalış|var|bakıyor|yapıyor)|hizmet bölgeleri(?:niz)?(?: neler)?/,'bolgeler'],
+  [/(?:hangi hizmet|hizmetleriniz|ne tür hizmet|neler yapıyorsunuz|ne iş yapıyorsunuz|hangi işleri)/,'hizmetlerimiz'],
+  [/(?:hangi proje|projeleriniz|yaptığınız (?:proje|bina|iş)|referanslarınız|örnek proje)/,'projelerimiz'],
+  [/(?:başvuru.*(?:nasıl|bilgi|şart|süreç|lazım|gerek)|nasıl başvur)/,'basvuru']
+ ];
+ const key=rules.find(([pattern])=>pattern.test(t))?.[1];
+ return key?siteSpeech[key]:null;
+}
+function isYakutDesktopCampaignQuery(command){
+ return isDesktopWeb&&/(?:(?:kampanya|peşin indirim|yüzde yirmi|ödeme şart|ödeme plan|tefe tüfe|ek ödeme|on iki taksit|12 taksit))/.test(command);
+}
+function isYakutDesktopCurrentPageQuery(command){
+ return isDesktopWeb&&/^(?:(?:yakut|lütfen|bana|bize) )*(?:(?:bu|bulunduğumuz|açık) )?(?:sayfa(?:yı|daki bilgileri|da ne var| hakkında)?\s*(?:anlat(?:ır mısın|abilir misin|sana)?|özetle(?:r misin|yebilir misin)?|oku(?:r musun)?|bilgi ver(?:ir misin|ebilir misin)?)|burayı anlat|burası ne|bu sayfada ne var|sayfayı oku|baştan anlat|tekrar anlat|tekrar oku|sayfa hakkında bilgi)(?: lütfen)?$/.test(command);
+}
+function hasDesktopLocalCommandMatch(rawText){
+ const command=normalizeYakutCommand(rawText);
+ if(!command)return false;
+ const spokenCommand=command.replace(/^(?:(?:merhaba|selam|hey|alo)\s+)?yakut(?:\s+|$)/,'').trim()||command;
+ if(isYakutHomeCommand(command)||yakutPageCommand(command)||yakutPageCommand(spokenCommand))return true;
+ if(isYakutStopCommand(command)||isYakutResumeCommand(command)||yakutMotionCommand(command))return true;
+ if(isYakutDesktopCampaignQuery(command)||isYakutDesktopCurrentPageQuery(command))return true;
+ if(yakutDesktopKnowledgeMatch(spokenCommand)||yakutLocalTopic(spokenCommand)||yakutDesktopLocalTopic(spokenCommand))return true;
+ if(yakutSocialReply(spokenCommand)||yakutIsAddressCommand(spokenCommand)||yakutWantsCompanyInfo(command)||yakutWantsLocation(command)||yakutPhoneAnswer(command)||yakutContactRequest(command))return true;
+ const localPage=yakutPageCommand(spokenCommand.replace(/(?: sayfası(?:nı)?)? (?:hakkında bilgi(?: ver(?:ir misin|ebilir misin)?)?|anlat(?:ır mısın|abilir misin)?|özetle(?:r misin|yebilir misin)?)(?: lütfen)?$/, ''));
+ return Boolean(localPage&&yakutPageSpeech(localPage.replace(/\.html$/,'')));
+}
+function pickDesktopBestTranscript(resultsSlice,fallbackCandidate){
+ if(!isDesktopWeb||!resultsSlice?.length)return fallbackCandidate;
+ const last=resultsSlice.at(-1);
+ if(!last||last.length<=1)return fallbackCandidate;
+ const prefix=resultsSlice.slice(0,-1).map(r=>String(r[0]?.transcript||'').trim()).filter(Boolean).join(' ');
+ const candidates=Array.from(last).map(a=>[prefix,String(a?.transcript||'').trim()].filter(Boolean).join(' ').replace(/\s+/g,' ').trim()).filter(Boolean);
+ if(candidates.length<=1)return fallbackCandidate;
+ // Priority 1: explicit control or page navigation across all alternatives
+ for(const c of candidates){
+  const n=normalizeYakutCommand(c);
+  if(isYakutStopCommand(n)||isYakutResumeCommand(n)||isYakutHomeCommand(n)||yakutPageCommand(n))return c;
+ }
+ // Priority 2: any local Q&A, material, FAQ, contact, or topic match across all alternatives
+ for(const c of candidates){
+  if(hasDesktopLocalCommandMatch(c))return c;
+ }
+ return fallbackCandidate;
+}
 function yakutLocalTopic(command){
  const rules=[
   [/^(?:riskli yapı|riskli bina)(?: nedir| ne demek| hakkında bilgi(?: ver)?| ne anlama gelir)?$/,'riskli-yapi'],
@@ -1230,7 +1381,7 @@ if(isYakutStopCommand(command)){stopYakutAnswer();return}
  try{sessionStorage.removeItem('yakutAddressPending')}catch(_){}
 if(handleYakutOfferAnswer(command))return;
 campaignPending=false;
-if(/^(?:(?:yakut|bana|şirketinizin|kumtaş|kentsel dönüşüm) )*(?:kampanya|kampanyayı|kampanyanızı|kampanyanız|kampanyanızın şartları)(?: hakkında)?(?: bilgi ver| anlat| nedir| neler)?$/.test(command)){react('agree',campaignDetails);return;}
+if(/^(?:(?:yakut|bana|şirketinizin|kumtaş|kentsel dönüşüm) )*(?:kampanya|kampanyayı|kampanyanızı|kampanyanız|kampanyanızın şartları)(?: hakkında)?(?: bilgi ver| anlat| nedir| neler)?$/.test(command)||isYakutDesktopCampaignQuery(command)){react('agree',campaignDetails);return;}
 const motionCommand=yakutMotionCommand(command);
 if(motionCommand){
  if(!model){traceMic('Hareket için model yüklenemedi');return;}
@@ -1244,6 +1395,8 @@ if(motionCommand){
 const spokenCommand=command.replace(/^(?:(?:merhaba|selam|hey|alo)\s+)?yakut(?:\s+|$)/,'').trim()||command;
 const knowledgeMatch=[["(?:dükkan|dükkân|iş yeri|işyeri).*(?:hibe|kredi|destek)|(?:hibe|kredi|destek).*(?:dükkan|dükkân|iş yeri|işyeri)","sss-isyeri"],["(?:kredi|borç).*(?:geri ödeme|vade|faiz|taksit|ödemesi)","sss-odeme"],["(?:gelir|kredi puanı|kredi notu).*(?:şart|gerek|aran)","sss-gelir"],["karot.*(?:alıyor|alır|yapıyor|hizmet)","sss-karot"],["6306|altı bin üç yüz altı|kentsel dönüşüm kanunu","sss-kanun"],["yarısı bizden.*(?:nereye|nasıl başvur)","sss-basvuru"],["(?:konut|daire).*(?:hibe|kredi|destek).*(?:ne kadar|kaç)|(?:hibe|kredi|destek).*(?:konut|daire)","bilgi-1"],["kira.*(?:kaç ay|ne kadar sürer)","bilgi-12"],["yarısı bizden.*(?:son tarih|ne zaman|başvuru)","bilgi-13"],["tuğla yapıştırıcı","malzeme-3"],["seramik yapıştırıcı","malzeme-12"],["dış cephe boya","malzeme-9"],["taşınma (?:yardımı|desteği)|tahliye desteği","bilgi-0"],["yarısı bizden.*(?:ne kadar|hibe|kredi|destek)|^yarısı bizden$","bilgi-1"],["kira (?:yardımı|desteği).*|.*kira (?:yardımı|desteği)","bilgi-2"],["(?:bina|imar) çapı|imar durumu belgesi","bilgi-3"],["(?:imar planı|taks|kaks|task|kask|emsal).*(?:nasıl|nereden|öğren|alınır)","bilgi-4"],["^(?:taks|task)(?: nedir| ne demek)?$","bilgi-5"],["^(?:kaks|kask|emsal)(?: nedir| ne demek)?$","bilgi-6"],["çekme mesafesi|bahçe mesafesi","bilgi-7"],["plan notu","bilgi-8"],["riskli yapı.*(?:tespit|nasıl)|karot","bilgi-9"],["iskan|yapı kullanım izin","bilgi-10"],["(?:inşaat|yapı) ruhsatı","bilgi-11"],["kira.*(?:kaç ay|ne kadar sürer)","bilgi-12"],["yarısı bizden.*(?:son tarih|ne zaman|başvuru)","bilgi-13"],["kumtaş.*(?:faaliyet|işleri|ne iş|hizmet|referans)","bilgi-14"],["^(?:sen kimsin|kendini tanıt|sen nesin)$","bilgi-15"],["inşaat demiri|hangi demir","malzeme-0"],["hazır beton|hangi beton","malzeme-1"],["(?:hangi|marka|kullan).{0,25}tuğla|tuğla markası","malzeme-2"],["tuğla yapıştırıcı","malzeme-3"],["mantolama|taş yünü","malzeme-4"],["saten alçı|kaba alçı","malzeme-5"],["iç cephe boya","malzeme-6"],["tavan boya","malzeme-7"],["dış cephe kompozit","malzeme-8"],["dış cephe boya","malzeme-9"],["pvc|pimapen|pencere markası","malzeme-10"],["seramik markası|hangi seramik","malzeme-11"],["seramik yapıştırıcı","malzeme-12"],["parke","malzeme-13"],["kombi","malzeme-14"],["yerden ısıtma","malzeme-15"],["klima|ankastre","malzeme-16"],["iç kapı","malzeme-17"],["armatür|lavabo|klozet","malzeme-18"],["elektrik malzeme","malzeme-19"],["sıhhi tesisat|sessiz boru","malzeme-20"],["diafon","malzeme-21"],["çelik kapı","malzeme-22"],["asansör","malzeme-23"],["merdiven|sahanlık","malzeme-24"],["cephe aydınlatma","malzeme-25"],["mutfak","malzeme-26"]].find(([pattern])=>new RegExp(pattern,'u').test(spokenCommand));
 if(knowledgeMatch&&siteSpeech[knowledgeMatch[1]]){react('agree',siteSpeech[knowledgeMatch[1]]);return;}
+const desktopKnowledge=yakutDesktopKnowledgeMatch(spokenCommand);
+if(desktopKnowledge){react('agree',desktopKnowledge);return;}
 if(handleYakutOfferAnswer(command))return;
 const socialReply=yakutSocialReply(spokenCommand);
 if(socialReply){
@@ -1288,10 +1441,14 @@ const localContact=routeQuestion?null:yakutContactRequest(command);
 if(localContact){
  react('agree',localContact,'center');return;
 }
-if(/^(?:(?:yakut|lütfen|bana) )*(?:(?:bu|bulunduğumuz|açık) )?sayfa(?:yı|daki bilgileri| hakkında)? (?:anlat(?:ır mısın|abilir misin)?|özetle(?:r misin|yebilir misin)?|bilgi ver(?:ir misin|ebilir misin)?)(?: lütfen)?$/.test(command)){
+if(isDesktopWeb&&!routeQuestion&&/^(?:(?:yakut|lütfen|bana|bize) )*(?:mail|e posta|eposta|e posta adresiniz|mailiniz|ofisiniz nerede|şirket nerede|yeriniz nerede|neredesiniz|nasıl ulaşırım|nasıl ulaşabiliriz)$/.test(spokenCommand)){
+ const quickContact=/mail|posta/.test(spokenCommand)?yakutContact.email:/nerede/.test(spokenCommand)?yakutContact.address:Object.values(yakutContact);
+ react('agree',quickContact,'center');return;
+}
+if(/^(?:(?:yakut|lütfen|bana) )*(?:(?:bu|bulunduğumuz|açık) )?sayfa(?:yı|daki bilgileri| hakkında)? (?:anlat(?:ır mısın|abilir misin)?|özetle(?:r misin|yebilir misin)?|bilgi ver(?:ir misin|ebilir misin)?)(?: lütfen)?$/.test(command)||isYakutDesktopCurrentPageQuery(command)){
  yakutPageOfferPending=false;yakutSpeakCurrentPage();return;
 }
-const siteAnswer=yakutLocalTopic(spokenCommand);
+const siteAnswer=yakutLocalTopic(spokenCommand)||yakutDesktopLocalTopic(spokenCommand);
 if(siteAnswer){react('agree',siteAnswer,'center');return;}
 const weather=yakutWeatherRequest(command);
 const correctionRequest=/(?:yanlış cevap|yanlış bilgi|bu yanlış|doğru değil|tekrar araştır|nereden öğrendin|nereden biliyorsun|kaynağı ne|emin misin|sen araştırmadın mı)/.test(command);
@@ -1483,8 +1640,16 @@ function startSpeech(){
  };
  const submit=()=>{
   clearTimeout(timer);
-  const lastFreshResult=recognizedResults.slice(nextResultIndex).at(-1);
+  const freshSlice=recognizedResults.slice(nextResultIndex);
+  const lastFreshResult=freshSlice.at(-1);
   let candidate=[finalText,interimText].filter(Boolean).join(' ').replace(/\s+/g,' ').trim();
+  if(isDesktopWeb&&candidate&&freshSlice.length){
+   const best=pickDesktopBestTranscript(freshSlice,candidate);
+   if(best&&best!==candidate){
+    traceMic('Masaüstü alternatif seçildi: '+best+' (ilk: '+candidate+')');
+    candidate=best;
+   }
+  }
   consumeResults();
   if(recognition!==rec||!candidate||!listenEnabled||hidden)return false;
   const normalized=normalizeYakutCommand(candidate);
@@ -1633,12 +1798,19 @@ function startSpeech(){
   // Kurumsal-only low latency test: exact primary interim command, before slot dedup.
   {
    const result=results.slice(e.resultIndex).at(-1);
-   const cmd=normalizeYakutCommand(result?.[0]?.transcript||'').replace(/^(?:yakut |lütfen )+/,'').replace(/ lütfen$/,'');
-   const fastStop=/^(?:sus|dur|durun|susun)$/.test(cmd)||(isDesktopWeb&&/(?:^| )(?:sus|dur|durun|susun)$/.test(cmd)&&!(' '+normalizeYakutCommand(yakutCurrentPrompt)+' ').includes(' '+cmd.split(' ').at(-1)+' '));
-   if(!isYakutOwnVoice(cmd)&&((wasPaused&&/^(devam|devam et)$/.test(cmd))||(!wasPaused&&answerInProgress&&fastStop))){
+   const alts=isDesktopWeb&&result?Array.from(result).map(a=>a?.transcript||''):[result?.[0]?.transcript||''];
+   let matchedFast='';
+   for(const rawAlt of alts){
+    const cmd=normalizeYakutCommand(rawAlt).replace(/^(?:yakut |lütfen )+/,'').replace(/ lütfen$/,'');
+    if(!cmd||isYakutOwnVoice(cmd))continue;
+    const fastStop=/^(?:sus|dur|durun|susun)$/.test(cmd)||(isDesktopWeb&&/(?:^| )(?:sus|dur|durun|susun|bekle)$/.test(cmd)&&!(' '+normalizeYakutCommand(yakutCurrentPrompt)+' ').includes(' '+cmd.split(' ').at(-1)+' '));
+    const fastResume=wasPaused&&/^(?:devam|devam et|sürdür)$/.test(cmd);
+    if(fastResume||(!wasPaused&&answerInProgress&&fastStop)){matchedFast=cmd;break;}
+   }
+   if(matchedFast){
     if(wasPaused)resumeYakutAnswer();else pauseYakutAnswer();
     acceptedInput=true;emptyRecognitionCount=0;micRestartAt=0;markControlSlots();consumeResults();
-    traceMic('Kurumsal hızlı kontrol: '+cmd);
+    traceMic('Kurumsal hızlı kontrol: '+matchedFast);
     clearInterval(recognitionWatchdog);releaseYakutMic();micRestartAt=0;queueListen(isDesktopWeb?200:0);
     traceMic('Kurumsal: yeni kontrol için temiz dinleme');return;
    }
