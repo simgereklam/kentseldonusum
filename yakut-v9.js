@@ -274,7 +274,7 @@ function finishYakutSpeech(restartAfterGreeting=false){
    emptyRecognitionCount=0;
    talk.textContent='🟢 Dinliyorum';
    traceMic('Masaüstü: konuşma bitti, temiz dinleme açılıyor');
-   queueListen(120);
+   queueListen(240);
    return;
   }
   if(restartAfterGreeting){
@@ -1314,20 +1314,25 @@ function releaseYakutMicStream(){
  yakutMicStream?.getTracks().forEach(track=>track.stop());
  yakutMicStream=null;
 }
+let micTrackSilentCycles=0;
 function prepareYakutMicStream(){
- // Desktop web uses standard SpeechRecognition.start() for reliable restarts across pages.
- if(isDesktopWeb)return false;
- // SpeechRecognition.start(track) is supported on desktop Chromium.
+ // SpeechRecognition.start(track) enables Chrome AEC3 echo cancellation on desktop Chromium 135+.
  const chromeVersion=Number(navigator.userAgent.match(/\bChrom(?:e|ium)\/(\d+)/)?.[1]);
  if(/Android|iPhone|iPad|iPod/i.test(navigator.userAgent))return false;
  if(yakutUseDefaultMic||!(chromeVersion>=135)||!navigator.mediaDevices?.getUserMedia)return false;
- if(yakutMicStream?.getAudioTracks()[0]?.readyState==='live')return false;
+ const existingTrack=yakutMicStream?.getAudioTracks()[0];
+ if(existingTrack&&existingTrack.readyState==='live'&&!existingTrack.muted)return false;
+ if(yakutMicStream)releaseYakutMicStream();
  if(yakutMicRequest)return true;
  const request=navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true}});
  yakutMicRequest=request;
  request.then(stream=>{
-  if(yakutMicRequest===request)yakutMicStream=stream;
-  else stream.getTracks().forEach(track=>track.stop());
+  if(yakutMicRequest===request){
+   yakutMicStream=stream;
+   const tr=stream.getAudioTracks()[0];
+   if(tr)tr.onended=()=>{if(yakutMicStream===stream)yakutMicStream=null;};
+   traceMic('Masaüstü AEC yankı önleyici mikrofon hazır');
+  }else stream.getTracks().forEach(track=>track.stop());
  }).catch(()=>{
   if(yakutMicRequest===request)yakutUseDefaultMic=true;
  }).finally(()=>{
@@ -1483,7 +1488,7 @@ function startSpeech(){
    for(const slot of handledControlSlots)if(slot>=nextResultIndex)handledControlSlots.delete(slot);
    consumedInterim=false;
   }
-  speechStartedAt=Date.now();lastRecognitionActivity=Date.now();utteranceEnded=false;clearTimeout(timer);traceMic('Yeni konuşma algılandı');
+  speechStartedAt=Date.now();lastRecognitionActivity=Date.now();micTrackSilentCycles=0;utteranceEnded=false;clearTimeout(timer);traceMic('Yeni konuşma algılandı');
   // Keep playback volume stable: recognition may hear Yakut's own greeting.
  };
  rec.onspeechend=()=>{utteranceEnded=true;waitForSentenceEnd();};
@@ -1497,12 +1502,17 @@ function startSpeech(){
   if(isDesktopWeb&&(finalText.trim()||interimText.trim())){traceMic('Sağlık kontrolü: bekleyen masaüstü komutu işleniyor');submit();}
   else if(finalText.trim()||interimText.trim())traceMic('Sağlık kontrolü: eski algılama metni temizleniyor');
   finalText='';interimText='';
+  if(isDesktopWeb&&micTrack){
+   micTrackSilentCycles++;
+   if(micTrackSilentCycles>=2){releaseYakutMicStream();traceMic('Masaüstü AEC mikrofon akışı yenileniyor');}
+   if(micTrackSilentCycles>=4){yakutUseDefaultMic=true;traceMic('Masaüstü standart mikrofon moduna geçildi');}
+  }
   traceMic('Mikrofon sağlık kontrolü: sonuç yok; oturum yenileniyor');
-  clearInterval(recognitionWatchdog);clearTimeout(timer);releaseYakutMic();micRestartAt=0;queueListen(150);
+  clearInterval(recognitionWatchdog);clearTimeout(timer);releaseYakutMic();micRestartAt=0;queueListen(isDesktopWeb?200:150);
  },1000);
  const handledControlSlots=new Set();
  rec.onresult=e=>{
-  lastRecognitionActivity=Date.now();
+  lastRecognitionActivity=Date.now();micTrackSilentCycles=0;
   if(micDebug)traceMic('Algılanan: '+Array.from(e.results).slice(e.resultIndex).map(r=>r[0]?.transcript).join(' | '));
   if(recognition!==rec||!listenEnabled||hidden)return;
   micFailureCount=0;emptyRecognitionCount=0;
@@ -1525,11 +1535,12 @@ function startSpeech(){
   {
    const result=results.slice(e.resultIndex).at(-1);
    const cmd=normalizeYakutCommand(result?.[0]?.transcript||'').replace(/^(?:yakut |lütfen )+/,'').replace(/ lütfen$/,'');
-   if(!isYakutOwnVoice(cmd)&&((wasPaused&&/^(devam|devam et)$/.test(cmd))||(!wasPaused&&answerInProgress&&/^(sus|dur)$/.test(cmd)))){
+   const fastStop=/^(?:sus|dur|durun|susun)$/.test(cmd)||(isDesktopWeb&&/(?:^| )(?:sus|dur|durun|susun)$/.test(cmd)&&!(' '+normalizeYakutCommand(yakutCurrentPrompt)+' ').includes(' '+cmd.split(' ').at(-1)+' '));
+   if(!isYakutOwnVoice(cmd)&&((wasPaused&&/^(devam|devam et)$/.test(cmd))||(!wasPaused&&answerInProgress&&fastStop))){
     if(wasPaused)resumeYakutAnswer();else pauseYakutAnswer();
     acceptedInput=true;emptyRecognitionCount=0;micRestartAt=0;markControlSlots();consumeResults();
     traceMic('Kurumsal hızlı kontrol: '+cmd);
-    clearInterval(recognitionWatchdog);releaseYakutMic();micRestartAt=0;queueListen(0);
+    clearInterval(recognitionWatchdog);releaseYakutMic();micRestartAt=0;queueListen(isDesktopWeb?200:0);
     traceMic('Kurumsal: yeni kontrol için temiz dinleme');return;
    }
   }
@@ -1635,7 +1646,7 @@ talk.onclick=()=>{
  rememberYakutActivation();
  // A real click is required by some browsers to unlock Web Audio playback.
  listenEnabled=true;micFailureCount=0;emptyRecognitionCount=0;micRestartAt=0;
- if(isDesktopWeb){releaseYakutMic();releaseYakutMicStream();}
+ if(isDesktopWeb){yakutUseDefaultMic=false;micTrackSilentCycles=0;releaseYakutMic();releaseYakutMicStream();}
  startSpeech();
  resumeYakutSound();
 };
