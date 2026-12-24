@@ -175,6 +175,7 @@ let yakutGreetingRequested=false;
 let yakutFirstGreetingDone=false,yakutPageOfferPending=false,yakutOfferSpoken=false,yakutIsGreetingWalking=false,yakutPendingPageSpeech=false;
 let yakutGreetingInProgress=false,yakutGreetingEndAt=0;
 let yakutCurrentPrompt='',yakutLastOfferAt=0,yakutLastInputAt=0,yakutOpeningBow=false,yakutSpeechEndedAt=0,yakutPausedAt=0;
+let yakutPendingDesktopOffer='',yakutEchoSeenDuringSpeech=false;
 let phase='loading',posX=-280,targetX=0,walkTimer=0,phaseTime=0,turnRight=true,dialogTimer=0,normalScale=1,basePosition=null;
 const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
 function show(text,ms=7000){}
@@ -277,12 +278,27 @@ function finishYakutSpeech(restartAfterGreeting=false){
  // Do not automatically offer another narrated answer after finishing one reply.
  if(listenEnabled&&!hidden){
   if(isDesktopWeb){
+   const pendingOffer=yakutPendingDesktopOffer;
+   yakutPendingDesktopOffer='';
+   const hadEcho=yakutEchoSeenDuringSpeech;
+   yakutEchoSeenDuringSpeech=false;
+   if(pendingOffer&&yakutOfferWaiting()&&acceptSpokenOffer(pendingOffer)){
+    traceMic('Masaüstü: bekleyen teklif onayı işlendi: '+pendingOffer);
+    return;
+   }
+   if(yakutOfferWaiting()&&!hadEcho&&recognition&&!micStarting&&yakutMicStream?.getAudioTracks().some(t=>t.readyState==='live'&&!t.muted)){
+    micRestartAt=0;
+    emptyRecognitionCount=0;
+    talk.textContent='🟢 Dinliyorum';
+    traceMic('Masaüstü: teklif bitti, kesintisiz dinleme aktif');
+    return;
+   }
    releaseYakutMic();
    micRestartAt=0;
    emptyRecognitionCount=0;
    talk.textContent='🟢 Dinliyorum';
    traceMic('Masaüstü: konuşma bitti, temiz dinleme açılıyor');
-   queueListen(240);
+   queueListen(yakutOfferWaiting()?100:220);
    return;
   }
   if(restartAfterGreeting){
@@ -301,6 +317,7 @@ async function speak(text,{external=false}={}){
  const prompt=parts.join(' ');
  stopYakutAudioOutput();
  yakutCurrentPrompt=prompt;speaking=true;yakutAudioPlaying=false;
+ yakutPendingDesktopOffer='';yakutEchoSeenDuringSpeech=false;
  const turn=++yakutVoiceGeneration;
  const greeting=prompt===welcome;
  let playbackAttempted=false;
@@ -327,6 +344,7 @@ async function speak(text,{external=false}={}){
   if(turn!==yakutVoiceGeneration)return;
   if(ok&&offerCampaign){
    campaignPending=true;
+   yakutLastOfferAt=Date.now();
    yakutCurrentPrompt=campaignOffer;
    for(const phrase of campaignDetails)voice.preloadRecording(phrase,8000);
    ok=await voice.speak([campaignOffer],{recordedOnly:true,mp3Only:true});
@@ -582,6 +600,7 @@ function cancelYakutSpeech(){
  yakutChatController?.abort();
  yakutChatController=null;
  ++yakutVoiceGeneration;yakutAudioPlaying=false;yakutDeferredSpeech=null;yakutPausedAt=0;
+ yakutPendingDesktopOffer='';yakutEchoSeenDuringSpeech=false;
  pendingSpeechGesture=null;speaking=false;processingSpeech=false;
 }
 function pauseYakutAnswer(){
@@ -665,8 +684,56 @@ function yakutOfferWaiting(){
 function normalizeYakutOfferReply(text){
  return normalizeYakutCommand(text).replace(/^(?:(?:yakut|asistan|lütfen)\s+)+/,'').replace(/\s+lütfen$/,'').trim();
 }
+const yakutOfferRejectRe=/^(?:olmaz|verme|anlatma|hayır verme|hayır anlatma|hayır olmaz|hayır|hayır istemiyorum|hayır istemem|istemiyorum|istemiyorum teşekkürler|gerek yok|şimdilik hayır|sonra|daha sonra|şimdi değil|hayır teşekkürler|istemem|yok teşekkürler|hayır sağ ol|hayır gerek yok|yok istemiyorum|şimdilik gerek yok)$/;
+const yakutDesktopOfferExactRe=/^(?:(?:evet|ver|anlat|istiyorum|isterim|dinliyorum|dinliyom|başla|tamam|olur|peki|tabii|hadi|buyur|aynen|devam)(?: (?:evet|ver|anlat|istiyorum|isterim|dinliyorum|dinliyom|başla|tamam|olur|peki|tabii|hadi|buyur|aynen|devam))*|(?:evet|olur|tabii|peki|tamam|hadi|buyur|aynen|dinliyorum|dinliyom|lütfen|bi|bir)\s+(?:ver|verin|verir misin|verebilir misin|anlat|anlatın|anlatsana|anlatır mısın|anlatabilir misin|anlatabilirsin|başla|başlayın|başlayabilirsin|başlayalım|bilgi ver|bilgi verin|detay ver|detay anlat|söyle|açıkla|özetle|oku|devam|devam et|istiyorum|isterim|dinliyorum)(?:\s+bakalım)?|verin|verir misin|verebilir misin|ver bakalım|ver bi|ver bir|ver istiyorum|bilgi ver|bilgi verin|bilgi verir misin|bilgi ver bakalım|bilgi vermeni istiyorum|bilgi alayım|bilgi almak istiyorum|bilgi almak isterim|bilgi almak isteriz|bilgi istiyorum|bilgileri anlat|bilgilendir|bilgilendir beni|detay ver|detay anlat|detayları anlat|anlatın|anlatsana|anlat bakalım|anlatır mısın|anlatabilir misin|anlatabilirsin|anlatmaya başla|anlatmanı istiyorum|sayfayı anlat|burayı anlat|kampanyayı anlat|ne var bu sayfada|dinliyoruz|seni dinliyorum|sizi dinliyorum|dinliyorum seni|dinliyorum bilgi ver|dinlemedeyim|dinlemek istiyorum|başlayın|başlayabilirsin|başla bakalım|başlayalım|başlat|devam et|devam edebilirsin|isteriz|istiyoruz|evet isteriz|evet istiyoruz|isteriz ver|tamamdır|olur tabii|olabilir|tabii ki|tabii ki isterim|elbette|buyurun|hadi bakalım|söyle|söyle bakalım|açıkla|açıklar mısın|özetle|oku|memnun olurum|memnuniyetle|gönder|gelsin)$/;
+const yakutDesktopOfferFuzzyRe=/^(?:(?:(?:evet|tamam|olur|tabii|peki|hadi|buyur|bi|bir|bilgi)\s+)?(?:var|ber|wer|fer|mer|per|verr|verir|verdi|verse)|var|ber|wer|fer|mer|per|verr|ve|var var|ber ber|wer wer|eve|evett|ebet|hevet|evet de|he|hee|he ya|hıhı|hı hı|ıhı|eet|anla|anlatı|anlatır|anlatt|anlatırsın|dinliyor|dinliyo|dinliyon|dinliyordum|dinlerim|başlar|başladı|baştan|başlasın)$/;
+function isYakutDesktopExactOfferReply(text){
+ const n=normalizeYakutOfferReply(text);
+ return Boolean(n)&&yakutDesktopOfferExactRe.test(n);
+}
+function isYakutDesktopOfferReply(text,allowFuzzy=false){
+ const n=normalizeYakutOfferReply(text);
+ if(!n||yakutOfferRejectRe.test(n))return false;
+ if(yakutDesktopOfferExactRe.test(n))return true;
+ return Boolean(allowFuzzy&&yakutDesktopOfferFuzzyRe.test(n));
+}
+function stripYakutOfferEchoTail(heard,allowFuzzy=false){
+ const prompt=normalizeYakutCommand(yakutCurrentPrompt);
+ const tailRe=isDesktopWeb
+  ?/^(.+) ((?:(?:evet|tamam|olur|tabii|peki|hadi|buyur) )?(?:ver|verin|ver ver|anlat|anlatın|istiyorum|isterim|dinliyorum|dinliyom|başla|başlayın|başlayalım|devam|devam et|olur|tabii|tamam|peki|buyur|hadi|söyle|açıkla|özetle|bilgi ver|var|ber|wer|fer|verr)|evet)$/
+  :/^(.+) ((?:evet |tamam )?(?:ver|anlat|istiyorum|isterim|dinliyorum|olur|tabii|tamam|bilgi ver)|evet)$/;
+ const tail=heard.match(tailRe);
+ if(!tail)return heard;
+ const prefix=tail[1], reply=tail[2];
+ const promptWords=new Set(prompt.split(' ').filter(w=>w.length>2));
+ const prefixWords=prefix.split(' ').filter(w=>w.length>2);
+ const echoRatio=prefixWords.length?prefixWords.filter(w=>promptWords.has(w)).length/prefixWords.length:0;
+ const fuzzyReply=isDesktopWeb&&!yakutDesktopOfferExactRe.test(normalizeYakutOfferReply(reply))&&yakutDesktopOfferFuzzyRe.test(normalizeYakutOfferReply(reply));
+ if(fuzzyReply&&!allowFuzzy)return heard;
+ if(speaking&&(reply==='bilgi ver'||(reply==='ver'&&/(?:^| )bilgi$/.test(prefix))))return heard;
+ if((prefix.split(' ').length>=2&&(' '+prompt).endsWith(' '+prefix))||(isDesktopWeb&&echoRatio>=0.5))return reply;
+ return heard;
+}
+function pickDesktopOfferTranscript(result,allowFuzzy=false){
+ if(!isDesktopWeb||!result)return '';
+ const alts=Array.from(result).map(a=>String(a?.transcript||'').trim()).filter(Boolean);
+ if(!alts.length)return '';
+ if(yakutOfferRejectRe.test(normalizeYakutOfferReply(alts[0])))return alts[0];
+ for(const alt of alts){
+  const stripped=stripYakutOfferEchoTail(normalizeYakutCommand(alt),false);
+  if(isYakutDesktopExactOfferReply(stripped))return stripped;
+ }
+ if(allowFuzzy){
+  for(const alt of alts){
+   const stripped=stripYakutOfferEchoTail(normalizeYakutCommand(alt),true);
+   if(isYakutDesktopOfferReply(stripped,true))return stripped;
+  }
+ }
+ return '';
+}
 function isYakutQuickOfferReply(text){
  // Only short, deliberate confirmations in an outstanding offer. Never fuzzy negatives.
+ if(isDesktopWeb)return isYakutDesktopExactOfferReply(text);
  return /^(?:ver|isterim|anlat|dinliyorum|dinliyom|devam et|devam|evet|isteriz|istiyorum|verin|anlatın|bilgi ver|bilgi verin|evet ver|evet anlat|evet isterim|tamam ver|tamam anlat|olur|tabii|peki|tamam|evet evet|ver ver|dinliyoruz)$/.test(normalizeYakutOfferReply(text));
 }
 function acceptSpokenOffer(text){
@@ -674,28 +741,25 @@ function acceptSpokenOffer(text){
  let heard=normalizeYakutCommand(text);
  if(!heard)return false;
  const prompt=normalizeYakutCommand(yakutCurrentPrompt);
- const tail=heard.match(/^(.+) ((?:evet |tamam )?(?:ver|anlat|istiyorum|isterim|dinliyorum|olur|tabii|tamam|bilgi ver)|evet)$/);
- if(tail){
-  const prefix=tail[1], reply=tail[2];
-  const promptWords=new Set(prompt.split(' ').filter(w=>w.length>2));
-  const prefixWords=prefix.split(' ').filter(w=>w.length>2);
-  const echoRatio=prefixWords.length?prefixWords.filter(w=>promptWords.has(w)).length/prefixWords.length:0;
-  if((prefix.split(' ').length>=2&&(' '+prompt).endsWith(' '+prefix))||(isDesktopWeb&&echoRatio>=0.5&&!(speaking&&reply==='bilgi ver')))heard=reply;
- }
+ const activelySpeaking=speaking||yakutAudioPlaying;
+ heard=stripYakutOfferEchoTail(heard,!activelySpeaking);
  // A whole spoken word may be an echo. “ver” is distinct from “verebilirim”.
- if((speaking||yakutAudioPlaying)&&(' '+prompt+' ').includes(' '+heard+' '))return false;
+ if(activelySpeaking&&(' '+prompt+' ').includes(' '+heard+' '))return false;
  return handleYakutOfferAnswer(heard);
 }
 function handleYakutOfferAnswer(t){
  if(!yakutOfferWaiting())return false;
  const normalized=normalizeYakutOfferReply(t);
- if(/^(?:evet|ver|anlat|istiyorum|isterim|dinliyorum)(?: (?:evet|ver|anlat|istiyorum|isterim|dinliyorum))*$/.test(normalized)||/^(?:isteriz|istiyoruz|evet isteriz|evet istiyoruz|evet isterim|isteriz ver|isterim ver|verin|anlatın|bilgi verin|bilgi almak isteriz|bilgi almak isterim|evet verin|evet anlatın|ver|tamam ver|evet ver|evet evet ver|olur ver|evet|peki|tamam|olur tabii|evet anlatır mısın|isterim|evet istiyorum|evet anlat|evet bilgi ver|istiyorum|istiyorum anlat|olur|olur anlat|olur isterim|tabii|tabii ki|tabii anlat|anlat|anlat bakalım|anlatsana|anlatır mısın|anlatabilir misin|anlatabilirsin|bilgi ver|bilgi verir misin|bilgileri anlat|bilgi almak istiyorum|dinliyorum|dinliyom|dinliyoruz|seni dinliyorum|sizi dinliyorum|dinliyorum anlat|ver ver|evet ver ver|ver istiyorum|bilgi istiyorum|bilgilendir beni|buyur|olabilir|tabii ki isterim|memnun olurum|bi anlatsana|bir anlatsana|burayı anlat|ne var bu sayfada|lütfen ver|lütfen anlat|evet lütfen|memnuniyetle|başlayabilirsin|başla|hadi anlat|buyur anlat|dinliyorum ver|dinliyom ver|dinliyorum bilgi ver|ver anlat|evet ver anlat|evet dinliyorum|evet dinliyom|evet dinliyorum ver|tamam anlat|tamam dinliyorum|tabii ver|peki ver|buyur ver|devam et|devam|anlat lütfen|ver bakalım|hadi ver|bilgi ver bakalım|anlatmanı istiyorum|bilgi vermeni istiyorum)$/.test(normalized)||/^(?:evet|olur|tabii|peki|tamam)\s+(?:anlat|anlatabilirsin|istiyorum|bilgi ver)(?:\s+bakalım)?$/.test(normalized)){
+ const desktopConfirm=isDesktopWeb&&isYakutDesktopOfferReply(normalized,!speaking&&!yakutAudioPlaying);
+ if(desktopConfirm||/^(?:evet|ver|anlat|istiyorum|isterim|dinliyorum)(?: (?:evet|ver|anlat|istiyorum|isterim|dinliyorum))*$/.test(normalized)||/^(?:isteriz|istiyoruz|evet isteriz|evet istiyoruz|evet isterim|isteriz ver|isterim ver|verin|anlatın|bilgi verin|bilgi almak isteriz|bilgi almak isterim|evet verin|evet anlatın|ver|tamam ver|evet ver|evet evet ver|olur ver|evet|peki|tamam|olur tabii|evet anlatır mısın|isterim|evet istiyorum|evet anlat|evet bilgi ver|istiyorum|istiyorum anlat|olur|olur anlat|olur isterim|tabii|tabii ki|tabii anlat|anlat|anlat bakalım|anlatsana|anlatır mısın|anlatabilir misin|anlatabilirsin|bilgi ver|bilgi verir misin|bilgileri anlat|bilgi almak istiyorum|dinliyorum|dinliyom|dinliyoruz|seni dinliyorum|sizi dinliyorum|dinliyorum anlat|ver ver|evet ver ver|ver istiyorum|bilgi istiyorum|bilgilendir beni|buyur|olabilir|tabii ki isterim|memnun olurum|bi anlatsana|bir anlatsana|burayı anlat|ne var bu sayfada|lütfen ver|lütfen anlat|evet lütfen|memnuniyetle|başlayabilirsin|başla|hadi anlat|buyur anlat|dinliyorum ver|dinliyom ver|dinliyorum bilgi ver|ver anlat|evet ver anlat|evet dinliyorum|evet dinliyom|evet dinliyorum ver|tamam anlat|tamam dinliyorum|tabii ver|peki ver|buyur ver|devam et|devam|anlat lütfen|ver bakalım|hadi ver|bilgi ver bakalım|anlatmanı istiyorum|bilgi vermeni istiyorum)$/.test(normalized)||/^(?:evet|olur|tabii|peki|tamam)\s+(?:anlat|anlatabilirsin|istiyorum|bilgi ver)(?:\s+bakalım)?$/.test(normalized)){
+  yakutPendingDesktopOffer='';
   yakutPageOfferPending=false;yakutOfferSpoken=false;
   if(campaignPending){campaignPending=false;react('agree',campaignDetails);}
   else yakutSpeakCurrentPage();
   return true;
  }
- if(/^(?:olmaz|verme|hayır verme|hayır olmaz|hayır|hayır istemiyorum|hayır istemem|istemiyorum|istemiyorum teşekkürler|gerek yok|şimdilik hayır|sonra|daha sonra|şimdi değil|hayır teşekkürler|istemem|yok teşekkürler|hayır sağ ol|hayır gerek yok|yok istemiyorum|şimdilik gerek yok)$/.test(normalized)){
+ if(yakutOfferRejectRe.test(normalized)){
+  yakutPendingDesktopOffer='';
   yakutPageOfferPending=false;yakutOfferSpoken=false;
   campaignPending=false;react('agree',siteSpeech['sayfa-ret'],'left');
   return true;
@@ -1401,7 +1465,7 @@ function startSpeech(){
  if(prepareYakutMicStream())return;
  const micTrack=yakutMicStream?.getAudioTracks()[0]||null;
  const rec=new API();recognition=rec;micStarting=true;
- rec.lang='tr-TR';rec.interimResults=true;rec.continuous=/Android/i.test(navigator.userAgent)?true:! /Android/i.test(navigator.userAgent);rec.maxAlternatives=3;
+ rec.lang='tr-TR';rec.interimResults=true;rec.continuous=/Android/i.test(navigator.userAgent)?true:! /Android/i.test(navigator.userAgent);rec.maxAlternatives=isDesktopWeb?5:3;
  rec.onstart=()=>{traceMic('Mikrofon başladı');if(recognition!==rec)return;clearTimeout(micStartTimer);micStarting=false;if(isDesktopWeb){micFailureCount=0;if(audioUnlocked&&listenEnabled)hideDesktopTalk();}if(!speaking&&!processingSpeech)talk.textContent='🟢 Dinliyorum'};
  let finalText='';
  let interimText='';
@@ -1419,6 +1483,7 @@ function startSpeech(){
  };
  const submit=()=>{
   clearTimeout(timer);
+  const lastFreshResult=recognizedResults.slice(nextResultIndex).at(-1);
   let candidate=[finalText,interimText].filter(Boolean).join(' ').replace(/\s+/g,' ').trim();
   consumeResults();
   if(recognition!==rec||!candidate||!listenEnabled||hidden)return false;
@@ -1431,6 +1496,12 @@ function startSpeech(){
   const possibleEcho=active||(speechStartedAt>0&&speechStartedAt<=yakutSpeechEndedAt)||Date.now()-yakutSpeechEndedAt<500;
 
   // A pending spoken page offer permits its own exact answers without a wake word.
+  if(isDesktopWeb&&yakutOfferWaiting()&&!paused&&lastFreshResult){
+   const desktopOffer=pickDesktopOfferTranscript(lastFreshResult,!active);
+   if(desktopOffer&&acceptSpokenOffer(desktopOffer)){
+    yakutWakeUntil=0;acceptedInput=true;return true;
+   }
+  }
   if(acceptSpokenOffer(candidate)){
    yakutWakeUntil=0;acceptedInput=true;return true;
   }
@@ -1480,17 +1551,20 @@ function startSpeech(){
   // Short replies need not wait indefinitely for the browser's speech-end event.
   // Only act on a stable interim after the offer has finished playing.
   const offerIdle=()=>yakutOfferWaiting()&&!yakutVoice?.paused&&!speaking&&!processingSpeech&&!yakutAudioPlaying&&!yakutVoice?.playing&&!yakutDeferredSpeech;
-  if(!finalText&&interimText&&offerIdle()&&isYakutQuickOfferReply(interimText)){
+  if(!finalText&&interimText&&offerIdle()&&(isYakutQuickOfferReply(interimText)||(isDesktopWeb&&isYakutDesktopOfferReply(interimText,true)))){
    const phrase=interimText, prompt=yakutCurrentPrompt, slot=recognizedResults.length-1;
    timer=setTimeout(()=>{
-    if(recognition!==rec||!listenEnabled||hidden||document.hidden||!offerIdle()||yakutCurrentPrompt!==prompt||interimText!==phrase)return;
+    const samePhrase=isDesktopWeb
+     ?normalizeYakutOfferReply(interimText)===normalizeYakutOfferReply(phrase)
+     :interimText===phrase;
+    if(recognition!==rec||!listenEnabled||hidden||document.hidden||!offerIdle()||yakutCurrentPrompt!==prompt||!samePhrase)return;
     if(acceptSpokenOffer(phrase)){
      yakutWakeUntil=0;acceptedInput=true;
      if(slot>=0)handledControlSlots.add(slot);
      consumeResults();
      traceMic('Yakut hızlı bilgi onayı: '+normalizeYakutOfferReply(phrase));
     }
-   },utteranceEnded?150:350);
+   },isDesktopWeb?(utteranceEnded?90:200):(utteranceEnded?150:350));
    return;
   }
   if(finalText&&!interimText)timer=setTimeout(submit,utteranceEnded?0:250);
@@ -1532,7 +1606,12 @@ function startSpeech(){
  const handledControlSlots=new Set();
  rec.onresult=e=>{
   lastRecognitionActivity=Date.now();micTrackSilentCycles=0;
-  if(micDebug)traceMic('Algılanan: '+Array.from(e.results).slice(e.resultIndex).map(r=>r[0]?.transcript).join(' | '));
+  if(micDebug)traceMic('Algılanan: '+Array.from(e.results).slice(e.resultIndex).map(r=>{
+   const primary=r[0]?.transcript||'';
+   if(!isDesktopWeb||r.length<=1)return primary;
+   const alts=Array.from(r).slice(1).map(a=>a?.transcript).filter(Boolean);
+   return alts.length?`${primary} [${alts.join(' / ')}]`:primary;
+  }).join(' | '));
   if(recognition!==rec||!listenEnabled||hidden)return;
   micFailureCount=0;emptyRecognitionCount=0;
   clearTimeout(timer);
@@ -1544,6 +1623,7 @@ function startSpeech(){
   }
   nextResultIndex=Math.min(nextResultIndex,results.length);
   const answerInProgress=speaking||processingSpeech||(!isDesktopWeb&&Boolean(yakutDeferredSpeech))||Boolean(yakutVoice?.playing);
+  if(isDesktopWeb&&answerInProgress&&results.slice(e.resultIndex).some(r=>isYakutOwnVoice(r[0]?.transcript||'')))yakutEchoSeenDuringSpeech=true;
   // An interim result can grow into a stop or navigation command at the same index.
   const changed=results.slice(e.resultIndex).filter((result,i)=>!handledControlSlots.has(e.resultIndex+i)||Boolean(yakutPageCommand(normalizeYakutCommand(result[0]?.transcript||''))));
   const markControlSlots=()=>{for(let i=e.resultIndex;i<results.length;i++)if(changed.includes(results[i]))handledControlSlots.add(i);};
@@ -1569,6 +1649,24 @@ function startSpeech(){
   if(!wasPaused&&yakutOfferWaiting()){
    const fresh=results.slice(nextResultIndex);
    const last=fresh.at(-1);
+   if(isDesktopWeb&&last){
+    const desktopOffer=pickDesktopOfferTranscript(last,!answerInProgress);
+    if(desktopOffer){
+     if(last.isFinal){
+      if(acceptSpokenOffer(desktopOffer)){
+       yakutPendingDesktopOffer='';acceptedInput=true;markControlSlots();consumeResults();return;
+      }
+     }else if(answerInProgress){
+      const normOffer=normalizeYakutOfferReply(desktopOffer);
+      if(isYakutDesktopExactOfferReply(desktopOffer)&&!(' '+normalizeYakutCommand(yakutCurrentPrompt)+' ').includes(' '+normOffer+' ')){
+       yakutPendingDesktopOffer=desktopOffer;
+      }
+     }else{
+      finalText='';interimText=desktopOffer;
+      waitForSentenceEnd();return;
+     }
+    }
+   }
    if(last?.isFinal&&acceptSpokenOffer(last[0]?.transcript)){
     acceptedInput=true;markControlSlots();consumeResults();return;
    }
