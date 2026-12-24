@@ -268,6 +268,15 @@ function finishYakutSpeech(restartAfterGreeting=false){
  }
  // Do not automatically offer another narrated answer after finishing one reply.
  if(listenEnabled&&!hidden){
+  if(isDesktopWeb){
+   releaseYakutMic();
+   micRestartAt=0;
+   emptyRecognitionCount=0;
+   talk.textContent='🟢 Dinliyorum';
+   traceMic('Masaüstü: konuşma bitti, temiz dinleme açılıyor');
+   queueListen(120);
+   return;
+  }
   if(restartAfterGreeting){
    if(/Android|iPhone|iPad|iPod/i.test(navigator.userAgent)){listenEnabled=true;micFailureCount=0;emptyRecognitionCount=0;}
    // Keep the mobile recognition session alive after the greeting.
@@ -657,8 +666,14 @@ function acceptSpokenOffer(text){
  let heard=normalizeYakutCommand(text);
  if(!heard)return false;
  const prompt=normalizeYakutCommand(yakutCurrentPrompt);
- const tail=heard.match(/^(.+) ((?:evet |tamam )?(?:ver|anlat|istiyorum|isterim|dinliyorum)|evet)$/);
- if(tail&&tail[1].split(' ').length>=2&&(' '+prompt).endsWith(' '+tail[1]))heard=tail[2];
+ const tail=heard.match(/^(.+) ((?:evet |tamam )?(?:ver|anlat|istiyorum|isterim|dinliyorum|olur|tabii|tamam|bilgi ver)|evet)$/);
+ if(tail){
+  const prefix=tail[1], reply=tail[2];
+  const promptWords=new Set(prompt.split(' ').filter(w=>w.length>2));
+  const prefixWords=prefix.split(' ').filter(w=>w.length>2);
+  const echoRatio=prefixWords.length?prefixWords.filter(w=>promptWords.has(w)).length/prefixWords.length:0;
+  if((prefix.split(' ').length>=2&&(' '+prompt).endsWith(' '+prefix))||(isDesktopWeb&&echoRatio>=0.5&&!(speaking&&reply==='bilgi ver')))heard=reply;
+ }
  // A whole spoken word may be an echo. “ver” is distinct from “verebilirim”.
  if((speaking||yakutAudioPlaying)&&(' '+prompt+' ').includes(' '+heard+' '))return false;
  return handleYakutOfferAnswer(heard);
@@ -1478,7 +1493,7 @@ function startSpeech(){
   if(recognition!==rec){clearInterval(recognitionWatchdog);return;}
   if(!listenEnabled||hidden||document.hidden||micStarting)return;
   if(persistentMobileTest)return;
-  if(Date.now()-lastRecognitionActivity<30000)return;
+  if(Date.now()-lastRecognitionActivity<(isDesktopWeb?12000:30000))return;
   if(isDesktopWeb&&(finalText.trim()||interimText.trim())){traceMic('Sağlık kontrolü: bekleyen masaüstü komutu işleniyor');submit();}
   else if(finalText.trim()||interimText.trim())traceMic('Sağlık kontrolü: eski algılama metni temizleniyor');
   finalText='';interimText='';
@@ -1565,7 +1580,7 @@ function startSpeech(){
   if(androidWeb&&navigator.mediaDevices?.getUserMedia&&/^(?:network|language-not-supported|language-unavailable)$/.test(micLastError)){
    persistentMobileTest=true;endStopCapture();startPersistentMobile();return;
   }
-  if(yakutAudioPlaying&&/^(?:network|audio-capture|service-not-allowed|language-not-supported|language-unavailable)$/.test(micLastError)){clearTimeout(listenRetry);startStopCapture();return;}
+  if(!isDesktopWeb&&yakutAudioPlaying&&/^(?:network|audio-capture|service-not-allowed|language-not-supported|language-unavailable)$/.test(micLastError)){clearTimeout(listenRetry);startStopCapture();return;}
   if((speaking||processingSpeech)&&/^(?:no-speech|aborted|audio-capture)$/.test(micLastError)){micRestartAt=0;queueListen(150);return;}
   speechProblem(micLastError);if(listenEnabled&&!hidden)queueListen(180);
  };
