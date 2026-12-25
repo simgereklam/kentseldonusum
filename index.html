@@ -4,6 +4,9 @@
 <script>if(/iPhone|iPad|iPod/i.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1))document.documentElement.classList.add('kumtas-ios');</script><style>html.kumtas-ios .header-preview-videos{display:none!important}</style>
     <meta name="yakut-chat-endpoint" content="https://kumtas-yakut-chat.simgereklam.workers.dev/chat">
     <link rel="preconnect" href="https://kumtas-yakut-chat.simgereklam.workers.dev" crossorigin>
+    <link rel="preconnect" href="https://esm.sh" crossorigin>
+    <link rel="preload" as="image" href="public-webp/hero-desktop-poster.webp" media="(min-width: 981px)" fetchpriority="high">
+    <link rel="preload" as="image" href="public-webp/hero-mobile-poster.webp" media="(max-width: 980px)" fetchpriority="high">
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>İstanbul Kentsel Dönüşüm ve Kat Karşılığı İnşaat | Kumtaş İnşaat</title>
@@ -444,7 +447,7 @@ html.kumtas-android-web body .hero-bottom-area h1{font-size:clamp(22px,6vw,30px)
         window.location.href = `https://wa.me/905431813485?text=${encodeURIComponent(text)}`;
     });
 </script>
-<script src="script.js?v=20261203-android-refresh"></script>
+<script defer src="script.js?v=20261203-android-refresh"></script>
 <script>
 (function(){
  if(/Android/i.test(navigator.userAgent)&&!window.KumtasNativeBridge&&!new URLSearchParams(location.search).has('yakutapk')&&!/; wv\)/i.test(navigator.userAgent)){document.documentElement.classList.add('kumtas-android-web');return;}
@@ -488,7 +491,7 @@ html.kumtas-android-web body .hero-bottom-area h1{font-size:clamp(22px,6vw,30px)
  html body .hero-bottom-area{margin:0 auto!important;padding:8px 12px 18px!important}
 }
 </style>
-<script id="homepage-single-video">(()=>{const banner=document.querySelector('.hero-banner');if(!banner)return;let v=banner.querySelector('video.kumtas-demolition-video');if(!v){v=document.createElement('video');v.className='kumtas-demolition-video';v.muted=true;v.defaultMuted=true;v.loop=true;v.autoplay=true;v.playsInline=true;v.setAttribute('playsinline','');v.setAttribute('webkit-playsinline','');v.setAttribute('muted','');v.preload='auto';v.setAttribute('aria-hidden','true');banner.prepend(v)}const desktopSrc='gemini_generated_video_1bd0ba6e.mp4?v=net1080';const mobileSrc='hero-video-mobile.mp4?v=net1080';const media=window.matchMedia('(max-width: 980px)');const play=()=>{if(document.hidden)return;const p=v.play();if(p&&p.catch)p.catch(()=>{})};const setSource=()=>{const src=media.matches?mobileSrc:desktopSrc;if(v.dataset.kumtasSource!==src){v.dataset.kumtasSource=src;v.src=src;v.load()}};setSource();if(media.addEventListener)media.addEventListener('change',()=>{setSource();play()});else media.addListener(()=>{setSource();play()});v.addEventListener('canplay',play);document.addEventListener('visibilitychange',play);document.documentElement.classList.add('kumtas-desktop-video');play()})();</script>
+<script id="homepage-single-video">(()=>{const banner=document.querySelector('.hero-banner');if(!banner)return;let v=banner.querySelector('video.kumtas-demolition-video');if(!v){v=document.createElement('video');v.className='kumtas-demolition-video';v.muted=true;v.defaultMuted=true;v.loop=true;v.autoplay=true;v.playsInline=true;v.setAttribute('playsinline','');v.setAttribute('webkit-playsinline','');v.setAttribute('muted','');v.preload='metadata';v.setAttribute('aria-hidden','true');banner.prepend(v)}const desktopSrc='gemini_generated_video_1bd0ba6e.mp4?v=fast1080';const mobileSrc='hero-video-mobile.mp4?v=fast1080';const desktopPoster='public-webp/hero-desktop-poster.webp';const mobilePoster='public-webp/hero-mobile-poster.webp';const media=window.matchMedia('(max-width: 980px)');const play=()=>{if(document.hidden)return;const p=v.play();if(p&&p.catch)p.catch(()=>{})};const setSource=()=>{const src=media.matches?mobileSrc:desktopSrc;const poster=media.matches?mobilePoster:desktopPoster;if(v.poster!==poster)v.poster=poster;if(v.dataset.kumtasSource!==src){v.dataset.kumtasSource=src;v.src=src;v.load()}};setSource();if(media.addEventListener)media.addEventListener('change',()=>{setSource();play()});else media.addListener(()=>{setSource();play()});v.addEventListener('canplay',play);document.addEventListener('visibilitychange',play);document.documentElement.classList.add('kumtas-desktop-video');play()})();</script>
 <style id="kumtas-mobile-banner-final">
 /* Mobil video: dinamik ekran yüksekliğine uyum sağla; en-boy oranını koruyarak alanı kapla. */
 @media (max-width: 980px) {

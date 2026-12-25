@@ -3,6 +3,9 @@
 <head>
 
     <meta name="yakut-chat-endpoint" content="https://kumtas-yakut-chat.simgereklam.workers.dev/chat">
+    <link rel="preconnect" href="https://kumtas-yakut-chat.simgereklam.workers.dev" crossorigin>
+    <link rel="preconnect" href="https://esm.sh" crossorigin>
+    <link rel="preload" as="image" href="public-webp/kentsel-banner-poster.webp" fetchpriority="high">
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Kentsel Dönüşüm Süreci ve Malik Hakları | Kumtaş İnşaat</title>
@@ -18,7 +21,7 @@
     
     <meta name="geo.region" content="TR-34">
     <meta name="geo.placename" content="İstanbul">
-    <meta property="og:image" content="https://xn--kentseldnm-lcb7ea99k.com.tr/tamam.1.jpg">
+    <meta property="og:image" content="https://xn--kentseldnm-lcb7ea99k.com.tr/public-webp/kentsel-banner-poster.webp">
     <meta name="twitter:card" content="summary">
     <meta name="twitter:title" content="Kentsel Dönüşüm Süreci ve Malik Hakları | Kumtaş İnşaat">
     <meta name="twitter:description" content="Kumtaş İnşaat: Kentsel dönüşüm süreci, riskli bina ön değerlendirme, imar fizibilitesi, malik bilgilendirme, noter onaylı sözleşme, yıkım ve anahtar teslim inşaat aşamaları.">
@@ -140,7 +143,7 @@ html body .header .navwrap .menu .nav-cta{position:static!important;transform:no
     </div>
 </header>
 
-    <section class="page-hero kumtas-image-hero"><video class="kumtas-hd-banner" src="kentsel-banner-hd-24.mp4?v=hq709" muted loop playsinline controls preload="none" aria-label="Kentsel dönüşüm tanıtım videosu"></video>
+    <section class="page-hero kumtas-image-hero"><video class="kumtas-hd-banner" src="kentsel-banner-hd-24.mp4?v=fast709" poster="public-webp/kentsel-banner-poster.webp" muted loop playsinline controls preload="metadata" aria-label="Kentsel dönüşüm tanıtım videosu"></video>
         <section class="donusum-kampanya" aria-labelledby="kampanya-baslik">
             <div class="kampanya-icerik">
                 <h2 id="kampanya-baslik">Kumtaş İnşaat Kentsel Dönüşüm Kampanyası</h2>
@@ -214,32 +217,32 @@ html body .header .navwrap .menu .nav-cta{position:static!important;transform:no
                 <div class="process-steps">
                     <div class="step-card">
                         <div class="step-no">1</div>
-                        <img src="public-webp/kentsel.1.webp" alt="Eski Bina" loading="lazy" decoding="async">
+                        <img src="public-webp/adim-1.webp" alt="Eski Bina" width="640" height="512" loading="lazy" decoding="async">
                         <b>Eski Bina</b><span>Risk analizi ve ön değerlendirme</span>
                     </div>
                     <div class="step-card">
                         <div class="step-no">2</div>
-                        <img src="public-webp/kentsel.3.webp" alt="Yıkım" loading="lazy" decoding="async">
+                        <img src="public-webp/adim-2.webp" alt="Yıkım" width="640" height="512" loading="lazy" decoding="async">
                         <b>Yıkım</b><span>Güvenli ve kontrollü yıkım</span>
                     </div>
                     <div class="step-card">
                         <div class="step-no">3</div>
-                        <img src="desktop-webp/kaba.13.png.webp" alt="Temel" loading="lazy" decoding="async">
+                        <img src="public-webp/adim-3.webp" alt="Temel" width="640" height="512" loading="lazy" decoding="async">
                         <b>Temel</b><span>Sağlam zemin ve temel</span>
                     </div>
                     <div class="step-card">
                         <div class="step-no">4</div>
-                        <img src="desktop-webp/kaba.9.png.webp" alt="Kaba İnşaat" loading="lazy" decoding="async">
+                        <img src="public-webp/adim-4.webp" alt="Kaba İnşaat" width="640" height="512" loading="lazy" decoding="async">
                         <b>Kaba İnşaat</b><span>Kaliteli malzeme uygulaması</span>
                     </div>
                     <div class="step-card">
                         <div class="step-no">5</div>
-                        <img src="desktop-webp/kaba.11.png.webp" alt="Dış Cephe" loading="lazy" decoding="async">
+                        <img src="public-webp/adim-5.webp" alt="Dış Cephe" width="640" height="512" loading="lazy" decoding="async">
                         <b>Dış Cephe</b><span>Modern mimari ve dış cephe</span>
                     </div>
                     <div class="step-card">
                         <div class="step-no">6</div>
-                        <img src="public-webp/kentsel.9.webp" alt="Teslim" loading="lazy" decoding="async">
+                        <img src="public-webp/adim-6.webp" alt="Teslim" width="640" height="512" loading="lazy" decoding="async">
                         <b>Teslim</b><span>Anahtar teslim yeni bina</span>
                     </div>
                 </div>
@@ -338,7 +341,7 @@ html body .header .navwrap .menu .nav-cta{position:static!important;transform:no
     </footer>
     
     <a class="float-wa" href="https://wa.me/905332805374?text=Merhaba,%20kentsel%20dönüşüm%20hakkında%20bilgi%20almak%20istiyorum.">WhatsApp</a>
-    <script src="script.js?v=20261201-fast4-stable"></script>
+    <script defer src="script.js?v=20261201-fast4-stable"></script>
 <script defer src="yakut-site-voice.js?v=20261201-page-offer"></script><script defer src="yakut-v9.js?v=desktop-mic-fix-20261224-v8"></script>
 
 <script>(function(){const v=document.querySelector('.kumtas-hd-banner');if(!v)return;function fit(){const top=v.getBoundingClientRect().top+window.scrollY;v.style.setProperty('--kumtas-header-bottom',Math.max(0,top)+'px');}fit();window.addEventListener('load',fit);window.addEventListener('resize',fit);const h=document.querySelector('.header');if(h&&window.ResizeObserver)new ResizeObserver(fit).observe(h);})();</script><script>
