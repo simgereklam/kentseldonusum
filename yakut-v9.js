@@ -245,7 +245,7 @@ function onYakutSoundReady(){
   yakutAddressPending=false;
   react('agree',yakutContact.address,'center');return;
  }
- if(yakutPendingPageSpeech&&!speaking){yakutGreetingRequested=true;offerYakutPage();return;}
+ if(yakutPendingPageSpeech&&!speaking&&(!isDesktopWeb||characterRendered)){yakutGreetingRequested=true;offerYakutPage();return;}
  if(!speaking&&!processingSpeech&&!yakutIsGreetingWalking)queueListen(0);
 }
 function beginYakutVisit(){
@@ -543,6 +543,28 @@ function isYakutOwnVoice(text){
  if(words.length<3)return false;
  const ownWords=new Set(own.split(' '));
  return words.filter(word=>ownWords.has(word)).length/words.length>=0.75;
+}
+function stripDesktopEchoPrefix(text){
+ if(!isDesktopWeb)return text;
+ const heard=normalizeYakutCommand(text);
+ const own=normalizeYakutCommand(yakutCurrentPrompt);
+ if(!heard||!own)return heard;
+ const activelyOrRecent=speaking||yakutAudioPlaying||Boolean(yakutVoice?.playing)||(yakutSpeechEndedAt>0&&Date.now()-yakutSpeechEndedAt<2500);
+ if(!activelyOrRecent)return heard;
+ if(isYakutHomeCommand(heard)||yakutPageCommand(heard)||isYakutDesktopExactOfferReply(heard))return heard;
+ const words=heard.split(' ').filter(Boolean);
+ if(words.length<2)return heard;
+ const ownSet=new Set(own.split(' ').filter(Boolean));
+ let cut=0;
+ while(cut<words.length-1&&ownSet.has(words[cut]))cut++;
+ if(cut===0)return heard;
+ const prefix=words.slice(0,cut);
+ const tail=words.slice(cut).join(' ');
+ if(!tail)return heard;
+ if(cut>=2||(cut===1&&prefix[0].length>3&&(' '+own+' ').includes(' '+prefix[0]+' '))){
+  if(cut>=2||(' '+own+' ').includes(' '+prefix.join(' ')+' '))return tail;
+ }
+ return heard;
 }
 function isYakutStopCommand(command){
  return /^(?:(?:yakut|asistan|lütfen|hey|ya) )*(?:dur(?:un|sana)?|sus(?:un|sana)?|konuşma|konuşmayı (?:kes|durdur)|kes|yeter|bu kadar yeter|bekle|bir dakika(?: bekle)?|bi dakika|bir saniye(?: bekle)?|bi saniye|beni dinle|sessiz ol)(?: (?:lütfen|yakut|artık|ya))*$/.test(command);
@@ -1698,6 +1720,7 @@ function startSpeech(){
   if(recognition!==rec)return;
   clearTimeout(timer);
   consumeResults();
+  handledControlSlots.clear();
   speechStartedAt=0;
   utteranceEnded=false;
  };
@@ -1715,6 +1738,13 @@ function startSpeech(){
   }
   consumeResults();
   if(recognition!==rec||!candidate||!listenEnabled||hidden)return false;
+  if(isDesktopWeb){
+   const unprefixed=stripDesktopEchoPrefix(candidate);
+   if(unprefixed&&unprefixed!==normalizeYakutCommand(candidate)){
+    traceMic('Masaüstü yankı öneki temizlendi: '+unprefixed);
+    candidate=unprefixed;
+   }
+  }
   const normalized=normalizeYakutCommand(candidate);
   const wakeAcceptedUntil=yakutWakeUntil;
   const addressed=/^(?:hey )?yakut(?: |$)/.test(normalized);
@@ -1789,29 +1819,25 @@ function startSpeech(){
     if(recognition!==rec||!listenEnabled||hidden||document.hidden||!offerIdle()||yakutCurrentPrompt!==prompt||!samePhrase)return;
     if(acceptSpokenOffer(phrase)){
      yakutWakeUntil=0;acceptedInput=true;
-     if(slot>=0)handledControlSlots.add(slot);
+     if(slot>=0)handledControlSlots.set(slot,normalizeYakutCommand(recognizedResults[slot]?.[0]?.transcript||phrase));
      consumeResults();
      traceMic('Yakut hızlı bilgi onayı: '+normalizeYakutOfferReply(phrase));
     }
-   },isDesktopWeb?(utteranceEnded?60:120):(utteranceEnded?150:350));
+   },isDesktopWeb?(utteranceEnded?80:160):(utteranceEnded?150:350));
    return;
   }
-  if(isDesktopWeb&&!finalText&&interimText&&!speaking&&!processingSpeech&&(isYakutHomeCommand(normalizeYakutCommand(interimText))||yakutPageCommand(normalizeYakutCommand(interimText)))){
-   timer=setTimeout(submit,utteranceEnded?60:240);
-   return;
-  }
-  if(finalText&&!interimText)timer=setTimeout(submit,utteranceEnded?0:(isDesktopWeb?120:250));
-  else if(utteranceEnded&&interimText)timer=setTimeout(submit,isDesktopWeb?100:180);
-  else if(isDesktopWeb&&(finalText||interimText))timer=setTimeout(submit,finalText?450:750);
+  if(finalText&&!interimText)timer=setTimeout(submit,isDesktopWeb?(utteranceEnded?180:500):(utteranceEnded?0:250));
+  else if(utteranceEnded&&interimText)timer=setTimeout(submit,isDesktopWeb?250:180);
+  else if(isDesktopWeb&&(finalText||interimText))timer=setTimeout(submit,finalText?900:1350);
  };
  rec.onspeechstart=()=>{
   if(recognition!==rec)return;
-  if(finalText||interimText)submit();
+  if((finalText||interimText)&&(!isDesktopWeb||Date.now()-lastRecognitionActivity>1400))submit();
   if(recognition!==rec)return;
   // A new utterance can reuse a slot when the browser dropped an interim result.
   if(consumedInterim){
    nextResultIndex=recognizedResults.filter(result=>result.isFinal).length;
-   for(const slot of handledControlSlots)if(slot>=nextResultIndex)handledControlSlots.delete(slot);
+   for(const slot of handledControlSlots.keys())if(slot>=nextResultIndex)handledControlSlots.delete(slot);
    consumedInterim=false;
   }
   speechStartedAt=Date.now();lastRecognitionActivity=Date.now();micTrackSilentCycles=0;utteranceEnded=false;clearTimeout(timer);traceMic('Yeni konuşma algılandı');
@@ -1835,7 +1861,7 @@ function startSpeech(){
   traceMic('Mikrofon sağlık kontrolü: oturum tazeleniyor');
   clearInterval(recognitionWatchdog);clearTimeout(timer);releaseYakutMic();micRestartAt=0;queueListen(isDesktopWeb?50:150);
  },1000);
- const handledControlSlots=new Set();
+ const handledControlSlots=new Map();
  rec.onresult=e=>{
   lastRecognitionActivity=Date.now();micTrackSilentCycles=0;
   if(micDebug)traceMic('Algılanan: '+Array.from(e.results).slice(e.resultIndex).map(r=>{
@@ -1856,9 +1882,21 @@ function startSpeech(){
   nextResultIndex=Math.min(nextResultIndex,results.length);
   const answerInProgress=speaking||processingSpeech||(!isDesktopWeb&&Boolean(yakutDeferredSpeech))||Boolean(yakutVoice?.playing);
   if(isDesktopWeb&&answerInProgress&&results.slice(e.resultIndex).some(r=>isYakutOwnVoice(r[0]?.transcript||'')))yakutEchoSeenDuringSpeech=true;
+  // On desktop, never let a finalized pure-echo slot stay ahead of a newer user utterance slot.
+  if(isDesktopWeb&&!answerInProgress){
+   while(nextResultIndex<results.length-1&&results[nextResultIndex]?.isFinal&&isYakutOwnVoice(results[nextResultIndex]?.[0]?.transcript||'')){
+    nextResultIndex++;
+   }
+  }
   // An interim result can grow into a stop or navigation command at the same index.
-  const changed=results.slice(e.resultIndex).filter((result,i)=>!handledControlSlots.has(e.resultIndex+i)||Boolean(yakutPageCommand(normalizeYakutCommand(result[0]?.transcript||''))));
-  const markControlSlots=()=>{for(let i=e.resultIndex;i<results.length;i++)if(changed.includes(results[i]))handledControlSlots.add(i);};
+  const changed=results.slice(e.resultIndex).filter((result,i)=>{
+   const idx=e.resultIndex+i;
+   const norm=normalizeYakutCommand(result[0]?.transcript||'');
+   if(!handledControlSlots.has(idx))return true;
+   if(isDesktopWeb&&handledControlSlots.get(idx)!==norm){handledControlSlots.delete(idx);return true;}
+   return Boolean(yakutPageCommand(norm));
+  });
+  const markControlSlots=()=>{for(let i=e.resultIndex;i<results.length;i++)if(changed.includes(results[i]))handledControlSlots.set(i,normalizeYakutCommand(results[i]?.[0]?.transcript||''));};
   const wasPaused=Boolean(yakutVoice?.paused);
   const offerContinuation=!wasPaused&&yakutOfferWaiting()&&/^(?:devam et|devam)$/.test(normalizeYakutOfferReply(results.slice(nextResultIndex).at(-1)?.[0]?.transcript));
   if(androidWeb&&!offerContinuation&&dispatchYakutAndroidBargeIn(results.slice(e.resultIndex))){acceptedInput=true;markControlSlots();consumeResults();return;}
@@ -1867,12 +1905,17 @@ function startSpeech(){
    const result=results.slice(e.resultIndex).at(-1);
    const alts=isDesktopWeb&&result?Array.from(result).map(a=>a?.transcript||''):[result?.[0]?.transcript||''];
    let matchedFast='';
+   const ownPromptNorm=' '+normalizeYakutCommand(yakutCurrentPrompt)+' ';
    for(const rawAlt of alts){
     const cmd=normalizeYakutCommand(rawAlt).replace(/^(?:yakut |lütfen )+/,'').replace(/ lütfen$/,'');
-    if(!cmd||isYakutOwnVoice(cmd))continue;
-    const fastStop=/^(?:sus|dur|durun|susun)$/.test(cmd)||(isDesktopWeb&&/(?:^| )(?:sus|dur|durun|susun|bekle)$/.test(cmd)&&!(' '+normalizeYakutCommand(yakutCurrentPrompt)+' ').includes(' '+cmd.split(' ').at(-1)+' '));
-    const fastResume=wasPaused&&/^(?:devam|devam et|sürdür)$/.test(cmd);
-    if(fastResume||(!wasPaused&&answerInProgress&&fastStop)){matchedFast=cmd;break;}
+    if(!cmd)continue;
+    const lastWord=cmd.split(' ').at(-1)||'';
+    const desktopTailStop=isDesktopWeb&&/(?:^| )(?:sus|dur|durun|susun|bekle)$/.test(cmd)&&!ownPromptNorm.includes(' '+lastWord+' ');
+    const desktopTailResume=isDesktopWeb&&wasPaused&&/(?:^| )(?:devam|devam et|sürdür)$/.test(cmd);
+    if(!desktopTailStop&&!desktopTailResume&&isYakutOwnVoice(cmd))continue;
+    const fastStop=/^(?:sus|dur|durun|susun)$/.test(cmd)||desktopTailStop;
+    const fastResume=wasPaused&&(/^(?:devam|devam et|sürdür)$/.test(cmd)||desktopTailResume);
+    if(fastResume||(!wasPaused&&answerInProgress&&fastStop)){matchedFast=desktopTailStop?lastWord:cmd;break;}
    }
    if(matchedFast){
     if(wasPaused)resumeYakutAnswer();else pauseYakutAnswer();
@@ -1884,7 +1927,8 @@ function startSpeech(){
   }
   // During playback accept deliberate interruptions and suppress unrelated speech.
   if(!changed.length)return;
-  const heard=normalizeYakutCommand(results.slice(nextResultIndex).map(r=>r[0]?.transcript||'').join(' '));
+  const rawHeard=normalizeYakutCommand(results.slice(nextResultIndex).map(r=>r[0]?.transcript||'').join(' '));
+  const heard=isDesktopWeb?stripDesktopEchoPrefix(rawHeard):rawHeard;
   if(!wasPaused&&yakutOfferWaiting()){
    const fresh=results.slice(nextResultIndex);
    const last=fresh.at(-1);
@@ -2101,8 +2145,16 @@ function startYakutSession(){
   yakutPendingPageSpeech=page!=='index.html'||pageOffer==='anlat:'+page;
   yakutPageOfferPending=yakutPendingPageSpeech;
  }catch(e){}
- // Start mic immediately on desktop before audio so every page listens from 0ms.
- if(isDesktopWeb){prepareYakutMicStream();queueListen(0);}
+ // Start mic cleanly on desktop (250ms handoff after page navigation so previous OS mic releases).
+ if(isDesktopWeb){
+  let visited=false;try{visited=sessionStorage.getItem('yakutVisited')==='1';}catch(_){}
+  queueListen(visited?250:50);
+  if(yakutPendingPageSpeech){
+   setTimeout(()=>{
+    if(!characterRendered&&!hidden){characterRendered=true;if(audioUnlocked)onYakutSoundReady();}
+   },2500);
+  }
+ }
  resumeYakutSound();
  if(!isDesktopWeb&&(audioUnlocked||restoreYakutActivation()))queueListen(0);
 }
@@ -2238,7 +2290,8 @@ if(!hidden){if(headBone)headBone.quaternion.copy(headPose);for(const {bone,pose}
 console.error('YAKUT V9 modeli yüklenemedi:',err);stage.remove();
 model=null;
 androidVoiceOnly=androidWeb;
-if(androidVoiceOnly&&audioUnlocked)onYakutSoundReady();
+if(isDesktopWeb)characterRendered=true;
+if((androidVoiceOnly||isDesktopWeb)&&audioUnlocked)onYakutSoundReady();
 if(yakutIsGreetingWalking)finishYakutGreetingWalk();
 else if(yakutOpeningBow)completeYakutOpening();
 startYakutSession();
