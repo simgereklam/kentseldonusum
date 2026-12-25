@@ -278,27 +278,14 @@ function finishYakutSpeech(restartAfterGreeting=false){
  // Do not automatically offer another narrated answer after finishing one reply.
  if(listenEnabled&&!hidden){
   if(isDesktopWeb){
-   const pendingOffer=yakutPendingDesktopOffer;
    yakutPendingDesktopOffer='';
-   const hadEcho=yakutEchoSeenDuringSpeech;
    yakutEchoSeenDuringSpeech=false;
-   if(pendingOffer&&yakutOfferWaiting()&&acceptSpokenOffer(pendingOffer)){
-    traceMic('Masaüstü: bekleyen teklif onayı işlendi: '+pendingOffer);
-    return;
-   }
-   if(yakutOfferWaiting()&&!hadEcho&&recognition&&!micStarting&&yakutMicStream?.getAudioTracks().some(t=>t.readyState==='live'&&!t.muted)){
-    micRestartAt=0;
-    emptyRecognitionCount=0;
-    talk.textContent='🟢 Dinliyorum';
-    traceMic('Masaüstü: teklif bitti, kesintisiz dinleme aktif');
-    return;
-   }
    releaseYakutMic();
    micRestartAt=0;
    emptyRecognitionCount=0;
    talk.textContent='🟢 Dinliyorum';
    traceMic('Masaüstü: konuşma bitti, temiz dinleme açılıyor');
-   queueListen(yakutOfferWaiting()?100:220);
+   queueListen(260);
    return;
   }
   if(restartAfterGreeting){
@@ -716,7 +703,10 @@ function normalizeYakutOfferReply(text){
 }
 const yakutOfferRejectRe=/^(?:olmaz|verme|anlatma|hayır verme|hayır anlatma|hayır olmaz|hayır|hayır istemiyorum|hayır istemem|istemiyorum|istemiyorum teşekkürler|gerek yok|şimdilik hayır|sonra|daha sonra|şimdi değil|hayır teşekkürler|istemem|yok teşekkürler|hayır sağ ol|hayır gerek yok|yok istemiyorum|şimdilik gerek yok)$/;
 const yakutDesktopOfferExactRe=/^(?:(?:evet|ver|anlat|istiyorum|isterim|dinliyorum|dinliyom|başla|tamam|olur|peki|tabii|hadi|buyur|aynen|devam)(?: (?:evet|ver|anlat|istiyorum|isterim|dinliyorum|dinliyom|başla|tamam|olur|peki|tabii|hadi|buyur|aynen|devam))*|(?:evet|olur|tabii|peki|tamam|hadi|buyur|aynen|dinliyorum|dinliyom|lütfen|bi|bir)\s+(?:ver|verin|verir misin|verebilir misin|anlat|anlatın|anlatsana|anlatır mısın|anlatabilir misin|anlatabilirsin|başla|başlayın|başlayabilirsin|başlayalım|bilgi ver|bilgi verin|detay ver|detay anlat|söyle|açıkla|özetle|oku|devam|devam et|istiyorum|isterim|dinliyorum)(?:\s+bakalım)?|verin|verir misin|verebilir misin|ver bakalım|ver bi|ver bir|ver istiyorum|bilgi ver|bilgi verin|bilgi verir misin|bilgi ver bakalım|bilgi vermeni istiyorum|bilgi alayım|bilgi almak istiyorum|bilgi almak isterim|bilgi almak isteriz|bilgi istiyorum|bilgileri anlat|bilgilendir|bilgilendir beni|detay ver|detay anlat|detayları anlat|anlatın|anlatsana|anlat bakalım|anlatır mısın|anlatabilir misin|anlatabilirsin|anlatmaya başla|anlatmanı istiyorum|sayfayı anlat|burayı anlat|kampanyayı anlat|ne var bu sayfada|dinliyoruz|seni dinliyorum|sizi dinliyorum|dinliyorum seni|dinliyorum bilgi ver|dinlemedeyim|dinlemek istiyorum|başlayın|başlayabilirsin|başla bakalım|başlayalım|başlat|devam et|devam edebilirsin|isteriz|istiyoruz|evet isteriz|evet istiyoruz|isteriz ver|tamamdır|olur tabii|olabilir|tabii ki|tabii ki isterim|elbette|buyurun|hadi bakalım|söyle|söyle bakalım|açıkla|açıklar mısın|özetle|oku|memnun olurum|memnuniyetle|gönder|gelsin)$/;
-const yakutDesktopOfferFuzzyRe=/^(?:(?:(?:evet|tamam|olur|tabii|peki|hadi|buyur|bi|bir|bilgi)\s+)?(?:var|ber|wer|fer|mer|per|verr|verir|verdi|verse)|var|ber|wer|fer|mer|per|verr|ve|var var|ber ber|wer wer|eve|evett|ebet|hevet|evet de|he|hee|he ya|hıhı|hı hı|ıhı|eet|anla|anlatı|anlatır|anlatt|anlatırsın|dinliyor|dinliyo|dinliyon|dinliyordum|dinlerim|başlar|başladı|baştan|başlasın)$/;
+const yakutDesktopOfferFuzzyRe=/^(?:(?:(?:evet|tamam|olur|tabii|peki|hadi|buyur|bi|bir)\s+)?(?:var|ber|wer|verr)|var|ber|wer|verr|var var|ber ber|wer wer|evett|ebet|hevet|hıhı|hı hı|ıhı|anlatı|anlatır|anlatt|anlatırsın|dinliyor|dinliyo|dinliyon|dinliyordum|dinlerim|başlar|başladı|başlasın)$/;
+function isDesktopOfferEchoWindow(){
+ return isDesktopWeb&&(speaking||yakutAudioPlaying||Boolean(yakutVoice?.playing)||(yakutSpeechEndedAt>0&&Date.now()-yakutSpeechEndedAt<450));
+}
 function isYakutDesktopExactOfferReply(text){
  const n=normalizeYakutOfferReply(text);
  return Boolean(n)&&yakutDesktopOfferExactRe.test(n);
@@ -730,7 +720,7 @@ function isYakutDesktopOfferReply(text,allowFuzzy=false){
 function stripYakutOfferEchoTail(heard,allowFuzzy=false){
  const prompt=normalizeYakutCommand(yakutCurrentPrompt);
  const tailRe=isDesktopWeb
-  ?/^(.+) ((?:(?:evet|tamam|olur|tabii|peki|hadi|buyur) )?(?:ver|verin|ver ver|anlat|anlatın|istiyorum|isterim|dinliyorum|dinliyom|başla|başlayın|başlayalım|devam|devam et|olur|tabii|tamam|peki|buyur|hadi|söyle|açıkla|özetle|bilgi ver|var|ber|wer|fer|verr)|evet)$/
+  ?/^(.+) ((?:(?:evet|tamam|olur|tabii|peki|hadi|buyur) )?(?:ver|verin|ver ver|anlat|anlatın|istiyorum|isterim|dinliyorum|dinliyom|başla|başlayın|başlayalım|devam|devam et|olur|tabii|tamam|peki|buyur|hadi|söyle|açıkla|özetle|bilgi ver|var|ber|wer|verr)|evet)$/
   :/^(.+) ((?:evet |tamam )?(?:ver|anlat|istiyorum|isterim|dinliyorum|olur|tabii|tamam|bilgi ver)|evet)$/;
  const tail=heard.match(tailRe);
  if(!tail)return heard;
@@ -740,7 +730,8 @@ function stripYakutOfferEchoTail(heard,allowFuzzy=false){
  const echoRatio=prefixWords.length?prefixWords.filter(w=>promptWords.has(w)).length/prefixWords.length:0;
  const fuzzyReply=isDesktopWeb&&!yakutDesktopOfferExactRe.test(normalizeYakutOfferReply(reply))&&yakutDesktopOfferFuzzyRe.test(normalizeYakutOfferReply(reply));
  if(fuzzyReply&&!allowFuzzy)return heard;
- if(speaking&&(reply==='bilgi ver'||(reply==='ver'&&/(?:^| )bilgi$/.test(prefix))))return heard;
+ const recentSpeech=speaking||yakutAudioPlaying||(isDesktopWeb&&yakutSpeechEndedAt>0&&Date.now()-yakutSpeechEndedAt<1500);
+ if(recentSpeech&&(reply==='bilgi ver'||(reply==='ver'&&/(?:^| )bilgi$/.test(prefix))))return heard;
  if((prefix.split(' ').length>=2&&(' '+prompt).endsWith(' '+prefix))||(isDesktopWeb&&echoRatio>=0.5))return reply;
  return heard;
 }
@@ -771,8 +762,16 @@ function acceptSpokenOffer(text){
  let heard=normalizeYakutCommand(text);
  if(!heard)return false;
  const prompt=normalizeYakutCommand(yakutCurrentPrompt);
- const activelySpeaking=speaking||yakutAudioPlaying;
- heard=stripYakutOfferEchoTail(heard,!activelySpeaking);
+ const activelySpeaking=speaking||yakutAudioPlaying||Boolean(yakutVoice?.playing);
+ const recentEcho=yakutSpeechEndedAt>0&&Date.now()-yakutSpeechEndedAt<1200;
+ if(isDesktopWeb){
+  if(activelySpeaking)return false;
+  if(yakutSpeechEndedAt>0&&Date.now()-yakutSpeechEndedAt<350)return false;
+  if(isYakutOwnVoice(heard))return false;
+  if(recentEcho&&prompt&&heard.split(' ').length>=2&&prompt.includes(heard))return false;
+ }
+ heard=stripYakutOfferEchoTail(heard,!isDesktopOfferEchoWindow());
+ if(isDesktopWeb&&recentEcho&&prompt&&((' '+prompt+' ').includes(' '+heard+' ')||(heard.split(' ').length>=2&&prompt.includes(heard))))return false;
  // A whole spoken word may be an echo. “ver” is distinct from “verebilirim”.
  if(activelySpeaking&&(' '+prompt+' ').includes(' '+heard+' '))return false;
  return handleYakutOfferAnswer(heard);
@@ -780,7 +779,8 @@ function acceptSpokenOffer(text){
 function handleYakutOfferAnswer(t){
  if(!yakutOfferWaiting())return false;
  const normalized=normalizeYakutOfferReply(t);
- const desktopConfirm=isDesktopWeb&&isYakutDesktopOfferReply(normalized,!speaking&&!yakutAudioPlaying);
+ if(isDesktopWeb&&(speaking||yakutAudioPlaying||Boolean(yakutVoice?.playing)))return false;
+ const desktopConfirm=isDesktopWeb&&isYakutDesktopOfferReply(normalized,!isDesktopOfferEchoWindow());
  if(desktopConfirm||/^(?:evet|ver|anlat|istiyorum|isterim|dinliyorum)(?: (?:evet|ver|anlat|istiyorum|isterim|dinliyorum))*$/.test(normalized)||/^(?:isteriz|istiyoruz|evet isteriz|evet istiyoruz|evet isterim|isteriz ver|isterim ver|verin|anlatın|bilgi verin|bilgi almak isteriz|bilgi almak isterim|evet verin|evet anlatın|ver|tamam ver|evet ver|evet evet ver|olur ver|evet|peki|tamam|olur tabii|evet anlatır mısın|isterim|evet istiyorum|evet anlat|evet bilgi ver|istiyorum|istiyorum anlat|olur|olur anlat|olur isterim|tabii|tabii ki|tabii anlat|anlat|anlat bakalım|anlatsana|anlatır mısın|anlatabilir misin|anlatabilirsin|bilgi ver|bilgi verir misin|bilgileri anlat|bilgi almak istiyorum|dinliyorum|dinliyom|dinliyoruz|seni dinliyorum|sizi dinliyorum|dinliyorum anlat|ver ver|evet ver ver|ver istiyorum|bilgi istiyorum|bilgilendir beni|buyur|olabilir|tabii ki isterim|memnun olurum|bi anlatsana|bir anlatsana|burayı anlat|ne var bu sayfada|lütfen ver|lütfen anlat|evet lütfen|memnuniyetle|başlayabilirsin|başla|hadi anlat|buyur anlat|dinliyorum ver|dinliyom ver|dinliyorum bilgi ver|ver anlat|evet ver anlat|evet dinliyorum|evet dinliyom|evet dinliyorum ver|tamam anlat|tamam dinliyorum|tabii ver|peki ver|buyur ver|devam et|devam|anlat lütfen|ver bakalım|hadi ver|bilgi ver bakalım|anlatmanı istiyorum|bilgi vermeni istiyorum)$/.test(normalized)||/^(?:evet|olur|tabii|peki|tamam)\s+(?:anlat|anlatabilirsin|istiyorum|bilgi ver)(?:\s+bakalım)?$/.test(normalized)){
   yakutPendingDesktopOffer='';
   yakutPageOfferPending=false;yakutOfferSpoken=false;
@@ -1307,7 +1307,9 @@ function yakutDesktopLocalTopic(command){
  return key?siteSpeech[key]:null;
 }
 function isYakutDesktopCampaignQuery(command){
- return isDesktopWeb&&/(?:(?:kampanya|peşin indirim|yüzde yirmi|ödeme şart|ödeme plan|tefe tüfe|ek ödeme|on iki taksit|12 taksit))/.test(command);
+ if(!isDesktopWeb||!command||isYakutOwnVoice(command))return false;
+ if(/(?:isterseniz|bilgi verebilirim|bilgi vermemi ister misiniz|şirketimizin kentsel dönüşüm kampanyası)/.test(command))return false;
+ return /(?:(?:kampanya|peşin indirim|yüzde yirmi|ödeme şart|ödeme plan|tefe tüfe|ek ödeme|on iki taksit|12 taksit))/.test(command);
 }
 function isYakutDesktopCurrentPageQuery(command){
  return isDesktopWeb&&/^(?:(?:yakut|lütfen|bana|bize) )*(?:(?:bu|bulunduğumuz|açık) )?(?:sayfa(?:yı|daki bilgileri|da ne var| hakkında)?\s*(?:anlat(?:ır mısın|abilir misin|sana)?|özetle(?:r misin|yebilir misin)?|oku(?:r musun)?|bilgi ver(?:ir misin|ebilir misin)?)|burayı anlat|burası ne|bu sayfada ne var|sayfayı oku|baştan anlat|tekrar anlat|tekrar oku|sayfa hakkında bilgi)(?: lütfen)?$/.test(command);
@@ -1659,18 +1661,19 @@ function startSpeech(){
   const paused=Boolean(yakutVoice?.paused);
   const desktopPausedReady=isDesktopWeb&&paused&&(Date.now()-yakutPausedAt>800);
   const possibleEcho=active||(speechStartedAt>0&&speechStartedAt<=yakutSpeechEndedAt)||Date.now()-yakutSpeechEndedAt<500;
+  if(possibleEcho&&!addressed&&Date.now()>wakeAcceptedUntil&&isYakutOwnVoice(candidate))return false;
 
   // A pending spoken page offer permits its own exact answers without a wake word.
-  if(isDesktopWeb&&yakutOfferWaiting()&&!paused&&lastFreshResult){
-   const desktopOffer=pickDesktopOfferTranscript(lastFreshResult,!active);
+  const desktopOfferBlocked=isDesktopWeb&&(active||(speechStartedAt>0&&speechStartedAt<=yakutSpeechEndedAt+150)||(yakutSpeechEndedAt>0&&Date.now()-yakutSpeechEndedAt<350));
+  if(isDesktopWeb&&yakutOfferWaiting()&&!paused&&!desktopOfferBlocked&&lastFreshResult){
+   const desktopOffer=pickDesktopOfferTranscript(lastFreshResult,!isDesktopOfferEchoWindow());
    if(desktopOffer&&acceptSpokenOffer(desktopOffer)){
     yakutWakeUntil=0;acceptedInput=true;return true;
    }
   }
-  if(acceptSpokenOffer(candidate)){
+  if(!desktopOfferBlocked&&acceptSpokenOffer(candidate)){
    yakutWakeUntil=0;acceptedInput=true;return true;
   }
-  if(possibleEcho&&!addressed&&Date.now()>wakeAcceptedUntil&&isYakutOwnVoice(candidate))return false;
   if(!addressed&&(isYakutHomeCommand(normalized)||yakutPageCommand(normalized))){
    yakutWakeUntil=0;acceptedInput=true;
    return navigateFromRecognition(candidate);
@@ -1821,30 +1824,29 @@ function startSpeech(){
   if(!wasPaused&&yakutOfferWaiting()){
    const fresh=results.slice(nextResultIndex);
    const last=fresh.at(-1);
-   if(isDesktopWeb&&last){
-    const desktopOffer=pickDesktopOfferTranscript(last,!answerInProgress);
-    if(desktopOffer){
-     if(last.isFinal){
-      if(acceptSpokenOffer(desktopOffer)){
-       yakutPendingDesktopOffer='';acceptedInput=true;markControlSlots();consumeResults();return;
+   if(isDesktopWeb){
+    const echoBlocked=answerInProgress||(speechStartedAt>0&&speechStartedAt<=yakutSpeechEndedAt+150)||(yakutSpeechEndedAt>0&&Date.now()-yakutSpeechEndedAt<350);
+    if(!echoBlocked&&last){
+     const desktopOffer=pickDesktopOfferTranscript(last,!isDesktopOfferEchoWindow());
+     if(desktopOffer){
+      if(last.isFinal){
+       if(acceptSpokenOffer(desktopOffer)){
+        yakutPendingDesktopOffer='';acceptedInput=true;markControlSlots();consumeResults();return;
+       }
+      }else{
+       finalText='';interimText=desktopOffer;
+       waitForSentenceEnd();return;
       }
-     }else if(answerInProgress){
-      const normOffer=normalizeYakutOfferReply(desktopOffer);
-      if(isYakutDesktopExactOfferReply(desktopOffer)&&!(' '+normalizeYakutCommand(yakutCurrentPrompt)+' ').includes(' '+normOffer+' ')){
-       yakutPendingDesktopOffer=desktopOffer;
-      }
-     }else{
-      finalText='';interimText=desktopOffer;
-      waitForSentenceEnd();return;
      }
     }
-   }
-   if(last?.isFinal&&acceptSpokenOffer(last[0]?.transcript)){
-    acceptedInput=true;markControlSlots();consumeResults();return;
-   }
-   if(last&&!last.isFinal&&isYakutQuickOfferReply(last[0]?.transcript)){
-    finalText='';interimText=last[0].transcript;
-    waitForSentenceEnd();return;
+   }else{
+    if(last?.isFinal&&acceptSpokenOffer(last[0]?.transcript)){
+     acceptedInput=true;markControlSlots();consumeResults();return;
+    }
+    if(last&&!last.isFinal&&isYakutQuickOfferReply(last[0]?.transcript)){
+     finalText='';interimText=last[0].transcript;
+     waitForSentenceEnd();return;
+    }
    }
   }
   const blockWhilePaused=wasPaused&&!(isDesktopWeb&&(Date.now()-yakutPausedAt>800));
