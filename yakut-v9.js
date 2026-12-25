@@ -178,6 +178,21 @@ let yakutFirstGreetingDone=false,yakutPageOfferPending=false,yakutOfferSpoken=fa
 let yakutGreetingInProgress=false,yakutGreetingEndAt=0;
 let yakutCurrentPrompt='',yakutLastOfferAt=0,yakutLastInputAt=0,yakutOpeningBow=false,yakutSpeechEndedAt=0,yakutPausedAt=0;
 let yakutPendingDesktopOffer='',yakutEchoSeenDuringSpeech=false,yakutFlushDesktopRecognition=null,yakutDesktopLastOfferKind='';
+let yakutRecentSpoken=[];
+function recordYakutSpoken(text){
+ const t=String(text||'').trim();
+ if(!t)return;
+ const now=Date.now();
+ yakutRecentSpoken=yakutRecentSpoken.filter(item=>now-item.at<15000);
+ yakutRecentSpoken.push({text:t,at:now});
+}
+function getYakutRecentSpeechText(){
+ const now=Date.now();
+ yakutRecentSpoken=yakutRecentSpoken.filter(item=>now-item.at<15000);
+ const parts=yakutRecentSpoken.map(item=>item.text);
+ if(yakutCurrentPrompt&&!parts.includes(yakutCurrentPrompt))parts.push(yakutCurrentPrompt);
+ return parts.join(' ');
+}
 let phase='loading',posX=-280,targetX=0,walkTimer=0,phaseTime=0,turnRight=true,dialogTimer=0,normalScale=1,basePosition=null;
 const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
 function show(text,ms=7000){}
@@ -289,11 +304,18 @@ function finishYakutSpeech(restartAfterGreeting=false){
  // Do not automatically offer another narrated answer after finishing one reply.
  if(listenEnabled&&!hidden){
   if(isDesktopWeb){
+   const hadEcho=yakutEchoSeenDuringSpeech;
    yakutPendingDesktopOffer='';
    yakutEchoSeenDuringSpeech=false;
    micRestartAt=0;
    emptyRecognitionCount=0;
    talk.textContent=desktopTalkStatus();
+   if(hadEcho&&recognition){
+    traceMic('Masaüstü: konuşma bitti, yankı tamponu temizleniyor');
+    releaseYakutMic();
+    queueListen(20);
+    return;
+   }
    if(!recognition&&!micStarting){
     traceMic('Masaüstü: konuşma bitti, dinleme anında açılıyor');
     startSpeech();
@@ -318,7 +340,7 @@ async function speak(text,{external=false}={}){
  const parts=external?phrases.map(prepareYakutSpokenText):phrases;
  const prompt=parts.join(' ');
  stopYakutAudioOutput();
- yakutCurrentPrompt=prompt;speaking=true;yakutAudioPlaying=false;
+ yakutCurrentPrompt=prompt;recordYakutSpoken(prompt);speaking=true;yakutAudioPlaying=false;
  yakutPendingDesktopOffer='';yakutEchoSeenDuringSpeech=false;
  const turn=++yakutVoiceGeneration;
  const greeting=prompt===welcome;
@@ -339,8 +361,7 @@ async function speak(text,{external=false}={}){
    talk.hidden=false;talk.textContent='🔊 Sesi Aç';
    return;
   }
-  if(isDesktopWeb)releaseYakutMic();
-  else queueListen(0);
+  queueListen(0);
   playbackAttempted=true;
   const offerCampaign=greeting&&Boolean(campaignOffer);
   if(offerCampaign)voice.preloadRecording(campaignOffer,8000);
@@ -350,7 +371,7 @@ async function speak(text,{external=false}={}){
    campaignPending=true;
    yakutDesktopLastOfferKind='campaign';
    yakutLastOfferAt=Date.now();
-   yakutCurrentPrompt=campaignOffer;
+   yakutCurrentPrompt=campaignOffer;recordYakutSpoken(campaignOffer);
    for(const phrase of campaignDetails)voice.preloadRecording(phrase,8000);
    ok=await voice.speak([campaignOffer],{recordedOnly:true,mp3Only:true});
    if(turn===yakutVoiceGeneration&&!ok)campaignPending=false;
@@ -548,29 +569,31 @@ function normalizeYakutCommand(message){
 }
 function isYakutOwnVoice(text){
  const heard=normalizeYakutCommand(text);
- const own=normalizeYakutCommand(yakutCurrentPrompt);
+ const own=normalizeYakutCommand(isDesktopWeb?getYakutRecentSpeechText():yakutCurrentPrompt);
  if(!heard||!own)return false;
- if(/^(?:dur|sus|devam|devam et)$/.test(heard))return own.split(/\s+/).join(' ').includes(' '+heard+' ')||own===heard||own.startsWith(heard+' ')||own.endsWith(' '+heard);
+ if(/^(?:dur|durr|durun|sus|süs|şus|suz|susun|bekle|yeter|kes|devam|devam et)$/.test(heard))return own.split(/\s+/).join(' ').includes(' '+heard+' ')||own===heard||own.startsWith(heard+' ')||own.endsWith(' '+heard);
  const heardWords=heard.split(' ').filter(Boolean);
  const activelySpeaking=speaking||yakutAudioPlaying||Boolean(yakutVoice?.playing);
- const recentOwn=activelySpeaking||(isDesktopWeb&&yakutSpeechEndedAt>0&&Date.now()-yakutSpeechEndedAt<1800);
+ const recentOwn=activelySpeaking||(isDesktopWeb&&yakutSpeechEndedAt>0&&Date.now()-yakutSpeechEndedAt<2400);
  if(isDesktopWeb&&!recentOwn&&heard!==own&&heardWords.length<3)return false;
  if(isDesktopWeb&&!activelySpeaking&&heardWords.length<3){
+  if(isYakutDesktopExactOfferReply(heard)||yakutOfferRejectRe.test(normalizeYakutOfferReply(heard)))return false;
   if((' '+own+' ').includes(' '+heard+' '))return true;
+  if(recentOwn&&heard.length>=4&&own.includes(heard)&&!isYakutDesktopOfferReply(heard,true))return true;
   return false;
  }
  if(own.includes(heard)||heard.includes(own))return true;
  const words=heardWords.filter(word=>word.length>2);
  if(words.length<3)return false;
  const ownWords=new Set(own.split(' '));
- return words.filter(word=>ownWords.has(word)).length/words.length>=0.75;
+ return words.filter(word=>ownWords.has(word)).length/words.length>=(isDesktopWeb?0.68:0.75);
 }
 function stripDesktopEchoPrefix(text){
  if(!isDesktopWeb)return text;
  const heard=normalizeYakutCommand(text);
- const own=normalizeYakutCommand(yakutCurrentPrompt);
+ const own=normalizeYakutCommand(getYakutRecentSpeechText());
  if(!heard||!own)return heard;
- const activelyOrRecent=speaking||yakutAudioPlaying||Boolean(yakutVoice?.playing)||(yakutSpeechEndedAt>0&&Date.now()-yakutSpeechEndedAt<2500);
+ const activelyOrRecent=speaking||yakutAudioPlaying||Boolean(yakutVoice?.playing)||(yakutSpeechEndedAt>0&&Date.now()-yakutSpeechEndedAt<2600);
  if(!activelyOrRecent)return heard;
  if(isYakutHomeCommand(heard)||yakutPageCommand(heard)||isYakutDesktopExactOfferReply(heard))return heard;
  const words=heard.split(' ').filter(Boolean);
@@ -582,6 +605,7 @@ function stripDesktopEchoPrefix(text){
  const prefix=words.slice(0,cut);
  const tail=words.slice(cut).join(' ');
  if(!tail)return heard;
+ if(prefix.at(-1)==='bilgi'&&/^(?:ver|verir|verebilir|verebilirim)$/.test(tail))return heard;
  if(cut>=2||(cut===1&&prefix[0].length>3&&(' '+own+' ').includes(' '+prefix[0]+' '))){
   if(cut>=2||(' '+own+' ').includes(' '+prefix.join(' ')+' '))return tail;
  }
@@ -690,7 +714,7 @@ function pauseYakutAnswer(){
  if(yakutVoice?.pause()){yakutPausedAt=Date.now();yakutAudioPlaying=false;speaking=false;processingSpeech=false;if(isDesktopWeb)talk.textContent=desktopTalkStatus();targetX=posX;phase='idle';play('wait');micRestartAt=0;queueListen(0);return;}
  if(!yakutVoice?.paused)stopYakutAnswer();
 }
-function resumeYakutAnswer(){if(!yakutVoice?.paused)return false;yakutPausedAt=0;speaking=true;processingSpeech=false;if(isDesktopWeb)releaseYakutMic();if(yakutAndroidBargeIn||/Android|iPhone|iPad|iPod/i.test(navigator.userAgent))yakutAudioPlaying=true;yakutVoice.resume();micRestartAt=0;if(!isDesktopWeb)queueListen(120);return true;}
+function resumeYakutAnswer(){if(!yakutVoice?.paused)return false;yakutPausedAt=0;speaking=true;processingSpeech=false;if(yakutAndroidBargeIn||/Android|iPhone|iPad|iPod/i.test(navigator.userAgent))yakutAudioPlaying=true;yakutVoice.resume();micRestartAt=0;queueListen(isDesktopWeb?40:120);return true;}
 function stopYakutAnswer(){
  // "Dur" also stops walking, even when Yakut is not speaking.
  if(phase==='walking'){targetX=posX;phase='idle';walkTimer=0;if(model)model.rotation.y=0;play('wait');}
@@ -772,7 +796,7 @@ const yakutOfferRejectRe=/^(?:olmaz|verme|anlatma|hayır verme|hayır anlatma|ha
 const yakutDesktopOfferExactRe=/^(?:(?:evet|ver|anlat|istiyorum|isterim|dinliyorum|dinliyom|başla|tamam|olur|peki|tabii|hadi|buyur|aynen|devam)(?: (?:evet|ver|anlat|istiyorum|isterim|dinliyorum|dinliyom|başla|tamam|olur|peki|tabii|hadi|buyur|aynen|devam))*|(?:evet|olur|tabii|peki|tamam|hadi|buyur|aynen|dinliyorum|dinliyom|lütfen|bi|bir)\s+(?:ver|verin|verir misin|verebilir misin|anlat|anlatın|anlatsana|anlatır mısın|anlatabilir misin|anlatabilirsin|başla|başlayın|başlayabilirsin|başlayalım|bilgi ver|bilgi verin|detay ver|detay anlat|söyle|açıkla|özetle|oku|devam|devam et|istiyorum|isterim|dinliyorum)(?:\s+bakalım)?|verin|verir misin|verebilir misin|ver bakalım|ver bi|ver bir|ver istiyorum|bilgi ver|bilgi verin|bilgi verir misin|bilgi ver bakalım|bilgi vermeni istiyorum|bilgi alayım|bilgi almak istiyorum|bilgi almak isterim|bilgi almak isteriz|bilgi istiyorum|bilgileri anlat|bilgilendir|bilgilendir beni|detay ver|detay anlat|detayları anlat|anlatın|anlatsana|anlat bakalım|anlatır mısın|anlatabilir misin|anlatabilirsin|anlatmaya başla|anlatmanı istiyorum|sayfayı anlat|burayı anlat|kampanyayı anlat|ne var bu sayfada|dinliyoruz|seni dinliyorum|sizi dinliyorum|dinliyorum seni|dinliyorum bilgi ver|dinlemedeyim|dinlemek istiyorum|başlayın|başlayabilirsin|başla bakalım|başlayalım|başlat|devam et|devam edebilirsin|isteriz|istiyoruz|evet isteriz|evet istiyoruz|isteriz ver|tamamdır|olur tabii|olabilir|tabii ki|tabii ki isterim|elbette|buyurun|hadi bakalım|söyle|söyle bakalım|açıkla|açıklar mısın|özetle|oku|memnun olurum|memnuniyetle|gönder|gelsin)$/;
 const yakutDesktopOfferFuzzyRe=/^(?:(?:(?:evet|tamam|olur|tabii|peki|hadi|buyur|bi|bir)\s+)?(?:var|ber|wer|verr|verdi|verir|vereyim|verelim|veriyor|mer|per|fer|der|ser|vel|bel|ver ya|ver hadi)|var|ber|wer|verr|verdi|verir|verdim|vereyim|verelim|veriyor|mer|per|fer|der|ser|vel|bel|var var|ber ber|wer wer|evett|ebet|hevet|hıhı|hı hı|ıhı|he|ha|eh|hı|ve|bilgi|sayfayı|sayfa bilgisi|anlatı|anlatır|anlatt|anlatırsın|anlatsın|dinliyor|dinliyo|dinliyon|dinliyordum|dinlerim|dinle|başlar|başladı|başlasın)$/;
 function isDesktopOfferEchoWindow(){
- return isDesktopWeb&&(speaking||yakutAudioPlaying||Boolean(yakutVoice?.playing));
+ return isDesktopWeb&&(speaking||yakutAudioPlaying||Boolean(yakutVoice?.playing)||(yakutSpeechEndedAt>0&&Date.now()-yakutSpeechEndedAt<180));
 }
 function isYakutDesktopExactOfferReply(text){
  const n=normalizeYakutOfferReply(text);
@@ -785,7 +809,7 @@ function isYakutDesktopOfferReply(text,allowFuzzy=false){
  return Boolean(allowFuzzy&&yakutDesktopOfferFuzzyRe.test(n));
 }
 function stripYakutOfferEchoTail(heard,allowFuzzy=false){
- const prompt=normalizeYakutCommand(yakutCurrentPrompt);
+ const prompt=normalizeYakutCommand(isDesktopWeb?getYakutRecentSpeechText():yakutCurrentPrompt);
  const tailRe=isDesktopWeb
   ?/^(.+) ((?:(?:evet|tamam|olur|tabii|peki|hadi|buyur) )?(?:ver|verin|ver ver|verdi|verir|vereyim|anlat|anlatın|istiyorum|isterim|dinliyorum|dinliyom|başla|başlayın|başlayalım|devam|devam et|olur|tabii|tamam|peki|buyur|hadi|söyle|açıkla|özetle|bilgi ver|var|ber|wer|verr|mer|per|fer)|evet)$/
   :/^(.+) ((?:evet |tamam )?(?:ver|anlat|istiyorum|isterim|dinliyorum|olur|tabii|tamam|bilgi ver)|evet)$/;
@@ -1182,10 +1206,10 @@ async function startPersistentMobile(){
 }
 document.addEventListener('visibilitychange',()=>{
  if(persistentMobileTest){if(document.hidden)closePersistentMobile();else if(listenEnabled&&!hidden)startPersistentMobile();return;}
- if(isDesktopWeb&&!document.hidden&&ready&&listenEnabled&&!hidden&&!recognition&&!micStarting&&!speaking&&!yakutAudioPlaying&&!yakutVoice?.playing){micRestartAt=0;queueListen(30);}
+ if(isDesktopWeb&&!document.hidden&&ready&&listenEnabled&&!hidden&&!recognition&&!micStarting){micRestartAt=0;queueListen(30);}
 });
 if(isDesktopWeb){
- window.addEventListener('focus',()=>{if(!document.hidden&&ready&&listenEnabled&&!hidden&&!recognition&&!micStarting&&!speaking&&!yakutAudioPlaying&&!yakutVoice?.playing){micRestartAt=0;queueListen(30);}});
+ window.addEventListener('focus',()=>{if(!document.hidden&&ready&&listenEnabled&&!hidden&&!recognition&&!micStarting){micRestartAt=0;queueListen(30);}});
 }
 window.addEventListener('pagehide',()=>{if(persistentMobileTest)closePersistentMobile();});
 
@@ -1244,10 +1268,10 @@ function yakutReplyGesture(text){
  return null;
 }
 function beginYakutAudioPlayback(){
- if(isDesktopWeb){releaseYakutMic();if(!hidden&&yakutDesktopAudioReady())talk.textContent='⏹ Durdur';}
+ if(isDesktopWeb&&!hidden&&yakutDesktopAudioReady())talk.textContent='⏹ Durdur';
  if(model&&phase==='walking'&&!yakutIsGreetingWalking){targetX=posX;phase='idle';walkTimer=0;model.rotation.y=0;play('wait');}
  traceMic('Ses başladı; mikrofon: '+(recognition?'aktif veya açılıyor':'kapalı'));
- if(!isDesktopWeb&&listenEnabled&&!recognition){micRestartAt=0;queueListen(0);}
+ if(listenEnabled&&!recognition){micRestartAt=0;queueListen(0);}
  yakutGestureClock=0;
  const gesture=pendingSpeechGesture||(!yakutGreetingInProgress?yakutReplyGesture(yakutCurrentPrompt):null);
  pendingSpeechGesture=null;
@@ -1608,13 +1632,11 @@ react('agree',answer,'center',{external:externalAnswer});
 function queueListen(delay=50){
  clearTimeout(listenRetry);
  if(!ready||!listenEnabled||hidden||recognition)return;
- if(isDesktopWeb&&(speaking||yakutAudioPlaying||yakutVoice?.playing))return;
  const ms=Math.max(delay,micRestartAt-Date.now(),0);
  listenRetry=setTimeout(startSpeech,ms);
 }
 function releaseYakutMic(){
  clearTimeout(micStartTimer);
- if(isDesktopWeb)clearTimeout(listenRetry);
  const rec=recognition;
  recognition=null;micStarting=false;yakutFlushDesktopRecognition=null;
  try{rec?.abort()}catch(_){}
@@ -1715,7 +1737,6 @@ function startSpeech(){
  if(androidWeb)window.__yakutKwsStart?.();
  if(persistentMobileTest){if(ready&&listenEnabled&&!hidden&&!document.hidden)startPersistentMobile();return;}
  if(!ready||!listenEnabled||hidden||recognition||document.hidden||stopCapture)return;
- if(isDesktopWeb&&(speaking||yakutAudioPlaying||yakutVoice?.playing))return;
  // Mobile must keep listening even during the greeting so 'sus' can interrupt it.
  const API=window.SpeechRecognition||window.webkitSpeechRecognition;
  if(!API){if(yakutAudioPlaying)startStopCapture();return}
@@ -1933,20 +1954,23 @@ function startSpeech(){
   if(androidWeb&&!offerContinuation&&dispatchYakutAndroidBargeIn(results.slice(e.resultIndex))){acceptedInput=true;markControlSlots();consumeResults();return;}
   // Kurumsal-only low latency test: exact primary interim command, before slot dedup.
   {
-   const result=results.slice(e.resultIndex).at(-1);
-   const alts=isDesktopWeb&&result?Array.from(result).map(a=>a?.transcript||''):[result?.[0]?.transcript||''];
+   const scanResults=isDesktopWeb?results.slice(e.resultIndex).reverse():[results.slice(e.resultIndex).at(-1)].filter(Boolean);
    let matchedFast='';
-   const ownPromptNorm=' '+normalizeYakutCommand(yakutCurrentPrompt)+' ';
-   for(const rawAlt of alts){
-    const cmd=normalizeYakutCommand(rawAlt).replace(/^(?:yakut |lütfen )+/,'').replace(/ lütfen$/,'');
-    if(!cmd)continue;
-    const lastWord=cmd.split(' ').at(-1)||'';
-    const desktopTailStop=isDesktopWeb&&/(?:^| )(?:sus|dur|durun|susun|bekle)$/.test(cmd)&&!ownPromptNorm.includes(' '+lastWord+' ');
-    const desktopTailResume=isDesktopWeb&&wasPaused&&/(?:^| )(?:devam|devam et|sürdür)$/.test(cmd);
-    if(!desktopTailStop&&!desktopTailResume&&isYakutOwnVoice(cmd))continue;
-    const fastStop=/^(?:sus|dur|durun|susun)$/.test(cmd)||desktopTailStop;
-    const fastResume=wasPaused&&(/^(?:devam|devam et|sürdür)$/.test(cmd)||desktopTailResume);
-    if(fastResume||(!wasPaused&&answerInProgress&&fastStop)){matchedFast=desktopTailStop?lastWord:cmd;break;}
+   const ownPromptNorm=' '+normalizeYakutCommand(isDesktopWeb?getYakutRecentSpeechText():yakutCurrentPrompt)+' ';
+   for(const result of scanResults){
+    const alts=isDesktopWeb&&result?Array.from(result).map(a=>a?.transcript||''):[result?.[0]?.transcript||''];
+    for(const rawAlt of alts){
+     const cmd=normalizeYakutCommand(rawAlt).replace(/^(?:yakut |lütfen )+/,'').replace(/ lütfen$/,'');
+     if(!cmd)continue;
+     const lastWord=cmd.split(' ').at(-1)||'';
+     const desktopTailStop=isDesktopWeb&&/(?:^| )(?:sus|süs|şus|suz|susun|sussana|dur|durr|durun|dursana|bekle|yeter|kes|konuşma|sessiz ol)$/.test(cmd)&&!ownPromptNorm.includes(' '+lastWord+' ');
+     const desktopTailResume=isDesktopWeb&&wasPaused&&/(?:^| )(?:devam|devam et|sürdür)$/.test(cmd);
+     if(!desktopTailStop&&!desktopTailResume&&isYakutOwnVoice(cmd))continue;
+     const fastStop=/^(?:sus|süs|şus|suz|susun|sussana|dur|durr|durun|dursana|bekle|yeter|kes|konuşma|sessiz ol|konuşmayı durdur|konuşmayı kes)$/.test(cmd)||desktopTailStop;
+     const fastResume=wasPaused&&(/^(?:devam|devam et|sürdür)$/.test(cmd)||desktopTailResume);
+     if(fastResume||(!wasPaused&&answerInProgress&&fastStop)){matchedFast=desktopTailStop?lastWord:cmd;break;}
+    }
+    if(matchedFast)break;
    }
    if(matchedFast){
     if(wasPaused)resumeYakutAnswer();else pauseYakutAnswer();
@@ -1962,9 +1986,10 @@ function startSpeech(){
   const heard=isDesktopWeb?stripDesktopEchoPrefix(rawHeard):rawHeard;
   const desktopPageHit=isDesktopWeb?pickDesktopPageCommand(results.slice(nextResultIndex).at(-1)):'';
   const desktopFresh=results.slice(nextResultIndex);
-  const desktopFinalPage=isDesktopWeb&&!answerInProgress&&!wasPaused&&desktopFresh.length&&desktopFresh.every(r=>r.isFinal)
+  const desktopFinalPage=isDesktopWeb&&!answerInProgress&&desktopFresh.length&&desktopFresh.every(r=>r.isFinal)&&!isYakutOwnVoice(rawHeard)
    ?((isYakutHomeCommand(heard)||yakutPageCommand(heard))?heard:(desktopFresh.length===1?desktopPageHit:'')):'';
   if(desktopFinalPage){
+   if(wasPaused)stopYakutAnswer();
    acceptedInput=true;emptyRecognitionCount=0;micRestartAt=0;markControlSlots();consumeResults();
    if(navigateFromRecognition(desktopFinalPage))return;
   }
@@ -1996,7 +2021,14 @@ function startSpeech(){
    }
   }
   const blockWhilePaused=wasPaused&&!(isDesktopWeb&&(Date.now()-yakutPausedAt>800));
-  if((answerInProgress||blockWhilePaused)&&Date.now()>yakutWakeUntil&&! /^(?:hey )?yakut(?: |$)/.test(heard)&&!isYakutHomeCommand(heard)&&!yakutPageCommand(heard)&&!desktopPageHit&&!yakutMotionCommand(heard)){
+  if(isDesktopWeb&&answerInProgress&&Date.now()>yakutWakeUntil){
+   const desktopAllowDuringSpeech=!isYakutOwnVoice(rawHeard)&&(/^(?:hey )?yakut(?: |$)/.test(heard)||isDesktopExplicitPageAction(heard)||isDesktopExplicitPageAction(desktopPageHit)||Boolean(yakutMotionCommand(heard)));
+   if(!desktopAllowDuringSpeech){
+    finalText='';interimText='';
+    if(changed.every(r=>r.isFinal))consumeResults();
+    return;
+   }
+  }else if((answerInProgress||blockWhilePaused)&&Date.now()>yakutWakeUntil&&! /^(?:hey )?yakut(?: |$)/.test(heard)&&!isYakutHomeCommand(heard)&&!yakutPageCommand(heard)&&!desktopPageHit&&!yakutMotionCommand(heard)){
    finalText='';interimText='';
    if(changed.every(r=>r.isFinal))consumeResults();
    return;
@@ -2022,7 +2054,6 @@ function startSpeech(){
   if(recognition!==rec)return;
   clearTimeout(timer);releaseYakutMic();
   micLastError=e.error||'unknown';
-  if(isDesktopWeb&&(speaking||yakutAudioPlaying||yakutVoice?.playing))return;
   if(micTrack&&/^(?:audio-capture|not-allowed|service-not-allowed)$/.test(micLastError)){
    if(isDesktopWeb&&micLastError==='audio-capture'&&desktopAecFailures<1){
     desktopAecFailures++;releaseYakutMicStream();queueListen(300);return;
@@ -2044,7 +2075,6 @@ function startSpeech(){
   if(finalText.trim()||interimText.trim())submit();
   if(recognition===rec){clearTimeout(micStartTimer);micStarting=false;recognition=null}
   if(listenEnabled&&!hidden){
-    if(isDesktopWeb&&(speaking||yakutAudioPlaying||yakutVoice?.playing))return;
     if(speaking||processingSpeech){micRestartAt=0;queueListen(isDesktopWeb?40:0);return;}
     if(!isDesktopWeb&&yakutAndroidBargeIn&&(yakutAudioPlaying||yakutVoice?.paused)){
      // Android recognition ends naturally between short utterances. During
@@ -2078,7 +2108,7 @@ function startSpeech(){
    if(isDesktopWeb&&desktopAecFailures<1){desktopAecFailures++;releaseYakutMicStream();queueListen(300);return;}
    yakutUseDefaultMic=true;releaseYakutMicStream();queueListen(isDesktopWeb?150:0);return;
   }
-  if(yakutAudioPlaying){startStopCapture();return;}
+  if(!isDesktopWeb&&yakutAudioPlaying){startStopCapture();return;}
   speechProblem('start-failed');queueListen(150);
  },isDesktopWeb&&micTrack?3000:4500);
  try{if(micTrack)rec.start(micTrack);else rec.start()}catch(e){
@@ -2104,7 +2134,7 @@ if(isDesktopWeb){
     finishYakutSpeech();
    }
   }else desktopSpeakingStuckAt=0;
-  if(ready&&listenEnabled&&!hidden&&!document.hidden&&!recognition&&!micStarting&&!yakutMicRequest&&!speaking&&!yakutAudioPlaying&&!yakutVoice?.playing&&Date.now()>=micRestartAt){
+  if(ready&&listenEnabled&&!hidden&&!document.hidden&&!recognition&&!micStarting&&!yakutMicRequest&&Date.now()>=micRestartAt){
    micRestartAt=0;
    startSpeech();
   }
