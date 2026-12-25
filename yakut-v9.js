@@ -175,7 +175,7 @@ let yakutGreetingRequested=false;
 let yakutFirstGreetingDone=false,yakutPageOfferPending=false,yakutOfferSpoken=false,yakutIsGreetingWalking=false,yakutPendingPageSpeech=false;
 let yakutGreetingInProgress=false,yakutGreetingEndAt=0;
 let yakutCurrentPrompt='',yakutLastOfferAt=0,yakutLastInputAt=0,yakutOpeningBow=false,yakutSpeechEndedAt=0,yakutPausedAt=0;
-let yakutPendingDesktopOffer='',yakutEchoSeenDuringSpeech=false;
+let yakutPendingDesktopOffer='',yakutEchoSeenDuringSpeech=false,yakutFlushDesktopRecognition=null;
 let phase='loading',posX=-280,targetX=0,walkTimer=0,phaseTime=0,turnRight=true,dialogTimer=0,normalScale=1,basePosition=null;
 const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
 function show(text,ms=7000){}
@@ -279,13 +279,23 @@ function finishYakutSpeech(restartAfterGreeting=false){
  if(listenEnabled&&!hidden){
   if(isDesktopWeb){
    yakutPendingDesktopOffer='';
+   const hadEcho=yakutEchoSeenDuringSpeech;
    yakutEchoSeenDuringSpeech=false;
+   if(!hadEcho&&recognition&&!micStarting&&yakutMicStream?.getAudioTracks().some(t=>t.readyState==='live'&&!t.muted)){
+    yakutFlushDesktopRecognition?.();
+    micRestartAt=0;
+    emptyRecognitionCount=0;
+    talk.textContent='🟢 Dinliyorum';
+    traceMic('Masaüstü: konuşma bitti, kesintisiz dinleme aktif');
+    return;
+   }
    releaseYakutMic();
+   releaseYakutMicStream();
    micRestartAt=0;
    emptyRecognitionCount=0;
    talk.textContent='🟢 Dinliyorum';
    traceMic('Masaüstü: konuşma bitti, temiz dinleme açılıyor');
-   queueListen(260);
+   queueListen(140);
    return;
   }
   if(restartAfterGreeting){
@@ -766,7 +776,7 @@ function acceptSpokenOffer(text){
  const recentEcho=yakutSpeechEndedAt>0&&Date.now()-yakutSpeechEndedAt<1200;
  if(isDesktopWeb){
   if(activelySpeaking)return false;
-  if(yakutSpeechEndedAt>0&&Date.now()-yakutSpeechEndedAt<350)return false;
+  if(yakutSpeechEndedAt>0&&Date.now()-yakutSpeechEndedAt<280)return false;
   if(isYakutOwnVoice(heard))return false;
   if(recentEcho&&prompt&&heard.split(' ').length>=2&&prompt.includes(heard))return false;
  }
@@ -1529,7 +1539,7 @@ function queueListen(delay=50){
 function releaseYakutMic(){
  clearTimeout(micStartTimer);
  const rec=recognition;
- recognition=null;micStarting=false;
+ recognition=null;micStarting=false;yakutFlushDesktopRecognition=null;
  try{rec?.abort()}catch(_){}
 }
 function stopListening(){
@@ -1640,6 +1650,13 @@ function startSpeech(){
   nextResultIndex=recognizedResults.length;
   consumedInterim=recognizedResults.some(result=>!result.isFinal);
  };
+ yakutFlushDesktopRecognition=()=>{
+  if(recognition!==rec)return;
+  clearTimeout(timer);
+  consumeResults();
+  speechStartedAt=0;
+  utteranceEnded=false;
+ };
  const submit=()=>{
   clearTimeout(timer);
   const freshSlice=recognizedResults.slice(nextResultIndex);
@@ -1664,7 +1681,7 @@ function startSpeech(){
   if(possibleEcho&&!addressed&&Date.now()>wakeAcceptedUntil&&isYakutOwnVoice(candidate))return false;
 
   // A pending spoken page offer permits its own exact answers without a wake word.
-  const desktopOfferBlocked=isDesktopWeb&&(active||(speechStartedAt>0&&speechStartedAt<=yakutSpeechEndedAt+150)||(yakutSpeechEndedAt>0&&Date.now()-yakutSpeechEndedAt<350));
+  const desktopOfferBlocked=isDesktopWeb&&(active||(yakutSpeechEndedAt>0&&Date.now()-yakutSpeechEndedAt<280));
   if(isDesktopWeb&&yakutOfferWaiting()&&!paused&&!desktopOfferBlocked&&lastFreshResult){
    const desktopOffer=pickDesktopOfferTranscript(lastFreshResult,!isDesktopOfferEchoWindow());
    if(desktopOffer&&acceptSpokenOffer(desktopOffer)){
@@ -1825,8 +1842,7 @@ function startSpeech(){
    const fresh=results.slice(nextResultIndex);
    const last=fresh.at(-1);
    if(isDesktopWeb){
-    const echoBlocked=answerInProgress||(speechStartedAt>0&&speechStartedAt<=yakutSpeechEndedAt+150)||(yakutSpeechEndedAt>0&&Date.now()-yakutSpeechEndedAt<350);
-    if(!echoBlocked&&last){
+    if(!answerInProgress&&last){
      const desktopOffer=pickDesktopOfferTranscript(last,!isDesktopOfferEchoWindow());
      if(desktopOffer){
       if(last.isFinal){
