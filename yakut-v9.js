@@ -466,27 +466,29 @@ function yakutPageName(path){
  return yakutPages[path]?.[0]||document.querySelector('h1')?.textContent.trim()||'açık';
 }
 const yakutDesktopPageAliases={
- 'imar-plani.html':['imar plan','imar durumu','imar planları sayfası','imar soru cevap'],
- 'malzeme-listesi.html':['malzeme','markalar','marka listesi','markalarımız','malzemeler sayfası'],
- 'index.html':['ana menü','giriş','başa dön','başa','ilk sayfa','ana sayfaya'],
- 'kurumsal.html':['hakkınızda','biz kimiz','şirketimiz','şirket','firma','kumtaş','kumtaş inşaat'],
- 'kentsel-donusum.html':['kentsel','bina yenileme','dönüşüm süreci','süreç','aşamalar'],
- 'hizmetlerimiz.html':['hizmet','hizmetleriniz','servisler'],
- 'projelerimiz.html':['proje','referanslarımız','örnek projeler','çalışmalar','çalışmalarınız','yaptığınız binalar'],
- 'bolgeler.html':['bölge','ilçeler','ilçelerimiz','hizmet bölgelerimiz'],
- 'bolgelerimiz.html':['hizmet bölgelerimiz','bölgelerimizi'],
- 'sss.html':['soru cevap','merak edilenler','se se se','sık sorular'],
- 'iletisim.html':['iletişime','irtibat','bize ulaşın','ulaşım','keşif','adres sayfası','telefon sayfası'],
- 'basvuru.html':['başvur','başvuru formu','form','ön değerlendirme','teklif al','keşif formu'],
- 'bagcilar-kentsel-donusum.html':['bagcilar'],
- 'bahcelievler-kentsel-donusum.html':['bahcelievler','bahçeli evler'],
- 'bakirkoy-kentsel-donusum.html':['bakirkoy','bakır köy'],
- 'gungoren-kentsel-donusum.html':['gungoren','gün gören'],
- 'avcilar-kentsel-donusum.html':['avcilar'],
- 'kucukcekmece-kentsel-donusum.html':['kucukcekmece','küçük çekmece'],
- 'zeytinburnu-kentsel-donusum.html':['zeytin burnu'],
- 'yenibosna-kentsel-donusum.html':['yeni bosna']
+ 'imar-plani.html':['imar plan','imar durumu','imar planları sayfası','imar soru cevap','imar planına','imar planını','imar planlarına','imara','imar pilanı','imar pilan'],
+ 'malzeme-listesi.html':['malzeme','malzemelere','malzeme listesine','malzeme listesini','markalar','markalara','marka listesi','markalarımız','malzemeler sayfası'],
+ 'index.html':['ana menü','giriş','giriş sayfası','başa dön','başa','ilk sayfa','baş sayfa','ana sayfaya','ana sayfayı','anasayfaya','anasayfayı'],
+ 'kurumsal.html':['kurumsala','kurumsallar','kurum sal','kurum sağ','hakkınızda','biz kimiz','şirketimiz','şirket','firma','kumtaş','kumtaş inşaat'],
+ 'kentsel-donusum.html':['kentsel','kentsel dönüş','kentsel dönüşüme','kentsel dönüşümde','dönüşüme','bina yenileme','dönüşüm süreci','süreç','aşamalar'],
+ 'hizmetlerimiz.html':['hizmet','hizmetlerimize','hizmetlerimizi','hizmetlere','hizmetleriniz','servisler'],
+ 'projelerimiz.html':['proje','projelerimize','projelerimizi','projelere','referans','referanslara','referanslarımız','örnek projeler','çalışmalar','çalışmalarınız','yaptığınız binalar'],
+ 'bolgeler.html':['bölge','bölgelere','bölgelerimize','ilçeler','ilçelere','ilçelerimiz','hizmet bölgelerimiz'],
+ 'bolgelerimiz.html':['bölgelerimize','bölgelerimizi'],
+ 'sss.html':['soru cevap','merak edilenler','se se se','sesese','es es es','eseses','eses','sık sorular','sık sorulan','sık sorulanlar','sıkça sorulan','sorulara','soruları'],
+ 'iletisim.html':['iletişime','iletişim sayfası','irtibat','bize ulaş','bize ulaşın','ulaşım','keşif','keşif al','adres sayfası','telefon sayfası'],
+ 'basvuru.html':['başvur','başvuruya','başvuruyu','başvuru formu','form','ön değerlendirme','teklif al','keşif formu'],
+ 'bagcilar-kentsel-donusum.html':['bagcilar','bağcı lar','bağcılara'],
+ 'bahcelievler-kentsel-donusum.html':['bahcelievler','bahçeli evler','bahçelievlere','bahçeli evlere'],
+ 'bakirkoy-kentsel-donusum.html':['bakirkoy','bakır köy','bakırköye','bakır köye'],
+ 'gungoren-kentsel-donusum.html':['gungoren','gün gören','güngörene','gün görene'],
+ 'avcilar-kentsel-donusum.html':['avcilar','avcı lar','avcılara'],
+ 'esenler-kentsel-donusum.html':['esen ler','esenlere'],
+ 'kucukcekmece-kentsel-donusum.html':['kucukcekmece','küçük çekmece','küçükçekmeceye','küçük çekmeceye'],
+ 'zeytinburnu-kentsel-donusum.html':['zeytin burnu','zeytinburnuna','zeytin burnuna'],
+ 'yenibosna-kentsel-donusum.html':['yeni bosna','yenibosnaya','yeni bosnaya']
 };
+const yakutDesktopPageSuffixes=['a','e','ya','ye','ı','i','yı','yi','u','ü','yu','yü','na','ne','nı','ni','nu','nü'];
 function yakutPageCommand(command){
  const raw=normalizeYakutCommand(command);
  const hasAction=isDesktopWeb
@@ -503,16 +505,35 @@ function yakutPageCommand(command){
  const pageMap=isDesktopWeb
   ?Object.fromEntries(Object.entries(yakutPages).map(([path,names])=>[path,[...names,...(yakutDesktopPageAliases[path]||[])]]))
   :yakutPages;
- // Exact page names also work, but incidental business questions never navigate.
- if(!hasAction&&!Object.values(pageMap).some(names=>names.some(n=>normalizeYakutCommand(n)===words)))return null;
+ const suffixes=isDesktopWeb?yakutDesktopPageSuffixes:['a','e','ya','ye','ı','i','yı','yi'];
+ const matchesLabel=(w,label)=>w===label||suffixes.some(suffix=>w===label+suffix||w===label+' '+suffix);
+ // Exact page names (and Turkish directional/accusative suffixes on desktop) work without an action verb.
+ if(!hasAction&&!Object.values(pageMap).some(names=>names.some(n=>{
+  const label=normalizeYakutCommand(n);
+  return isDesktopWeb?matchesLabel(words,label):label===words;
+ })))return null;
  const entries=Object.entries(pageMap).sort((a,b)=>Math.max(...b[1].map(n=>n.length))-Math.max(...a[1].map(n=>n.length)));
  for(const [path,names] of entries){
   for(const name of names){
    const label=normalizeYakutCommand(name);
-   if(words===label||['a','e','ya','ye','ı','i','yı','yi'].some(suffix=>words===label+suffix||words===label+' '+suffix))return path;
+   if(matchesLabel(words,label))return path;
   }
  }
  return null;
+}
+function pickDesktopPageCommand(result){
+ if(!isDesktopWeb||!result)return '';
+ for(const alt of Array.from(result)){
+  const raw=String(alt?.transcript||'').trim();
+  if(!raw)continue;
+  const clean=stripDesktopEchoPrefix(raw);
+  if(isYakutHomeCommand(clean)||yakutPageCommand(clean))return clean;
+ }
+ return '';
+}
+function isDesktopExplicitPageAction(text){
+ const raw=normalizeYakutCommand(text);
+ return Boolean(raw&&(isYakutHomeCommand(raw)||yakutPageCommand(raw))&&/(?:^| )(?:aç|açar|açabilir|açsana|göster|gösterir|göstersene|git|gidelim|dön|geç|geçelim|götür|gir|girelim|bak|bakalım|getir|yönlendir|sayfasını|sayfasına|sayfayı|sayfaya)(?: |$)/.test(raw));
 }
 function navigateFromRecognition(transcript){
  const command=normalizeYakutCommand(transcript);
@@ -1827,6 +1848,19 @@ function startSpeech(){
    },isDesktopWeb?(utteranceEnded?80:160):(utteranceEnded?150:350));
    return;
   }
+  if(isDesktopWeb&&(finalText||interimText)){
+   const combined=[finalText,interimText].filter(Boolean).join(' ').trim();
+   const pageCmd=(isYakutHomeCommand(normalizeYakutCommand(combined))||yakutPageCommand(normalizeYakutCommand(combined)))
+    ?combined:pickDesktopPageCommand(recognizedResults.slice(nextResultIndex).at(-1));
+   if(pageCmd){
+    if(isDesktopExplicitPageAction(pageCmd)){
+     timer=setTimeout(submit,(finalText&&!interimText)||utteranceEnded?50:180);
+     return;
+    }
+    timer=setTimeout(submit,(finalText&&!interimText)||utteranceEnded?80:450);
+    return;
+   }
+  }
   if(finalText&&!interimText)timer=setTimeout(submit,isDesktopWeb?(utteranceEnded?180:500):(utteranceEnded?0:250));
   else if(utteranceEnded&&interimText)timer=setTimeout(submit,isDesktopWeb?250:180);
   else if(isDesktopWeb&&(finalText||interimText))timer=setTimeout(submit,finalText?900:1350);
@@ -1891,7 +1925,7 @@ function startSpeech(){
    const norm=normalizeYakutCommand(result[0]?.transcript||'');
    if(!handledControlSlots.has(idx))return true;
    if(isDesktopWeb&&handledControlSlots.get(idx)!==norm){handledControlSlots.delete(idx);return true;}
-   return Boolean(yakutPageCommand(norm));
+   return Boolean(yakutPageCommand(norm)||(isDesktopWeb&&pickDesktopPageCommand(result)));
   });
   const markControlSlots=()=>{for(let i=e.resultIndex;i<results.length;i++)if(changed.includes(results[i]))handledControlSlots.set(i,normalizeYakutCommand(results[i]?.[0]?.transcript||''));};
   const wasPaused=Boolean(yakutVoice?.paused);
@@ -1926,6 +1960,7 @@ function startSpeech(){
   if(!changed.length)return;
   const rawHeard=normalizeYakutCommand(results.slice(nextResultIndex).map(r=>r[0]?.transcript||'').join(' '));
   const heard=isDesktopWeb?stripDesktopEchoPrefix(rawHeard):rawHeard;
+  const desktopPageHit=isDesktopWeb?pickDesktopPageCommand(results.slice(nextResultIndex).at(-1)):'';
   if(!wasPaused&&yakutOfferWaiting()){
    const fresh=results.slice(nextResultIndex);
    const last=fresh.at(-1);
@@ -1954,7 +1989,7 @@ function startSpeech(){
    }
   }
   const blockWhilePaused=wasPaused&&!(isDesktopWeb&&(Date.now()-yakutPausedAt>800));
-  if((answerInProgress||blockWhilePaused)&&Date.now()>yakutWakeUntil&&! /^(?:hey )?yakut(?: |$)/.test(heard)&&!isYakutHomeCommand(heard)&&!yakutPageCommand(heard)&&!yakutMotionCommand(heard)){
+  if((answerInProgress||blockWhilePaused)&&Date.now()>yakutWakeUntil&&! /^(?:hey )?yakut(?: |$)/.test(heard)&&!isYakutHomeCommand(heard)&&!yakutPageCommand(heard)&&!desktopPageHit&&!yakutMotionCommand(heard)){
    finalText='';interimText='';
    if(changed.every(r=>r.isFinal))consumeResults();
    return;
